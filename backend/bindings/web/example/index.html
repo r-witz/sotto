@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Sotto example</title>
+<!-- A plain page that shows how to use the library. Run "zig build wasm", serve the root of the project, with the two headers in bindings/web/README.md if
+     you can, and open /bindings/web/example/. -->
+<style>
+  body { margin: 0; font: 14px system-ui; display: grid; grid-template-rows: auto 1fr auto; height: 100dvh; }
+  header, footer { padding: 8px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; background: #eee; }
+  main { overflow: auto; position: relative; }
+  .row { position: absolute; left: 0; right: 0; height: 40px; display: flex; gap: 8px; align-items: center; padding: 0 8px; cursor: pointer; white-space: nowrap; overflow: hidden; }
+  .row:hover { background: #ddd; }
+  .row canvas, footer canvas { width: 32px; height: 32px; background: #ccc; }
+  .row span:last-child { color: #666; }
+  #at { flex: 1; min-width: 120px; }
+  form { display: contents; }
+</style>
+<header>
+  <button id="add">Choose a folder</button>
+  <span id="folders"></span>
+  <form id="server">
+    <select name="type"><option value="2">Navidrome</option><option value="3">Jellyfin</option></select>
+    <input name="address" placeholder="address"> <input name="user" placeholder="user" autocomplete="username"> <input name="password" type="password" placeholder="password" autocomplete="current-password">
+    <button>Sign in</button>
+  </form>
+  <select id="what"><option value="1">Tracks</option><option value="2">Albums</option><option value="3">Artists</option></select>
+  <input id="find" type="search" placeholder="Search">
+  <span id="state"></span>
+</header>
+<main id="list"><div id="all"></div></main>
+<footer>
+  <canvas id="cover" width="64" height="64"></canvas>
+  <button id="previous">Previous</button> <button id="play">Play</button> <button id="next">Next</button>
+  <span id="title"></span>
+  <input id="at" type="range" min="0" max="1" value="0"> <span id="time"></span>
+  <label>Volume <input id="volume" type="range" min="0" max="1" step="0.01"></label>
+</footer>
+<script type="module" src="example.js"></script>
+</html>
