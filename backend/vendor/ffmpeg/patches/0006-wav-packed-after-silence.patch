@@ -1,0 +1,25 @@
+WAV: recognise AC-3 that is packed as for a digital cable and starts after silence. It was played as noise.
+
+--- a/libavformat/wavdec.c
++++ b/libavformat/wavdec.c
+@@ -100,7 +100,19 @@
+                 ret = AVERROR(ENOMEM);
+             } else {
+                 int64_t pos = avio_tell(s->pb);
+-                len = ret = avio_read(s->pb, buf, len);
++                int64_t end = pos + (4 << 20);
++                int size = len;
++                do { // a pause in front of it says nothing
++                    len = ret = avio_read(s->pb, buf, size);
++                } while (len == size && !buf[0] && !memcmp(buf, buf + 1, len - 1) &&
++                         (s->pb->seekable & AVIO_SEEKABLE_NORMAL) && avio_tell(s->pb) < end);
++                if (len == size && !buf[0] && (s->pb->seekable & AVIO_SEEKABLE_NORMAL)) {
++                    int zero = 0;
++                    while (zero < len && !buf[zero])
++                        zero++;
++                    if (zero < len && avio_seek(s->pb, zero - len, SEEK_CUR) >= 0)
++                        len = ret = avio_read(s->pb, buf, size);
++                }
+                 if (len >= 0) {
+                     ret = ff_spdif_probe(buf, len, &codec);
+                     if (ret > AVPROBE_SCORE_EXTENSION) {

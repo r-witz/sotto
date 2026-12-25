@@ -1,0 +1,44 @@
+WAV and CAF: ignore zeros after the music.
+
+A broken download leaves them, and they were read to the end as empty chunks. In CAF the length of the music is known.
+
+--- a/libavformat/wavdec.c
++++ b/libavformat/wavdec.c
+@@ -165,6 +165,8 @@
+         size = next_tag(pb, &tag, wav->rifx);
+         if (tag == tag1)
+             break;
++        if (!tag && !size) // room that a download did not fill
++            return AVERROR_EOF;
+         avio_skip(pb, size + (size & 1));
+     }
+     return size;
+@@ -449,7 +451,7 @@
+         size         = next_tag(pb, &tag, wav->rifx);
+         next_tag_ofs = avio_tell(pb) + size + (size & 1);
+ 
+-        if (avio_feof(pb))
++        if (avio_feof(pb) || (!tag && !size && data_ofs >= 0))
+             break;
+ 
+         switch (tag) {
+--- a/libavformat/cafdec.c
++++ b/libavformat/cafdec.c
+@@ -381,7 +381,7 @@
+         tag  = avio_rb32(pb);
+         size = avio_rb64(pb);
+         pos  = avio_tell(pb);
+-        if (avio_feof(pb))
++        if (avio_feof(pb) || (!tag && !size && found_data))
+             break;
+ 
+         switch (tag) {
+@@ -445,6 +445,8 @@
+     if (caf->bytes_per_packet > 0 && caf->frames_per_packet > 0) {
+         if (caf->data_size > 0 && caf->data_size / caf->bytes_per_packet < INT64_MAX / caf->frames_per_packet)
+             st->nb_frames = (caf->data_size / caf->bytes_per_packet) * caf->frames_per_packet;
++        if (st->duration == AV_NOPTS_VALUE && st->nb_frames > 0 && caf->data_size <= avio_size(pb) - caf->data_start)
++            st->duration = st->nb_frames;
+     } else if (ffstream(st)->nb_index_entries && st->duration > 0) {
+         if (st->codecpar->sample_rate && caf->data_size / st->duration > INT64_MAX / st->codecpar->sample_rate / 8) {
+             av_log(s, AV_LOG_ERROR, "Overflow during bit rate calculation %d * 8 * %"PRId64"\n",

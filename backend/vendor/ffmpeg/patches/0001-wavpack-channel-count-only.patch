@@ -1,0 +1,52 @@
+WavPack: open files that state how many channels they have, but not which.
+
+--- a/libavformat/wvdec.c
++++ b/libavformat/wvdec.c
+@@ -137,13 +137,16 @@
+                 size--;
+             switch (id & 0x3F) {
+             case 0xD:
+-                if (size <= 1) {
++                if (size < 1) {
+                     av_log(ctx, AV_LOG_ERROR,
+                            "Insufficient channel information\n");
+                     return AVERROR_INVALIDDATA;
+                 }
+                 chan = avio_r8(pb);
+                 switch (size - 2) {
++                case -1: /* only the number of channels */
++                    chmask = 0;
++                    break;
+                 case 0:
+                     chmask = avio_r8(pb);
+                     break;
+@@ -256,7 +259,8 @@
+     AV_WL16(st->codecpar->extradata, wc->header.version);
+     st->codecpar->codec_type            = AVMEDIA_TYPE_AUDIO;
+     st->codecpar->codec_id              = AV_CODEC_ID_WAVPACK;
+-    av_channel_layout_from_mask(&st->codecpar->ch_layout, wc->chmask);
++    if (av_channel_layout_from_mask(&st->codecpar->ch_layout, wc->chmask) < 0 || st->codecpar->ch_layout.nb_channels != wc->chan)
++        av_channel_layout_default(&st->codecpar->ch_layout, wc->chan);
+     st->codecpar->sample_rate           = wc->rate;
+     st->codecpar->bits_per_coded_sample = wc->bpp;
+     if (wc->header.flags & WV_DSD)
+--- a/libavcodec/wavpack.c
++++ b/libavcodec/wavpack.c
+@@ -1454,13 +1454,16 @@
+             s->got_extra_bits  = 1;
+             break;
+         case WP_ID_CHANINFO:
+-            if (size <= 1) {
++            if (size < 1) {
+                 av_log(avctx, AV_LOG_ERROR,
+                        "Insufficient channel information\n");
+                 return AVERROR_INVALIDDATA;
+             }
+             chan = bytestream2_get_byte(&gb);
+             switch (size - 2) {
++            case -1: /* only the number of channels */
++                chmask = 0;
++                break;
+             case 0:
+                 chmask = bytestream2_get_byte(&gb);
+                 break;

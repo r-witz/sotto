@@ -1,0 +1,65 @@
+Ogg: count the time correctly after a seek.
+
+After a seek, the end of a packet that began on the page before is dropped. The next packet is then the first of its page
+and must count its time from there, but got the time of the end of the page. Files of old encoders, whose packets continue
+across pages, were wrong by up to half a second. Speex never counted at all after a seek.
+
+--- a/libavformat/oggdec.c
++++ b/libavformat/oggdec.c
+@@ -465,6 +465,7 @@
+     os->page_pos  = page_pos;
+     os->nsegs     = nsegs;
+     os->segp      = 0;
++    os->first_segp = 0;
+     os->got_data  = !(flags & OGG_FLAG_BOS);
+     os->bufpos   += size;
+     os->granule   = gp;
+@@ -483,6 +484,7 @@
+                 if (seg < 255)
+                     break;
+             }
++            os->first_segp = os->segp;
+             os->sync_pos = os->page_pos;
+         }
+     } else {
+@@ -576,7 +578,7 @@
+     os->incomplete = 0;
+ 
+     // the packet started at the first segment of the page it completes on
+-    os->page_start = segp == 0;
++    os->page_start = segp == os->first_segp;
+ 
+     if (os->header) {
+         if ((ret = os->codec->header(s, idx)) < 0) {
+--- a/libavformat/oggdec.h
++++ b/libavformat/oggdec.h
+@@ -86,6 +86,7 @@
+     uint8_t segments[255];
+     int incomplete; ///< whether we're expecting a continuation in the next page
+     int page_start; ///< current packet is the first one starting in the page
++    int first_segp; ///< where it starts: not 0 when the end of a packet of the page before was thrown away
+     int page_end;   ///< current packet is the last one completed in the page
+     int keyframe_seek;
+     int got_start;
+--- a/libavformat/oggparsespeex.c
++++ b/libavformat/oggparsespeex.c
+@@ -105,7 +105,7 @@
+ {
+     int i;
+     int packets = 0;
+-    for (i = 0; i < os->nsegs; i++)
++    for (i = os->first_segp; i < os->nsegs; i++)
+         if (os->segments[i] < 255)
+             packets++;
+     return packets;
+@@ -127,8 +127,8 @@
+                                       packet_size * (ogg_page_packets(os) - 1);
+     }
+ 
+-    if (!os->lastpts && os->granule > 0)
+-        /* first packet */
++    if ((!os->lastpts || (os->lastpts == AV_NOPTS_VALUE && os->page_start && !(os->flags & OGG_FLAG_EOS))) && os->granule > 0)
++        /* first packet, or the first one after a jump */
+         os->lastpts = os->lastdts = os->granule - packet_size *
+                                     ogg_page_packets(os);
+     if (os->flags & OGG_FLAG_EOS && os->segp == os->nsegs &&

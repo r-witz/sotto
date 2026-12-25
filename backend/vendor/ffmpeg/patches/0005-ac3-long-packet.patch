@@ -1,0 +1,15 @@
+AC-3: do not read past the end of a packet that is longer than the buffer.
+
+From FFmpeg after 9.1, commit d76cd9002c.
+
+--- a/libavcodec/ac3dec.c
++++ b/libavcodec/ac3dec.c
+@@ -1427,7 +1427,7 @@
+     if (i < 0 || i > 10)
+         return i;
+     buf += i;
+-    buf_size -= i;
++    buf_size = FFMIN(buf_size - i, AC3_FRAME_BUFFER_SIZE); /* no more than what is copied below */
+ 
+     /* copy input buffer to decoder context to avoid reading past the end
+        of the buffer, which can be caused by a damaged input stream. */
