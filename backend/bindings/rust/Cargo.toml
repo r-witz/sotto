@@ -1,0 +1,16 @@
+[package]
+name = "sotto"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "The backend of the Sotto music player: library, search, player and pictures. Safe Rust around sotto.h."
+links = "sotto"
+publish = false
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_op_in_unsafe_fn = "deny"
+unexpected_cfgs = "allow"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "warn"
