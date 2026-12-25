@@ -1,0 +1,3 @@
+# Run one test file at a time. A process that one test starts inherits the locked data folders of the others until it has started, and opening such a
+# folder again then fails with inUse.
+concurrency: 1

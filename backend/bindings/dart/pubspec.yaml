@@ -1,0 +1,29 @@
+name: sotto
+description: "The Sotto backend for Dart and Flutter: library, player and pictures of a music app."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  code_assets: ^2.1.0
+  ffi: ^2.1.4
+  flutter:
+    sdk: flutter
+  hooks: ^2.2.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+  test: any
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: app.sotto
+        pluginClass: SottoPlugin
+      ios:
+        pluginClass: SottoPlugin

@@ -1,0 +1,2 @@
+# native/android.c looks these up by name, so they must not be renamed or removed.
+-keep class app.sotto.Native { *; }
