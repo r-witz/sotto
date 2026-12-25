@@ -1,0 +1,2 @@
+# libpulse hands packets from thread to thread through a list of its own, which the checker cannot see: it is not instrumented.
+race:libpulsecommon
