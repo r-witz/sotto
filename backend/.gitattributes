@@ -1,0 +1,21 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.jpg binary
+*.png binary
+*.gif binary
+*.bmp binary
+*.webp binary
+
+# Inputs and libraries that must keep every byte
+tests/crashes/** -text -diff
+tests/crashes/README text diff
+tests/libraries/** -text -diff
+vendor/ffmpeg/patches/* -text
+
+# Not counted as our code, or folded away in reviews
+vendor/** linguist-vendored
+src/text_tables.h linguist-generated
+include/sotto.wasm32.json linguist-generated
+bindings/dart/lib/src/sotto_h.dart linguist-generated
+bindings/rust/src/sys.rs linguist-generated
