@@ -1,0 +1,1 @@
+Inputs that once made a fuzzer fail, one folder per fuzzer. Each fuzzer runs its own again before it searches for new ones.
