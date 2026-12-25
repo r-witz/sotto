@@ -1,0 +1,13 @@
+# Changelog
+
+## Unreleased: 0.1.0
+
+The first version.
+
+- Library from local folders, Navidrome and other Subsonic servers, Jellyfin and Plex, with likes and playlists synced both
+  ways
+- Gapless player with crossfade, equaliser, equal loudness, bit-perfect output and DSD
+- Search with typing errors, home page, covers, colours and lyrics
+- Cache and downloads for music from servers
+- Bindings for Rust, Dart and Flutter, and the web
+- `sotto-cli`, a player for the terminal
