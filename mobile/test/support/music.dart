@@ -29,6 +29,14 @@ void makeMusic(String folder) {
   }
 }
 
+/// Writes [count] more albums of one short track each, for a list that is long. Their names begin with the letters from A on.
+void makeMany(String folder, int count) {
+  for (var n = 0; n < count; n++) {
+    final name = '${String.fromCharCode(65 + n * 26 ~/ count)} album $n', place = Directory('$folder/many$n')..createSync(recursive: true);
+    File('${place.path}/1.wav').writeAsBytesSync(_song({'TIT2': 'One', 'TPE1': 'Somebody $n', 'TALB': name, 'TRCK': '1', 'TDRC': '${1960 + n}'}, seconds: 2));
+  }
+}
+
 /// A WAV file of silence with an ID3 tag.
 Uint8List _song(Map<String, String> tags, {required int seconds}) {
   final frames = BytesBuilder();

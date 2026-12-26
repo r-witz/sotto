@@ -76,7 +76,7 @@ String whenOf(DateTime? at, {required DateTime now}) {
   if (days == 1) return Texts.whenYesterday;
   if (days < 7) return _weekdays[at.weekday - 1];
   if (days < 14) return Texts.whenLastWeek;
-  final month = _months[at.month - 1];
+  final month = monthNames[at.month - 1];
   return at.year == now.year ? month : Texts.monthInYear(month, '${at.year}');
 }
 
@@ -84,7 +84,7 @@ const _weekdays = [
   Texts.weekdayMonday, Texts.weekdayTuesday, Texts.weekdayWednesday, Texts.weekdayThursday, //
   Texts.weekdayFriday, Texts.weekdaySaturday, Texts.weekdaySunday,
 ];
-const _months = [
+const monthNames = [
   Texts.monthJanuary, Texts.monthFebruary, Texts.monthMarch, Texts.monthApril, Texts.monthMay, Texts.monthJune, //
   Texts.monthJuly, Texts.monthAugust, Texts.monthSeptember, Texts.monthOctober, Texts.monthNovember, Texts.monthDecember,
 ];

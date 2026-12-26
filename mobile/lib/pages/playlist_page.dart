@@ -249,13 +249,15 @@ class _NameFieldState extends State<_NameField> {
   late final _focus = FocusNode()..addListener(_left);
 
   void _left() {
-    if (!_focus.hasFocus) _keep();
+    if (!_focus.hasFocus) {
+      _keep();
+      if (_text.text.trim().isEmpty) _text.text = widget.name;
+    }
     setState(() {});
   }
 
   void _keep() {
-    if (_text.text.trim().isEmpty) _text.text = widget.name;
-    widget.onName(_text.text);
+    if (_text.text.trim().isNotEmpty) widget.onName(_text.text);
   }
 
   @override

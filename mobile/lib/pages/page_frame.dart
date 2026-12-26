@@ -110,6 +110,9 @@ class _PageFrameState extends State<PageFrame> {
     return tools is RenderSliver ? tools.constraints.precedingScrollExtent - MediaQuery.paddingOf(context).top : 0;
   }
 
+  /// How much of a list can be seen between the bar and the small player.
+  double get _shownHeight => _scroll.position.viewportDimension - sizes.pageBottom - PageFrame.bar - MediaQuery.paddingOf(context).vertical;
+
   void _toTop() {
     if (!_scroll.hasClients) return;
     // From far down in a big library, scrolling through all of it would only flicker.
@@ -133,7 +136,7 @@ class _PageFrameState extends State<PageFrame> {
     if (!(PlaceRoute.of(context)?.isCurrent ?? false) || Layers.of(context).isOpen) return false;
     if (key.logicalKey == LogicalKeyboardKey.escape) return key is KeyDownEvent && Nav.of(context).back();
     if (focus?.widget is EditableText || focus?.findAncestorWidgetOfExactType<EditableText>() != null) return false;
-    final page = _scroll.position, step = page.viewportDimension - sizes.pageBottom - PageFrame.bar - MediaQuery.paddingOf(context).top;
+    final page = _scroll.position, step = _shownHeight;
     switch (key.logicalKey) {
       case LogicalKeyboardKey.home:
         _go(0);
@@ -151,11 +154,12 @@ class _PageFrameState extends State<PageFrame> {
     return true;
   }
 
-  /// The name of what stands below the bar or the tools now.
+  /// The name of what stands beside the thumb of the scroll bar now: the first item at the beginning, the last one at the end.
   String? _placeName() {
     final places = widget.places;
     if (places == null || places.count == 0) return null;
-    final row = ((_scroll.offset - _begin - places.top) / places.step).round();
+    final page = _scroll.position, part = page.maxScrollExtent > 0 ? (page.pixels / page.maxScrollExtent).clamp(0.0, 1.0) : 0.0;
+    final row = ((page.pixels - _begin + part * _shownHeight - places.top) / places.step).floor();
     return places.nameOf((row < 0 ? 0 : row * places.columns).clamp(0, places.count - 1));
   }
 

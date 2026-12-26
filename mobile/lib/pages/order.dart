@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:sotto/sotto.dart';
 
+import '../music/words.dart';
 import '../shared/texts.dart';
 
 /// How a list is sorted, and what of it is shown. Every list of the library keeps its own.
@@ -45,28 +46,13 @@ final class Order {
   int get hashCode => Object.hash(sort, filter);
 }
 
-const _months = [
-  Texts.monthJanuary,
-  Texts.monthFebruary,
-  Texts.monthMarch,
-  Texts.monthApril,
-  Texts.monthMay,
-  Texts.monthJune,
-  Texts.monthJuly,
-  Texts.monthAugust,
-  Texts.monthSeptember,
-  Texts.monthOctober,
-  Texts.monthNovember,
-  Texts.monthDecember,
-];
-
 /// The names of the places in a sorted list, and where its letters begin.
 ({String Function(int index) nameOf, Map<String, int> letters}) placesOf(Sotto sotto, Rows<Item> rows, Sort sort) {
   final marks = sotto.marks(rows, sort), letters = sort == Sort.name || sort == Sort.artist;
   String nameOf(int index) {
     // The mark is that of the year, and a month says more.
     if (sort == Sort.added && index < rows.length) {
-      if (rows[index] case Album(:final added)) return Texts.monthInYear(_months[added.month - 1], '${added.year}');
+      if (rows[index] case Album(:final added)) return Texts.monthInYear(monthNames[added.month - 1], '${added.year}');
     }
     var low = 0, high = marks.length;
     while (low < high) {
