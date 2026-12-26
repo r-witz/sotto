@@ -49,7 +49,8 @@ keyPassword=...
 ```
 
 ```sh
-flutter build appbundle --release --obfuscate --split-debug-info=build/symbols
+flutter build appbundle --release --obfuscate --split-debug-info=build/symbols   # for a store
+flutter build apk --release --obfuscate --split-debug-info=build/symbols         # to install directly
 ```
 
 Without `key.properties` a release is signed with the debug key of this computer, for tests only. Publish release builds only: the others contain paths of this
