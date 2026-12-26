@@ -541,6 +541,8 @@
   --tracking-field-row-text: 0;
   --type-dialog-message: 400 13.5px/20px var(--font);
   --tracking-dialog-message: 0;
+  --type-code: 800 28px/32px var(--font);
+  --tracking-code: -.028em;
 }
 :root[data-theme="light"] {
   --page: #fafafb;
