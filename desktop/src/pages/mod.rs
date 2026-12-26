@@ -15,7 +15,7 @@ use crate::router::{Route, Router};
 use crate::shared::texts;
 use crate::ui::Tile;
 use gpui::{AnyElement, AnyView, App, AppContext, IntoElement, Pixels, ScrollHandle, SharedString, Window};
-use sotto::{AlbumId, Filter, Item, Sort};
+use sotto::{AlbumId, CoverId, Filter, Item, Sort};
 
 /// Makes the view of a page. `scroll` holds the place where the user left it.
 pub fn open(route: Route, scroll: ScrollHandle, window: &mut Window, cx: &mut App) -> AnyView {
@@ -33,6 +33,16 @@ pub fn open(route: Route, scroll: ScrollHandle, window: &mut Window, cx: &mut Ap
         Route::Playlist(playlist) => cx.new(|cx| playlist::PlaylistPage::new(playlist, scroll, window, cx)).into(),
         Route::Blocks => cx.new(|cx| blocks::BlocksPage::new(scroll, window, cx)).into(),
         Route::Settings => cx.new(|_| title::TitlePage(texts::settings_title().into())).into(),
+    }
+}
+
+/// The cover of what a page is about. It gives the page its light and its accent colour.
+pub fn cover_of(route: Route, cx: &App) -> Option<CoverId> {
+    let library = Music::library(cx);
+    match route {
+        Route::Album(album) => library.row(album)?.cover(),
+        Route::Artist(artist) => library.row(artist)?.cover(),
+        _ => None,
     }
 }
 

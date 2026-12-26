@@ -5,11 +5,12 @@ mod sidebar;
 mod volume;
 
 use crate::music::Music;
+use crate::pages;
 use crate::router::{Route, Router};
 use crate::search::Search;
 use crate::shared::tokens::effects;
 use crate::theme::{Accent, Theme};
-use crate::ui::{FIELD, MENU, Overlays};
+use crate::ui::{ARROWS, FIELD, MENU, Overlays};
 use backdrop::Backdrop;
 use gpui::{
     App, Context, Entity, FocusHandle, IntoElement, KeyBinding, Render, Rgba, Role, StyleRefinement, Window, actions, canvas, div, prelude::*, px,
@@ -38,13 +39,15 @@ fn bindings() -> [KeyBinding; 13] {
     // These belong to a text field while the user writes in it.
     let not_writing = format!("{no_menu} && !{FIELD}");
     let free = Some(not_writing.as_str());
+    let no_arrows = format!("{not_writing} && !{ARROWS}");
+    let skip = Some(no_arrows.as_str());
     let mac = cfg!(target_os = "macos");
     [
         KeyBinding::new("space", Toggle, free),
         KeyBinding::new("n", Next, free),
         KeyBinding::new("p", Previous, free),
-        KeyBinding::new("right", Forward, free),
-        KeyBinding::new("left", Backward, free),
+        KeyBinding::new("right", Forward, skip),
+        KeyBinding::new("left", Backward, skip),
         KeyBinding::new("/", Find, free),
         KeyBinding::new(if mac { "cmd-k" } else { "ctrl-k" }, Find, here),
         KeyBinding::new("tab", FocusNext, here),
@@ -69,7 +72,7 @@ pub struct Shell {
 
 impl Shell {
     pub fn new(route: Route, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        Theme::fit(window.viewport_size().width, cx);
+        Theme::fit(window.viewport_size().width, px(0.), cx);
         let router = Router::init(route, window, cx);
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
@@ -90,7 +93,7 @@ impl Shell {
         })
         .detach();
         cx.observe_window_bounds(window, |this, window, cx| {
-            Theme::fit(window.viewport_size().width, cx);
+            Theme::fit(window.viewport_size().width, px(0.), cx);
             this.backdrop.update(cx, |backdrop, cx| backdrop.fit(window, cx));
         })
         .detach();
@@ -115,10 +118,7 @@ impl Shell {
 
     /// Takes the colours and the light of the page's cover. Pages without one take those of the track that plays.
     fn light(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let own = match Router::route(cx) {
-            Route::Album(album) => Music::library(cx).row(album).and_then(|row| row.cover()),
-            _ => None,
-        };
+        let own = pages::cover_of(Router::route(cx), cx);
         let cover = own.or_else(|| Music::playing(cx).and_then(|playing| playing.cover));
         let light = Theme::get(cx).light;
         if self.lit == Some((cover, light, own.is_some())) {
@@ -175,7 +175,7 @@ impl Render for Shell {
             .on_action(|_: &PageForward, window, cx| Router::step(1, window, cx))
             .on_action(|_: &Find, window, cx| Search::show(window, cx))
             .on_action(cx.listener(|this, _: &Escape, window, cx| {
-                if !Overlays::dismiss(window, cx) {
+                if !Overlays::dismiss(window, cx) && !Router::escape(window, cx) {
                     window.focus(&this.focus, cx);
                 }
             }))
@@ -211,5 +211,6 @@ mod tests {
         assert_eq!(keys(&[KEYS]), 13);
         assert_eq!(keys(&[KEYS, MENU]), 1, "only quitting");
         assert_eq!(keys(&[KEYS, FIELD]), 7, "none that writes");
+        assert_eq!(keys(&[KEYS, ARROWS]), 11, "all but the two that move within the track");
     }
 }

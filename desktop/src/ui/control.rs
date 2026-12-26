@@ -52,17 +52,11 @@ impl Drawn {
         E: Element,
     {
         let Some(action) = action else { return element };
-        let (hover, down, up, out) = (self.state.clone(), self.state.clone(), self.state.clone(), self.state.clone());
+        let (down, up, out) = (self.state.clone(), self.state.clone(), self.state.clone());
         let bounds = self.bounds.clone();
-        element
+        self.hovers(element)
             .track_focus(&self.focus.clone().tab_index(0).tab_stop(true))
             .cursor_pointer()
-            .on_hover(move |&over, _, cx| {
-                hover.update(cx, |state, cx| {
-                    state.hover.go(if over { 1. } else { 0. }, 150, ease, cx);
-                    cx.notify();
-                })
-            })
             .on_mouse_down(MouseButton::Left, move |_, window, cx| {
                 // The pointer does not move the keyboard focus: the space bar goes on playing and pausing.
                 window.prevent_default();
@@ -71,6 +65,21 @@ impl Drawn {
             .on_mouse_up(MouseButton::Left, move |_, _, cx| press(&up, 0., cx))
             .on_mouse_up_out(MouseButton::Left, move |_, _, cx| press(&out, 0., cx))
             .on_click(move |_, window, cx| action(bounds.get(), window, cx))
+    }
+
+    /// Only notices the pointer over `element`.
+    pub fn hovers<E>(&self, element: Stateful<E>) -> Stateful<E>
+    where
+        Stateful<E>: StatefulInteractiveElement,
+        E: Element,
+    {
+        let hover = self.state.clone();
+        element.on_hover(move |&over, _, cx| {
+            hover.update(cx, |state, cx| {
+                state.hover.go(if over { 1. } else { 0. }, 150, ease, cx);
+                cx.notify();
+            })
+        })
     }
 
     /// Remembers where the control is, and draws the ring around it while the keyboard is on it. `radius` is that of the control.

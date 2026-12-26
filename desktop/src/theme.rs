@@ -1,7 +1,6 @@
 //! The look of the app now: colours, sizes and type of the shared design, and the accent colours of the cover.
 use crate::shared::tokens::{self, Shadow, Sizes, TypeStyle, Types};
 use gpui::{App, BoxShadow, FontFeatures, FontWeight, Global, Pixels, Rgba, Styled, WindowAppearance, px};
-use std::ops::Deref;
 use std::rc::Rc;
 use std::sync::LazyLock;
 
@@ -41,6 +40,8 @@ pub enum Layout {
 pub struct Theme {
     pub light: bool,
     pub layout: Layout,
+    /// The width of the page: that of the window without the sidebar and an open panel.
+    pub page: f32,
     pub colours: &'static tokens::Theme,
     pub sizes: &'static Sizes,
     pub types: &'static Types,
@@ -63,6 +64,7 @@ impl Theme {
         let theme = Rc::new(Theme {
             light,
             layout: Layout::Wide,
+            page: 0.,
             colours: colours(light),
             sizes: &tokens::WIDE_SIZES,
             types: &tokens::WIDE_TYPES,
@@ -81,8 +83,8 @@ impl Theme {
         })
     }
 
-    /// Chooses the layout for a window of this width. True when it is now a different one.
-    pub fn fit(width: Pixels, cx: &mut App) -> bool {
+    /// Chooses the layout for a window of this width, of which the panel takes a part. True when anything is different now.
+    pub fn fit(width: Pixels, panel: Pixels, cx: &mut App) -> bool {
         let layout = if width > px(tokens::NARROW_MAX) { Layout::Wide } else { Layout::Narrow };
         change(cx, |theme| {
             theme.layout = layout;
@@ -90,6 +92,7 @@ impl Theme {
                 Layout::Wide => (&tokens::WIDE_SIZES, &tokens::WIDE_TYPES),
                 Layout::Narrow => (&tokens::NARROW_SIZES, &tokens::NARROW_TYPES),
             };
+            theme.page = f32::from(width - panel) - theme.sizes.sidebar;
         })
     }
 
@@ -159,6 +162,11 @@ pub fn mix(from: Rgba, to: Rgba, at: f32) -> Rgba {
     Rgba { r: part(from.r, to.r), g: part(from.g, to.g), b: part(from.b, to.b), a }
 }
 
+/// `brightness()` of CSS.
+pub fn brighter(colour: Rgba, by: f32) -> Rgba {
+    Rgba { r: (colour.r * by).min(1.), g: (colour.g * by).min(1.), b: (colour.b * by).min(1.), a: colour.a }
+}
+
 /// The same colour with less opacity.
 pub fn fade(colour: Rgba, by: f32) -> Rgba {
     Rgba { a: colour.a * by, ..colour }
@@ -184,10 +192,3 @@ pub trait Typed: Styled + Sized {
     }
 }
 impl<S: Styled> Typed for S {}
-
-impl Deref for Active {
-    type Target = Theme;
-    fn deref(&self) -> &Theme {
-        &self.theme
-    }
-}

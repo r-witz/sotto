@@ -3,9 +3,12 @@
 //! Views read from [`Music`], call its actions, and subscribe to its events. They never ask the library in a loop.
 mod covers;
 mod quality;
+mod thing;
+mod veil;
 
 pub use covers::{Covers, image};
 pub use quality::{output_name, quality, quality_long, steps, verdict};
+pub use thing::Thing;
 
 use gpui::{App, AppContext, Context, Entity, EventEmitter, Global, SharedString, Task};
 use sotto::{AlbumId, ArtistId, Config, CoverId, Event, Library, Player, Problem, Repeat, Sotto, TrackId};

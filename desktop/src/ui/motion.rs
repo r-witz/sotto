@@ -8,6 +8,11 @@ pub fn settle(t: f32) -> f32 {
     bezier(curves::STANDARD, t)
 }
 
+/// The curve of things that make room for another one.
+pub fn reorder(t: f32) -> f32 {
+    bezier(curves::REORDER, t)
+}
+
 /// The curve of colours and opacity.
 pub fn ease(t: f32) -> f32 {
     bezier(curves::FADE, t)

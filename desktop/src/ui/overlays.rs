@@ -22,16 +22,38 @@ const EDGE: Pixels = px(12.);
 pub const MENU: &str = "Menu";
 
 pub struct Overlays {
-    dialog: Option<Dialog>,
+    dialog: Option<Shown>,
     menu: Option<Open>,
     message: Option<Message>,
     message_shown: Glide,
 }
 
-/// A window in the window. Everything behind it waits.
-struct Dialog {
+/// A window in the window, with a title and a button that closes it. Everything behind it waits.
+pub struct Dialog {
     title: SharedString,
     content: AnyView,
+    width: Option<f32>,
+    fills: bool,
+}
+
+impl Dialog {
+    pub fn new(title: impl Into<SharedString>, content: impl Into<AnyView>) -> Self {
+        Self { title: title.into(), content: content.into(), width: None, fills: false }
+    }
+    pub fn width(mut self, width: f32) -> Self {
+        self.width = Some(width);
+        self
+    }
+    /// Always as high as a dialog can be, whatever is in it. The content gets the whole height and scrolls a part of itself, so that a field above
+    /// it and buttons below it stay where they are.
+    pub fn fills(mut self) -> Self {
+        self.fills = true;
+        self
+    }
+}
+
+struct Shown {
+    dialog: Dialog,
     focus: FocusHandle,
     before: Option<FocusHandle>,
     shown: Glide,
@@ -98,16 +120,15 @@ impl Overlays {
         })
     }
 
-    /// Opens a dialog with a title, a button that closes it, and `content`.
-    pub fn show(title: impl Into<SharedString>, content: AnyView, window: &mut Window, cx: &mut App) {
-        let title = title.into();
+    /// Opens a dialog. A field in it can take the focus after this.
+    pub fn show(dialog: Dialog, window: &mut Window, cx: &mut App) {
         cx.global::<Handle>().0.clone().update(cx, |overlays, cx| {
             let focus = cx.focus_handle();
             let before = overlays.dialog.take().and_then(|dialog| dialog.before).or_else(|| window.focused(cx));
             window.focus(&focus, cx);
             let mut shown = Glide::new(0.);
             shown.go(1., durations::DIALOG, settle, cx);
-            overlays.dialog = Some(Dialog { title, content, focus, before, shown });
+            overlays.dialog = Some(Shown { dialog, focus, before, shown });
             cx.notify();
         });
     }
@@ -267,11 +288,12 @@ impl Overlays {
             .children(parts)
     }
 
-    fn draw_dialog(dialog: &Dialog, theme: &Theme, window: &mut Window) -> impl IntoElement {
+    fn draw_dialog(open: &Shown, theme: &Theme, window: &mut Window) -> impl IntoElement {
         let sizes = theme.sizes;
-        let shown = dialog.shown.draw(window);
+        let dialog = &open.dialog;
+        let shown = open.shown.draw(window);
         let view = window.viewport_size();
-        let width = px(sizes.dialog_width).min(view.width - px(48.));
+        let width = px(dialog.width.unwrap_or(sizes.dialog_width)).min(view.width - px(48.));
         let height = px(sizes.dialog_height_most).min(view.height - px(80.));
         let head = div()
             .flex_none()
@@ -282,20 +304,21 @@ impl Overlays {
             .mr(px(-6.))
             .mb(px(14.))
             .child(div().typed(theme.types.dialog_title).child(dialog.title.clone()))
-            .child(IconButton::new("close", icons::CLOSE, texts::dialog_close()).action(|_, window, cx| {
+            .child(IconButton::new("dialog-close", icons::CLOSE, texts::dialog_close()).action(|_, window, cx| {
                 Self::dismiss(window, cx);
             }));
         let card = div()
             .id("dialog")
             .role(Role::Dialog)
             .aria_label(dialog.title.clone())
-            .track_focus(&dialog.focus)
+            .track_focus(&open.focus)
             .occlude()
             .on_mouse_down_out(|_, window, cx| {
                 Self::dismiss(window, cx);
             })
             .w(width)
             .max_h(height)
+            .when(dialog.fills, |card| card.h(height))
             .p(px(sizes.dialog_padding))
             .rounded(px(sizes.dialog_radius))
             .bg(theme.colours.sheet)
@@ -304,7 +327,11 @@ impl Overlays {
             .flex()
             .flex_col()
             .child(head)
-            .child(div().id("dialog-content").flex_1().min_h_0().overflow_y_scroll().child(dialog.content.clone()));
+            .child(if dialog.fills {
+                div().flex_1().min_h_0().child(dialog.content.clone()).into_any_element()
+            } else {
+                div().id("dialog-content").flex_1().min_h_0().overflow_y_scroll().child(dialog.content.clone()).into_any_element()
+            });
         div().absolute().inset_0().occlude().bg(theme.colours.scrim_dialog).opacity(shown).flex().items_center().justify_center().child(card)
     }
 

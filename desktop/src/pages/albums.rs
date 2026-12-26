@@ -66,7 +66,7 @@ impl Render for AlbumsPage {
         if self.albums.is_empty() {
             return div().size_full().child(self.empty(&theme));
         }
-        let page = f32::from(window.viewport_size().width) - sizes.sidebar;
+        let page = theme.page;
         let columns = columns::covers(page);
         let gap = sizes.grid_column_gap;
         let inner = page - 2. * sizes.page_margin;

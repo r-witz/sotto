@@ -1,4 +1,5 @@
 //! A line that shows a value and lets the user drag it: the position in a track, the volume, the equaliser.
+use super::ARROWS;
 use super::motion::{Glide, settle};
 use crate::shared::tokens::durations;
 use crate::theme::{Theme, Typed, shadows};
@@ -229,6 +230,7 @@ impl RenderOnce for Slider {
             .aria_orientation(if upright { Orientation::Vertical } else { Orientation::Horizontal })
             .on_a11y_action(AccessibleAction::Increment, move |_, window, cx| more(Slide::Step(1.), window, cx))
             .on_a11y_action(AccessibleAction::Decrement, move |_, window, cx| less(Slide::Step(-1.), window, cx))
+            .key_context(ARROWS)
             .track_focus(&focus.tab_index(0).tab_stop(true))
             .cursor_pointer()
             .on_hover(move |&over, _, cx| {

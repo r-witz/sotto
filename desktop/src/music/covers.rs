@@ -2,6 +2,7 @@
 //!
 //! A cover is asked for in device pixels. The library decodes and scales it on its own threads and sends
 //! [`Event::Picture`](sotto::Event::Picture) when it is ready; then exactly the views that wait for it are drawn again.
+use super::{Music, veil};
 use gpui::{App, Bounds, Corners, EntityId, ImageFrame, Point, RenderImage, Window, px, size};
 use sotto::{CoverId, Picture, Sotto};
 use std::cell::{Cell, RefCell};
@@ -24,9 +25,28 @@ const OPENING: Duration = Duration::from_secs(1);
 /// asking again would put them before the page.
 const SMALL: u32 = 64;
 
+/// A picture that is held, with its size in device pixels.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+enum Key {
+    Cover(CoverId, u32),
+    /// See [`veil`]. Width and height.
+    Veiled([Option<CoverId>; 4], u32, u32),
+}
+
+impl Key {
+    fn shows(&self, cover: CoverId) -> bool {
+        match self {
+            Key::Cover(id, _) => *id == cover,
+            Key::Veiled(parts, _, _) => parts.contains(&Some(cover)),
+        }
+    }
+}
+
 pub struct Covers {
     sotto: Sotto,
-    held: RefCell<HashMap<(CoverId, u32), Held>>,
+    held: RefCell<HashMap<Key, Held>>,
+    /// Tiles that are being made, and the views that wait for them.
+    baking: RefCell<HashMap<Key, Vec<EntityId>>>,
     waiting: RefCell<HashMap<CoverId, Vec<(EntityId, u32)>>>,
     bytes: Cell<usize>,
     /// Counts the drawn frames, to know what was not used for the longest time.
@@ -64,6 +84,7 @@ impl Covers {
         Self {
             sotto,
             held: RefCell::default(),
+            baking: RefCell::default(),
             waiting: RefCell::default(),
             bytes: Cell::new(0),
             clock: Cell::new(0),
@@ -76,16 +97,10 @@ impl Covers {
     /// The cover with sides of at most `side` device pixels. Until it is ready the same cover in another size, if there is one.
     /// The view that is being drawn is drawn again when it is.
     pub fn get(&self, cover: CoverId, side: u32, window: &Window) -> Option<Arc<RenderImage>> {
-        let view = window.current_view();
+        let (view, now) = (window.current_view(), self.clock.get());
+        let opening = self.drawing(view) < OPENING;
         let mut held = self.held.borrow_mut();
-        let now = self.clock.get();
-        let opening = {
-            let mut views = self.views.borrow_mut();
-            let drawn = views.entry(view).or_insert_with(|| (Instant::now(), now));
-            drawn.1 = now;
-            drawn.0.elapsed() < OPENING
-        };
-        if let Some(found) = held.get_mut(&(cover, side)) {
+        if let Some(found) = held.get_mut(&Key::Cover(cover, side)) {
             found.mark(view, now);
             return found.image.clone();
         }
@@ -98,16 +113,15 @@ impl Covers {
             }
             Poll::Ready(picture) => {
                 drop(held);
-                self.keep(cover, side, view, picture.ok())
+                self.keep_cover(cover, side, view, picture.ok())
             }
             Poll::Pending => {
-                let mut waiting = self.waiting.borrow_mut();
-                let views = waiting.entry(cover).or_default();
-                if !views.contains(&(view, side)) {
-                    views.push((view, side));
-                }
-                let other = held.iter_mut().filter(|((id, _), held)| *id == cover && held.image.is_some()).max_by_key(|((_, side), _)| *side);
-                other.and_then(|(_, other)| {
+                self.wait(cover, side, view);
+                let others = held.iter_mut().filter_map(|(key, held)| match key {
+                    Key::Cover(id, side) if *id == cover && held.image.is_some() => Some((*side, held)),
+                    _ => None,
+                });
+                others.max_by_key(|(side, _)| *side).and_then(|(_, other)| {
                     other.mark(view, now);
                     other.image.clone()
                 })
@@ -115,9 +129,71 @@ impl Covers {
         }
     }
 
+    /// A tile with a blurred lower part, from one cover or the four of a playlist, in device pixels. The view that is being drawn is drawn again
+    /// when it is ready.
+    pub fn veiled(&self, parts: [Option<CoverId>; 4], width: u32, height: u32, window: &Window, cx: &mut App) -> Option<Arc<RenderImage>> {
+        let (view, key) = (window.current_view(), Key::Veiled(parts, width, height));
+        self.drawing(view);
+        if let Some(found) = self.held.borrow_mut().get_mut(&key) {
+            found.mark(view, self.clock.get());
+            return found.image.clone();
+        }
+        if let Some(views) = self.baking.borrow_mut().get_mut(&key) {
+            if !views.contains(&view) {
+                views.push(view);
+            }
+            return None;
+        }
+        let one = parts[1].is_none();
+        let side = if one { width.max(height) } else { width.max(height).div_ceil(2) };
+        let mut pictures = Vec::with_capacity(4);
+        for cover in parts.into_iter().take(if one { 1 } else { 4 }) {
+            match cover.map(|cover| (cover, self.sotto.cover(cover, side))) {
+                Some((_, Poll::Ready(picture))) => pictures.push(picture.ok()),
+                Some((cover, Poll::Pending)) => self.wait(cover, side, view),
+                None => pictures.push(None),
+            }
+        }
+        if pictures.len() < if one { 1 } else { 4 } {
+            return None;
+        }
+        self.baking.borrow_mut().insert(key, vec![view]);
+        let scale = window.scale_factor();
+        let image = cx.background_executor().spawn(async move { veil::bake(&pictures, width as usize, height as usize, scale) });
+        cx.spawn(async move |cx| {
+            let image = image.await;
+            cx.update(|cx| {
+                let covers = Music::covers(cx);
+                // Not in the list any more: one of its covers has changed meanwhile.
+                let Some(views) = covers.baking.borrow_mut().remove(&key) else { return };
+                covers.keep(key, view, image);
+                views.into_iter().for_each(|view| cx.notify(view));
+            })
+        })
+        .detach();
+        None
+    }
+
+    /// Remembers that `view` is being drawn, and tells since when it exists.
+    fn drawing(&self, view: EntityId) -> Duration {
+        let now = self.clock.get();
+        let mut views = self.views.borrow_mut();
+        let drawn = views.entry(view).or_insert_with(|| (Instant::now(), now));
+        drawn.1 = now;
+        drawn.0.elapsed()
+    }
+
+    fn wait(&self, cover: CoverId, side: u32, view: EntityId) {
+        let mut waiting = self.waiting.borrow_mut();
+        let views = waiting.entry(cover).or_default();
+        if !views.contains(&(view, side)) {
+            views.push((view, side));
+        }
+    }
+
     /// Asks for a cover that may be needed later. The answer waits in the cache of the library.
     pub fn ask(&self, cover: CoverId, side: u32) {
-        if !self.held.borrow().contains_key(&(cover, side)) {
+        if !self.held.borrow().contains_key(&Key::Cover(cover, side)) {
             let _ = self.sotto.cover(cover, side);
         }
     }
@@ -127,7 +203,7 @@ impl Covers {
     /// A new row of covers has some megabytes. Sent in the frame in which it appears, it would make that frame late.
     pub fn prepare(&self, cover: CoverId, side: u32, view: EntityId) {
         let mut held = self.held.borrow_mut();
-        if let Some(found) = held.get_mut(&(cover, side)) {
+        if let Some(found) = held.get_mut(&Key::Cover(cover, side)) {
             found.mark(view, self.clock.get());
             return;
         }
@@ -148,15 +224,18 @@ impl Covers {
 
     fn get_ready(&self, cover: CoverId, side: u32, view: EntityId) -> Option<Arc<RenderImage>> {
         let Poll::Ready(picture) = self.sotto.cover(cover, side) else { return None };
-        self.keep(cover, side, view, picture.ok())
+        self.keep_cover(cover, side, view, picture.ok())
     }
 
-    fn keep(&self, cover: CoverId, side: u32, view: EntityId, picture: Option<Picture>) -> Option<Arc<RenderImage>> {
+    fn keep_cover(&self, cover: CoverId, side: u32, view: EntityId, picture: Option<Picture>) -> Option<Arc<RenderImage>> {
         self.fresh.set(self.fresh.get() + 1);
-        let image = picture.and_then(|p| image(p.width(), p.height(), p.rgba()));
+        self.keep(Key::Cover(cover, side), view, picture.and_then(|p| image(p.width(), p.height(), p.rgba())))
+    }
+
+    fn keep(&self, key: Key, view: EntityId, image: Option<Arc<RenderImage>>) -> Option<Arc<RenderImage>> {
         let bytes = image.as_ref().map_or(0, |image| image.as_bytes(0).map_or(0, <[u8]>::len));
         self.bytes.set(self.bytes.get() + bytes);
-        self.held.borrow_mut().insert((cover, side), Held { image: image.clone(), bytes, used: vec![(view, self.clock.get())] });
+        self.held.borrow_mut().insert(key, Held { image: image.clone(), bytes, used: vec![(view, self.clock.get())] });
         image
     }
 
@@ -175,7 +254,9 @@ impl Covers {
 
     /// The library has a different picture for a cover: forgets the old one.
     pub fn changed(&self, cover: Option<CoverId>, cx: &mut App) {
-        let gone: Vec<Held> = self.held.borrow_mut().extract_if(|(id, _), _| cover.is_none_or(|cover| cover == *id)).map(|(_, held)| held).collect();
+        let old = |key: &Key| cover.is_none_or(|cover| key.shows(cover));
+        self.baking.borrow_mut().retain(|key, _| !old(key));
+        let gone: Vec<Held> = self.held.borrow_mut().extract_if(|key, _| old(key)).map(|(_, held)| held).collect();
         self.drop_all(gone, cx);
         cx.refresh_windows();
     }
@@ -235,6 +316,10 @@ pub fn image(width: u32, height: u32, rgba: &[u8]) -> Option<Arc<RenderImage>> {
     for pixel in pixels.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
     }
+    from_bgra(width, height, pixels)
+}
+
+pub fn from_bgra(width: u32, height: u32, pixels: Vec<u8>) -> Option<Arc<RenderImage>> {
     let frame = ImageFrame::from_bgra(width, height, pixels, Duration::ZERO).ok()?;
     Some(Arc::new(RenderImage::from_frames([frame])))
 }

@@ -2,7 +2,7 @@
 use super::control::{Action, control};
 use super::icon::{Icon, icon};
 use crate::shared::tokens::effects;
-use crate::theme::{Accent, Theme, Typed, fade, mix, shadows};
+use crate::theme::{Accent, Theme, Typed, brighter, fade, mix, shadows};
 use gpui::{App, Bounds, ElementId, IntoElement, Pixels, RenderOnce, Rgba, Role, SharedString, Toggled, Window, div, prelude::*, px};
 use std::rc::Rc;
 
@@ -13,6 +13,10 @@ pub enum Ground {
     None,
     /// Frosted, on top of a cover's light: the buttons next to "Play".
     Frosted,
+    /// Like the fields and cards of a page: "Edit" and the tools in a header.
+    Card,
+    /// On top of a picture.
+    Dark,
     /// The play button of the player bar.
     Play,
 }
@@ -68,6 +72,11 @@ impl RenderOnce for IconButton {
         let (scale, ground, colour) = match self.ground {
             Ground::None => (icon_scale, fade(theme.colours.fill, state.hover), mix(theme.colours.text2, theme.colours.text, state.hover)),
             Ground::Frosted => (icon_scale, theme.colours.round, theme.colours.text),
+            Ground::Card => {
+                let ground = mix(theme.colours.card, theme.colours.fill2, state.hover);
+                (icon_scale, ground, mix(theme.colours.text2, theme.colours.text, state.hover))
+            }
+            Ground::Dark => (icon_scale, mix(theme.colours.tile_button, theme.colours.tile_button_hover, state.hover), theme.colours.tile_text),
             Ground::Play => {
                 let scale =
                     1. + (effects::PLAY_HOVER_SCALE - 1.) * state.hover - (effects::PLAY_HOVER_SCALE - effects::PLAY_PRESS_SCALE) * state.press;
@@ -91,9 +100,11 @@ impl RenderOnce for IconButton {
             .items_center()
             .justify_center()
             .child(icon(self.icon, self.icon_size * scale, colour));
-        if self.ground == Ground::Frosted {
-            circle = circle.shadow(shadows(theme.colours.shadow_round));
-        }
+        circle = match self.ground {
+            Ground::Frosted => circle.shadow(shadows(theme.colours.shadow_round)),
+            Ground::Card => circle.shadow(shadows(theme.colours.shadow_card)),
+            _ => circle,
+        };
         let mut root = div().id(self.id).relative().flex_none().size(self.size).role(Role::Button).aria_label(self.label);
         if let Some(on) = self.on {
             root = root.aria_toggled(if on { Toggled::True } else { Toggled::False });
@@ -176,8 +187,4 @@ fn play_colours(theme: &Theme, hover: f32) -> (Rgba, Rgba) {
     } else {
         (mix(theme.colours.fill2, theme.colours.track, hover), theme.colours.text)
     }
-}
-
-fn brighter(colour: Rgba, by: f32) -> Rgba {
-    Rgba { r: (colour.r * by).min(1.), g: (colour.g * by).min(1.), b: (colour.b * by).min(1.), a: colour.a }
 }

@@ -141,7 +141,7 @@ impl Render for AlbumPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::get(cx);
         let sizes = theme.sizes;
-        let page = f32::from(window.viewport_size().width) - sizes.sidebar;
+        let page = theme.page;
         let Some(head) = self.head(&theme, page, cx) else {
             return only(texts::album_gone(), cx);
         };

@@ -2,7 +2,7 @@
 use super::{Action, control};
 use crate::shared::tokens::durations;
 use crate::theme::{Theme, Typed, shadows};
-use gpui::{App, IntoElement, RenderOnce, Role, SharedString, Window, div, prelude::*, px};
+use gpui::{App, ElementId, IntoElement, RenderOnce, Role, SharedString, Window, div, prelude::*, px};
 use std::rc::Rc;
 
 /// Gets what the user chose.
@@ -85,15 +85,15 @@ impl RenderOnce for Segments {
 /// A switch for one setting that is on or off.
 #[derive(IntoElement)]
 pub struct Switch {
-    id: &'static str,
+    id: ElementId,
     label: SharedString,
     on: bool,
     turn: Choose<bool>,
 }
 
 impl Switch {
-    pub fn new(id: &'static str, label: impl Into<SharedString>, on: bool, turn: impl Fn(bool, &mut Window, &mut App) + 'static) -> Self {
-        Self { id, label: label.into(), on, turn: Rc::new(turn) }
+    pub fn new(id: impl Into<ElementId>, label: impl Into<SharedString>, on: bool, turn: impl Fn(bool, &mut Window, &mut App) + 'static) -> Self {
+        Self { id: id.into(), label: label.into(), on, turn: Rc::new(turn) }
     }
 }
 
@@ -102,12 +102,12 @@ impl RenderOnce for Switch {
         let theme = Theme::get(cx);
         let (sizes, colours, on) = (theme.sizes, theme.colours, self.on);
         let goal = if on { 1. } else { 0. };
-        let moved = window.use_keyed_state((self.id, 1_usize), cx, |_, _| super::motion::Glide::new(goal));
+        let moved = window.use_keyed_state(ElementId::NamedChild(self.id.clone().into(), "knob".into()), cx, |_, _| super::motion::Glide::new(goal));
         if moved.read(cx).target() != goal {
             moved.update(cx, |moved, cx| moved.go(goal, durations::TOGGLE, super::motion::settle, cx));
         }
         let at = moved.read(cx).draw(window);
-        let state = control(self.id, window, cx);
+        let state = control(self.id.clone(), window, cx);
         let turn = self.turn;
         let action: Action = Rc::new(move |_, window, cx| turn(!on, window, cx));
         let way = sizes.switch_width - 2. * sizes.switch_padding - sizes.switch_knob_size;

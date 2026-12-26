@@ -1,8 +1,10 @@
 //! Which page is shown, and the way back.
 use crate::music::Music;
 use crate::pages;
+use crate::ui::Press;
 use gpui::{AnyView, App, AppContext, Context, Entity, EventEmitter, Global, ScrollHandle, Window};
 use sotto::{AlbumId, ArtistId, PlaylistId};
+use std::rc::Rc;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Route {
@@ -30,6 +32,8 @@ pub struct Router {
     visits: Vec<Visit>,
     at: usize,
     page: AnyView,
+    /// What the Escape key does on this page.
+    escape: Option<Press>,
 }
 
 /// Another page is shown.
@@ -46,7 +50,7 @@ impl Router {
     pub fn init(route: Route, window: &mut Window, cx: &mut App) -> Entity<Router> {
         let scroll = ScrollHandle::new();
         let page = pages::open(route, scroll.clone(), window, cx);
-        let router = cx.new(|_| Router { visits: vec![Visit { route, scroll }], at: 0, page });
+        let router = cx.new(|_| Router { visits: vec![Visit { route, scroll }], at: 0, page, escape: None });
         cx.set_global(Handle(router.clone()));
         router
     }
@@ -91,7 +95,23 @@ impl Router {
         });
     }
 
+    /// Lets the Escape key end something on the open page, such as editing. Another page forgets it.
+    pub fn on_escape(action: impl Fn(&mut Window, &mut App) + 'static, cx: &mut App) {
+        cx.global::<Handle>().0.clone().update(cx, |router, _| router.escape = Some(Rc::new(action)));
+    }
+
+    pub fn forget_escape(cx: &mut App) {
+        cx.global::<Handle>().0.clone().update(cx, |router, _| router.escape = None);
+    }
+
+    /// The Escape key. False when it has nothing to do on this page.
+    pub fn escape(window: &mut Window, cx: &mut App) -> bool {
+        let action = cx.global::<Handle>().0.clone().update(cx, |router, _| router.escape.take());
+        action.map(|action| action(window, cx)).is_some()
+    }
+
     fn show(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.escape = None;
         let visit = &self.visits[self.at];
         let page = pages::open(visit.route, visit.scroll.clone(), window, cx);
         let before = std::mem::replace(&mut self.page, page);
