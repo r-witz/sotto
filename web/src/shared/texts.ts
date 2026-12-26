@@ -297,6 +297,7 @@ export const folderTracksStay = 'The tracks stay until the folder is back';
 export const folderAllMusic = 'All music on this device';
 export const folderCard = 'SD card';
 export const folderAllowAccess = 'Allow access to music';
+export const folderAllowInSettings = 'Allow access in the settings of your phone';
 export const scanRunning = 'Looking for music';
 export const scanReading = (done: number, total: number) => `Reading ${number(done)} of ${number(total)}`;
 export const scanServerReading = 'Reading your library';
