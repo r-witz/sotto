@@ -16,7 +16,7 @@ size_t so_index_bytes(const so_index *x);
 bool so_index_put(so_index *x, u32 doc, const so_str field[SO_INDEX_FIELDS], u8 weight); // replaces the document with this number
 void so_index_weight(so_index *x, u32 doc, u8 weight);
 // Among equal scores and weights the smaller tie comes first. so_index_put resets it to 0, so call this afterwards.
-void so_index_tie(so_index *x, u32 doc, u32 tie);
+void so_index_tie(so_index *x, u32 doc, u64 tie);
 void so_index_remove(so_index *x, u32 doc);
 
 typedef struct so_hit { u32 doc; float score; } so_hit;   // score is 0 to 1 and can be compared between indexes
@@ -62,7 +62,7 @@ so_lines *so_lines_new(void);
 void so_lines_free(so_lines *x);
 size_t so_lines_bytes(const so_lines *x);
 bool so_lines_put(so_lines *x, u32 doc, const char *const *lines, u32 count);
-void so_lines_tie(so_lines *x, u32 doc, u32 tie); // see so_index_tie
+void so_lines_tie(so_lines *x, u32 doc, u64 tie); // see so_index_tie
 void so_lines_remove(so_lines *x, u32 doc);
 typedef struct so_line_hit { u32 doc, line; } so_line_hit;
 // Gives the first matching line of each document, ordered by tie, then number.

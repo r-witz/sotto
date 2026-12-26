@@ -476,7 +476,7 @@ struct so_index {
     u32 *number, numbers, numbers_room, free_block[4 * 32]; // the lists; free blocks of one size form a chain
     text *text; u32 texts, texts_room, text_free;   // text 0 is the empty one
     u16 *length; u32 length_room;                   // for each text: how many bytes a query must match, see length_of_text
-    doc *doc; u8 *weight; u32 *tie, docs, docs_room, weight_room, tie_room, doc_free;
+    doc *doc; u8 *weight; u64 *tie; u32 docs, docs_room, weight_room, tie_room, doc_free;
     table word_table, text_table, doc_table;
     pieces cut;
     u32 item[PIECES * 3 / 2 + 1];
@@ -602,7 +602,7 @@ size_t so_index_bytes(const so_index *x) {
     const table *t[] = { &x->word_table, &x->text_table, &x->doc_table };
     size_t n = sizeof *x + x->letters_room + sizeof(word) * x->words_room + sizeof(text) * x->texts_room + sizeof(doc) * x->docs_room + x->weight_room;
     n += x->length_in_room + 2 * ((size_t)x->begin_of_room + x->length_room);
-    n += 4 * ((size_t)x->letters_in_room + x->pairs_in_room + x->numbers_room + x->tie_room);
+    n += 4 * ((size_t)x->letters_in_room + x->pairs_in_room + x->numbers_room) + 8 * (size_t)x->tie_room;
     for (u32 i = 0; i < SO_LEN(t); i++) n += t[i]->at ? 4 * ((size_t)t[i]->mask + 1) : 0;
     return n;
 }
@@ -826,7 +826,7 @@ void so_index_weight(so_index *x, u32 number, u8 weight) {
     if (d != UINT32_MAX) x->weight[d] = weight;
 }
 
-void so_index_tie(so_index *x, u32 number, u32 tie) {
+void so_index_tie(so_index *x, u32 number, u64 tie) {
     u32 d = doc_find(x, number);
     if (d != UINT32_MAX) x->tie[d] = tie;
 }
@@ -1647,7 +1647,7 @@ void so_lines_remove(so_lines *l, u32 number) {
     l->x->doc[d].text[1] = 0;
 }
 
-void so_lines_tie(so_lines *l, u32 number, u32 tie) { so_index_tie(l->x, number, tie); }
+void so_lines_tie(so_lines *l, u32 number, u64 tie) { so_index_tie(l->x, number, tie); }
 
 typedef struct phrase { // all words but the last, as characters; the last one may be cut short
     char words[NEEDLE * 4]; u32 size;

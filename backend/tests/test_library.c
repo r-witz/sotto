@@ -1949,6 +1949,27 @@ static void best_match(void) { // rules for equal names: the one played more win
     disk_free(&d);
 }
 
+// Equally good tracks stand in the order of their album, whatever the order in which the files were read.
+static void in_album_order(void) {
+    static const char *const files_ =
+        "m/P/6|Paper six|A|Paper|A|2001|1.6\nm/P/1|Paper one|A|Paper|A|2001|1.1\nm/P/12|Paper ten|A|Paper|A|2001|1.12\nm/P/2|Paper two|A|Paper|A|2001|2.2\n"
+        "m/P/x|Paper odd|A|Paper|A|2001|\nm/Q/2|Paper too|A|Paper|A|2009|2\nm/Q/1|Paper won|A|Paper|A|2009|1\nm/3|Paper own|A|||0|\n";
+    static so_track_in t[16];
+    u32 n = read_files(files_, t);
+    for (u32 seed = 0; seed < 8; seed++) {
+        disk d = { 0 };
+        so_library *l = library_with(&d, t, n, seed);
+        sotto_results *r = so_library_search(l, "paper", 0);
+        char order[200] = "";
+        for (u32 i = 0; r && i < r->tracks.count; i++) { strcat(order, text(l, track(l, r->tracks.ids[i])->title) + 5); }
+        CHECK(strstr(order, " one six ten odd two") && strstr(order, " won too") && r->tracks.count == n, "%s (order %u)", order, seed);
+        so_free(r);
+        so_library_close(l);
+        disk_free(&d);
+    }
+    old_sections_free();
+}
+
 // ---- What other modules ask for ----
 static u32 told[8];
 static void changed(void *user, so_change_type type, u32 kind, sotto_id id) { (void)user; (void)kind; (void)id; told[type]++; }
@@ -1999,6 +2020,7 @@ static void lyrics_first(void) { // a name that lacks one of the words must not 
 }
 static void for_others(void) {
     best_match();
+    in_album_order();
     lyrics_first();
     disk d = { 0 };
     static so_track_in t[4000];

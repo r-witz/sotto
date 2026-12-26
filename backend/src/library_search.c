@@ -38,13 +38,23 @@ u32 so_index_rows(so_library *l, u32 what, so_str find, bool forgive, u32 *in, u
 }
 // tie decides which of two equal hits comes first. It is made from what the files say, because row numbers only show
 // the order of arrival.
-static void put(so_library *l, u32 kind, u32 id, u8 weight, u32 tie) {
+static void put(so_library *l, u32 kind, u32 id, u8 weight, u64 tie) {
     so_str words[SO_INDEX_FIELDS] = { SO_STR(""), SO_STR(""), SO_STR("") };
     so_index_words(l, SOTTO_TRACK + kind, id, words);
     if (!so_index_put(l->index[kind], id, words, weight)) l->unsearched = true;
     so_index_tie(l->index[kind], id, tie);
 }
-static u32 track_tie(const so_library *l, u32 t) { return so_hash_of(text_of(l, track(l, t)->key)); }
+// Tracks of one album stand together, by disc and number, those without a number last. Only what never changes in a part is used, because
+// its tracks are not put into the index again when their album changes.
+static u64 track_tie(const so_library *l, u32 t) {
+    const so_track *x = track(l, t);
+    const so_part *p = part(l, x->part);
+    u64 own = so_hash_of(text_of(l, x->key)), album_ = 0;
+    if (p->flags & P_LOOSE) return own << 32;
+    so_str words[2] = { text_of(l, p->flags & P_SERVER ? p->key : p->title), p->flags & P_SERVER ? SO_STR("") : text_of(l, folder(l, set(l, p->set)->folder)->path) };
+    for (u32 i = 0; i < 2; i++) album_ = so_hash(words[i].at, words[i].size, album_);
+    return album_ >> 44 << 44 | (u64)SO_MAX(x->disc, 1) << 34 | (u64)(u16)(x->number - 1) << 18 | (own & 0x3ffff);
+}
 
 static void put_lyrics(so_library *l, u32 t, bool there) {
     u32 words = there ? more(l, t)->lyrics : 0;
