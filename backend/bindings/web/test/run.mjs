@@ -458,6 +458,34 @@ const tests = {
     say((await page.evaluate(() => sotto.known(Source.NAVIDROME))) === null || !(await page.evaluate(() => sotto.source.type)), 'signed out');
   },
 
+  async gone({ open }) { // a server that disappears and comes back
+    const answer = (q, a) => {
+      a.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
+      a.end(JSON.stringify({ 'subsonic-response': { status: 'ok', version: '1.16.1', type: 'navidrome', serverVersion: '0.59.0', openSubsonic: true } })); // an empty library
+    };
+    let server = http.createServer(answer);
+    const listen = (port) => new Promise((done) => server.listen(port, '127.0.0.1', () => done(server.address().port))), port = await listen(0);
+    const page = await open(), state = () => page.evaluate(() => sotto.source.connected);
+    const problem = await page.evaluate(async (port) => { const r = await problemOf(sotto.signIn(Source.NAVIDROME, 'http://127.0.0.1:' + port, 'me', 'word')); await until(() => !sotto.signInState.running); return r || sotto.signInState.problem; }, port);
+    await page.evaluate(() => until(() => sotto.source.connected, 20000));
+    const seen = [await state()];
+    server.closeAllConnections();
+    await new Promise((done) => server.close(done));
+    const none = await page.evaluate(async () => { // without an argument, as sotto.d.ts allows
+      const r = await problemOf(sotto.scan());
+      await until(() => !sotto.source.connected, 30000).catch(() => {});
+      return [r, (await sotto.known(Source.NAVIDROME)).connected];
+    });
+    seen.push(await state());
+    server = http.createServer(answer);
+    await listen(port);
+    await page.evaluate(async () => { await sotto.scan(true); await until(() => sotto.source.connected, 30000).catch(() => {}); });
+    seen.push(await state());
+    server.closeAllConnections();
+    server.close();
+    say(!problem && none.join() === '0,false' && seen.join() === 'true,false,true', 'the page knows whether the server is there:', seen.join(), problem, none.join());
+  },
+
   async example({ context, url }) { // the example page, used as a user would
     const page = await context.newPage(), wrong = [];
     page.on('pageerror', (e) => wrong.push(e.message));

@@ -140,6 +140,7 @@ export class Sotto {
       return yes;
     });
   }
+  scan(thorough = false) { return this.ask('sotto_scan', thorough); }
   signIn(...args) { if (!this.persisted) this.persist(); return this.ask('sotto_sign_in', ...args); }
 
   // ---- Folders ----
@@ -218,7 +219,7 @@ export class Sotto {
 // Functions that worker.js implements itself.
 for (const name of ['rows', 'highlight', 'queue', 'setSound', 'equaliser', 'setEqualiser', 'homeOrder', 'setHomeOrder', 'lyrics']) Sotto.prototype[name] = function (...args) { return this.ask(name, ...args); };
 // Functions of sotto.h that need no special handling.
-for (const name of ['use_files', 'use_server', 'get_known', 'scan', 'cancel_sign_in', 'sign_out', 'track_path', 'remember_search', 'forget_search', 'undo', 'like', 'new_playlist',
+for (const name of ['use_files', 'use_server', 'get_known', 'cancel_sign_in', 'sign_out', 'track_path', 'remember_search', 'forget_search', 'undo', 'like', 'new_playlist',
   'rename_playlist', 'delete_playlist', 'playlist_add', 'playlist_remove', 'playlist_move', 'pin', 'move_pin', 'download', 'get_download', 'get_note', 'set_note', 'play', 'play_next', 'play_last',
   'set_playing', 'next', 'previous', 'set_repeat', 'set_shuffle', 'queue_go', 'queue_remove', 'queue_move', 'queue_clear', 'set_volume', 'set_muted', 'set_metered', 'get_path', 'set_dsd', 'get_dsd'])
   Sotto.prototype[camel(name.replace(/^get_(download)$/, '$1_state').replace(/^get_/, ''))] = function (...args) { return this.ask('sotto_' + name, ...args); };

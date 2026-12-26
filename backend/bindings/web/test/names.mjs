@@ -36,6 +36,9 @@ for (const type of ['Format', 'Track', 'Album', 'Artist', 'Playlist', 'Tile', 'R
 const inside = types.slice(types.indexOf('class Sotto {')).split('\n').map((line) => /^  (\w+)(?:<.*?>)?\(/.exec(line)?.[1]).filter((name) => name);
 const internal = ['constructor', 'ask', 'askUntil', 'hear', 'end', 'refuse', 'emit', 'openFolders', 'mount', 'listOf'];
 same('functions', Object.getOwnPropertyNames(api.Sotto.prototype).filter((name) => !internal.includes(name)), inside);
+// These pass their arguments on as they are, and C knows no optional ones.
+const passed = inside.filter((name) => /'sotto_' \+ name/.test(api.Sotto.prototype[name]));
+same('optional arguments that nobody fills in', passed.filter((name) => new RegExp(`^  ${name}(?:<.*?>)?\\([^)]*\\?:`, 'm').test(types)), []);
 const asked = [...read('../sotto.js').matchAll(/'(?:sotto_)?((?:[a-z]+_)*[a-z]+)'/g)].map(([, name]) => 'sotto_' + name).filter((name) => name in calls);
 const worker = read('../worker.js'), used = new Set([...asked, ...[...worker.matchAll(/sotto_\w+/g)].map(([name]) => name)]);
 console.log('functions no page can reach:', Object.keys(calls).filter((name) => !used.has(name)).join(' '));

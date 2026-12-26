@@ -107,7 +107,7 @@ function tell() { // posts all events together with the state they changed, so t
     events.push(e);
     if (type === V.SOTTO_EVENT_SOURCE) { native.forget(); for (const name in STATES) about.add(name); }
     if (type === V.SOTTO_EVENT_PLAYER || type === V.SOTTO_EVENT_TRACK) about.add('player').add('sound');
-    if (type === V.SOTTO_EVENT_SCAN) about.add('scanState');
+    if (type === V.SOTTO_EVENT_SCAN) about.add('scanState').add('source'); // source: whether the server can be reached
     if (type === V.SOTTO_EVENT_SIGN_IN) about.add('signInState').add('source');
     news ||= type === V.SOTTO_EVENT_PICTURE || type === V.SOTTO_EVENT_LYRICS;
   }
