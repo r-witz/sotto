@@ -118,7 +118,8 @@ impl Trouble {
         let now = used.map(|output| (output.id().to_owned(), music::output_name(Some(output))));
         let before = std::mem::replace(&mut self.output, now);
         let Some((id, name)) = before else { return };
-        if library.outputs().iter().all(|output| output.id() != id) {
+        // It stays in the list without being there.
+        if !library.outputs().iter().any(|output| output.id() == id && output.present()) {
             no_output(texts::problem_no_output(&name), cx);
         }
     }
