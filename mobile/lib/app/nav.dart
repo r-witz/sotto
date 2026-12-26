@@ -12,7 +12,7 @@ final class Nav extends ChangeNotifier {
   }
 
   late final Map<Tab, History> histories;
-  Tab _tab = Tab.library;
+  Tab _tab = Tab.home;
 
   Tab get tab => _tab;
   History get history => histories[_tab]!;

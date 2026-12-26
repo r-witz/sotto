@@ -5,10 +5,11 @@ import 'package:flutter/widgets.dart';
 import '../design/palette.dart';
 import '../shared/tokens.dart' show Fades;
 
-late final ui.Image _grain;
+ui.Image? _grain;
 
-/// Reads the grain that lies over every backdrop. Call it once, before the first one is drawn.
+/// Reads the grain that lies over every backdrop. Call it before the first one is drawn.
 Future<void> loadGrain() async {
+  if (_grain != null) return;
   final file = await ui.ImmutableBuffer.fromAsset('assets/shared/grain.png');
   final codec = await ui.instantiateImageCodecFromBuffer(file);
   _grain = (await codec.getNextFrame()).image;
@@ -73,7 +74,7 @@ ui.Image bakeBackdrop({required ui.Image light, required double opacity, require
     Paint()
       ..color = const Color.from(alpha: Effects.grainOpacity, red: 0, green: 0, blue: 0)
       ..blendMode = BlendMode.overlay
-      ..shader = ImageShader(_grain, TileMode.repeated, TileMode.repeated, tile),
+      ..shader = ImageShader(_grain!, TileMode.repeated, TileMode.repeated, tile),
   );
   final picture = recorder.endRecording(), image = picture.toImageSync(size.width.ceil(), size.height.ceil());
   picture.dispose();
