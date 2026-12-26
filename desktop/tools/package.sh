@@ -3,7 +3,7 @@
 #
 #   Linux    copy its folders bin, lib and share into /usr/local or ~/.local
 #   macOS    Sotto.app, not signed yet
-#   Windows  sotto.exe with its library, in Git Bash
+#   Windows  sotto.exe with its library, in Git Bash. On Linux: tools/package.sh windows, see docs/windows.md
 #
 # FFmpeg must be there: ../backend/tools/ffmpeg.sh builds it once. CARGO can name another program for the build.
 set -euo pipefail
@@ -12,11 +12,12 @@ cd "$(dirname "$0")/.."
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 target=${CARGO_TARGET_DIR:-target}
 icons=assets/shared/app-icon
-case "$(uname -s)" in
+case "${1:-$(uname -s)}" in
+windows) system=windows-x86_64 program=sotto.exe library=aeffmpeg.dll target=$target/x86_64-pc-windows-gnu CARGO=tools/windows/cargo ;;
 Linux) system=linux-$(uname -m) program=sotto library=libaeffmpeg.so ;;
 Darwin) system=macos-$(uname -m) program=sotto library=libaeffmpeg.dylib ;;
 MINGW* | MSYS* | CYGWIN*) system=windows-x86_64 program=sotto.exe library=aeffmpeg.dll ;;
-*) echo "This system is not known: $(uname -s)" >&2 && exit 1 ;;
+*) echo "This system is not known: ${1:-$(uname -s)}" >&2 && exit 1 ;;
 esac
 out=out/sotto-$version-$system
 

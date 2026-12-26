@@ -1,7 +1,7 @@
 # Sotto for the desktop
 
 The desktop app of Sotto, a music player: Rust, [GPUI](https://github.com/zed-industries/gpui), and the library in `../backend` through its Rust binding.
-It runs on Linux (Wayland and X11). Windows and macOS are prepared but not tested.
+It runs on Linux (Wayland and X11). For Windows it is built on Linux and tried in Wine: see [docs/windows.md](docs/windows.md). macOS is prepared but not tested.
 
 ## Build
 

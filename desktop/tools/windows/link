@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""The linker for Windows programs: zig with its own mingw libraries. rustc believes that it talks to the GCC of mingw."""
+import os
+import re
+import shutil
+import sys
+
+# What only that GCC knows, or what zig brings by itself.
+DROP = {
+    "-lgcc", "-lgcc_s", "-l:libpthread.a", "-lmsvcrt", "-lmingwex", "-lmingw32", "-fno-use-linker-plugin", "-nodefaultlibs", "-nostartfiles",
+    "-static-libgcc", "-m64", "-no-pie", "-Wl,--disable-auto-image-base", "-Wl,--dynamicbase", "-Wl,--high-entropy-va",
+    "-Wl,--large-address-aware", "-Wl,--nxcompat",
+}
+START_FILES = re.compile(r"/(crt2|dllcrt2|rsbegin|rsend)\.o$")
+# zig names a library as Windows does, not as mingw does.
+OTHER_NAMES = {"-lgcc_eh": "-lunwind", "-lsynchronization": "-lapi-ms-win-core-synch-l1-2-0"}
+
+
+def expand(arguments):
+    """Long command lines come in a file."""
+    for argument in arguments:
+        if argument.startswith("@") and os.path.exists(argument[1:]):
+            with open(argument[1:]) as file:
+                yield from expand([re.sub(r"\\(.)", r"\1", line.strip().strip('"')) for line in file if line.strip()])
+        else:
+            yield argument
+
+
+def resource(path):
+    """Icons and manifests are object files called NAME.lib. zig only takes them as NAME.o."""
+    shutil.copy(path, path + ".o")
+    return path + ".o"
+
+
+def main():
+    given = list(expand(sys.argv[1:]))
+    folders = [after if argument == "-L" else argument[2:] for argument, after in zip(given, given[1:] + [""]) if argument.startswith("-L")]
+    arguments = []
+    for argument in given:
+        if argument in DROP or START_FILES.search(argument):
+            continue
+        if argument == "-lgpui":
+            found = [path for path in (os.path.join(folder, "gpui.lib") for folder in folders) if os.path.exists(path)]
+            argument = resource(found[0]) if found else sys.exit("gpui.lib was not found")
+        elif argument.endswith("sotto.lib") and os.path.exists(argument):
+            argument = resource(argument)
+        elif argument.startswith("-lwindows."):
+            # zig does not find a name with dots, such as windows.0.53.0, by itself.
+            paths = (os.path.join(folder, f"lib{argument[2:]}.a") for folder in folders)
+            argument = next(filter(os.path.exists, paths), argument)
+        arguments.append(OTHER_NAMES.get(argument, argument))
+    os.execvp("zig", ["zig", "cc", "-target", "x86_64-windows-gnu", *arguments])
+
+
+main()
