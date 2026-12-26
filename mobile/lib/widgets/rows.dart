@@ -124,14 +124,12 @@ class ChoiceRow extends StatelessWidget {
     onTap: onTap,
     selected: chosen,
     radius: BorderRadius.circular(sizes.menuItemRadius),
-    child: MergeSemantics(
-      child: CardRow(
-        title: title,
-        detail: detail,
-        icon: icon,
-        danger: danger,
-        end: RadioMark(on: chosen),
-      ),
+    child: CardRow(
+      title: title,
+      detail: detail,
+      icon: icon,
+      danger: danger,
+      end: RadioMark(on: chosen),
     ),
   );
 }

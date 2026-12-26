@@ -37,6 +37,9 @@ class _SignInState extends State<_SignIn> {
   SignInState? _state; // null until something was asked of the server
   String _address = '';
 
+  /// How often signing in has failed.
+  int _failures = 0;
+
   @override
   void initState() {
     super.initState();
@@ -48,11 +51,15 @@ class _SignInState extends State<_SignIn> {
 
   void _ask({String address = '', String user = '', String password = ''}) {
     _address = address;
+    _state = null;
     try {
       _sotto.signIn(widget.type, address: address, user: user, password: password);
       _look();
     } on SottoException catch (e) {
-      setState(() => _state = (type: widget.type, running: false, problem: e.problem, code: '', link: ''));
+      setState(() {
+        _state = (type: widget.type, running: false, problem: e.problem, code: '', link: '');
+        _failures++;
+      });
     }
   }
 
@@ -60,8 +67,12 @@ class _SignInState extends State<_SignIn> {
     if (_state?.running == false && _state?.problem == Problem.ok) return; // it has worked, and the dialog is closing
     final now = _sotto.signInState;
     if (now.type != widget.type) return;
-    setState(() => _state = now);
-    if (now.running || now.problem != Problem.ok) return;
+    final failed = !now.running && now.problem != Problem.ok;
+    setState(() {
+      if (failed && (_state?.running ?? true)) _failures++;
+      _state = now;
+    });
+    if (now.running || failed) return;
     TextInput.finishAutofillContext(); // the password manager offers to keep it
     widget.close();
   }
@@ -91,6 +102,7 @@ class _SignInState extends State<_SignIn> {
               // Also while it closes after it has worked.
               waiting: state != null && (state.running || state.problem == Problem.ok),
               problem: state?.problem ?? Problem.ok,
+              failures: _failures,
               onSignIn: (address, user, password) => _ask(address: address, user: user, password: password),
               onWithoutPassword: widget.type == SourceType.jellyfin ? (address) => _ask(address: address) : null,
             ),

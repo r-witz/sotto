@@ -21,6 +21,7 @@ class PasswordForm extends StatefulWidget {
     required this.user,
     required this.waiting,
     required this.problem,
+    required this.failures,
     required this.onSignIn,
     required this.onWithoutPassword,
     super.key,
@@ -31,6 +32,9 @@ class PasswordForm extends StatefulWidget {
 
   /// Why it did not work the last time.
   final Problem problem;
+
+  /// How often it has not worked.
+  final int failures;
   final void Function(String address, String user, String password) onSignIn;
 
   /// null: this server has no such way.
@@ -50,7 +54,8 @@ class _PasswordFormState extends State<PasswordForm> {
   @override
   void didUpdateWidget(PasswordForm old) {
     super.didUpdateWidget(old);
-    if (!old.waiting || widget.waiting) return;
+    // It may fail so soon that this never knew of the waiting.
+    if (widget.failures == old.failures) return;
     _say = signInProblem(widget.type, widget.problem);
     announce(context, _say, now: true);
     final wrong = widget.problem == Problem.signIn;
@@ -70,6 +75,8 @@ class _PasswordFormState extends State<PasswordForm> {
       setState(() => _say = Texts.signInMissingAddress);
       announce(context, _say, now: true);
       _addressFocus.requestFocus();
+    } else if (_say.isNotEmpty) {
+      setState(() => _say = '');
     }
     return address;
   }
@@ -215,26 +222,34 @@ class _FieldRow extends StatelessWidget {
   final Widget? end;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    behavior: HitTestBehavior.opaque,
-    excludeFromSemantics: true,
-    onTap: focus.requestFocus,
-    child: ConstrainedBox(
-      constraints: BoxConstraints(minHeight: sizes.fieldRow),
-      child: Row(
-        children: [
-          ExcludeSemantics(
-            child: SizedBox(
-              // Larger text needs a wider column.
-              width: MediaQuery.textScalerOf(context).scale(sizes.fieldRowLabel),
-              child: Words(label, types.fieldRowLabel, color: focus.hasFocus ? context.palette.text : context.palette.text2),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(child: child),
-          ?end,
-        ],
+  Widget build(BuildContext context) {
+    final name = ExcludeSemantics(child: Words(label, types.fieldRowLabel, color: focus.hasFocus ? context.palette.text : context.palette.text2));
+    final field = Row(
+      children: [
+        Expanded(child: child),
+        ?end,
+      ],
+    );
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      onTap: focus.requestFocus,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: sizes.fieldRow),
+        // Large text leaves no room for an address beside its label.
+        child: MediaQuery.textScalerOf(context).scale(1) > 1.3
+            ? Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [name, field]),
+              )
+            : Row(
+                children: [
+                  SizedBox(width: MediaQuery.textScalerOf(context).scale(sizes.fieldRowLabel), child: name),
+                  const SizedBox(width: 12),
+                  Expanded(child: field),
+                ],
+              ),
       ),
-    ),
-  );
+    );
+  }
 }

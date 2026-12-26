@@ -37,6 +37,9 @@ final class Music {
   /// Whether the server has been out of reach for some time.
   late final away = Connection(sotto, player, visible);
 
+  /// Whether a track can be played now. A page may have read [track] before it was downloaded, so this asks again.
+  bool reaches(Track track) => !away.value || (sotto.track(track.id)?.here ?? false);
+
   /// Whether there is music to show yet.
   late final stock = FirstScan(sotto);
 

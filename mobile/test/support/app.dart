@@ -5,9 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sotto/sotto.dart';
 import 'package:sotto_app/app/app.dart';
 import 'package:sotto_app/app/back.dart';
+import 'package:sotto_app/music/device.dart';
 import 'package:sotto_app/widgets/words.dart';
 
 import 'music.dart';
+import 'server.dart';
+
+export 'server.dart';
 
 /// Finds a text of the app.
 Finder words(String text) => find.byWidgetPredicate((w) => w is Words && w.text == text);
@@ -25,9 +29,16 @@ final class TestApp {
   }();
   static int _count = 0;
 
+  /// The music, as files.
+  static String get music => '${_folder.path}/music';
+
+  /// An empty folder for one test.
+  static Directory newFolder() => Directory('${_folder.path}/folder${_count++}')..createSync();
+
   /// Call this in tearDownAll.
   static void clean() => _folder.deleteSync(recursive: true);
 
+  /// [begin] prepares the library. Without it there are local files.
   static Future<TestApp> start(
     WidgetTester tester, {
     Size size = const Size(390, 844),
@@ -36,6 +47,8 @@ final class TestApp {
     bool lessMotion = false,
     int more = 0,
     bool odd = false,
+    Device device = const Device(),
+    Future<void> Function(Sotto)? begin,
   }) async {
     tester.view
       ..devicePixelRatio = 1
@@ -49,8 +62,12 @@ final class TestApp {
     addTearDown(tester.platformDispatcher.clearAllTestValues);
 
     final sotto = (await tester.runAsync(() async {
-      final sotto = Sotto.open(dataFolder: '${_folder.path}/data${_count++}', silent: true)
-        ..setNote('theme', theme)
+      final sotto = Sotto.open(dataFolder: '${_folder.path}/data${_count++}', silent: true)..setNote('theme', theme);
+      if (begin != null) {
+        await begin(sotto);
+        return sotto;
+      }
+      sotto
         ..use(SourceType.local)
         ..addFolder('${_folder.path}/music');
       if (odd) {
@@ -61,14 +78,11 @@ final class TestApp {
         makeMany('${_folder.path}/more', more);
         sotto.addFolder('${_folder.path}/more');
       }
-      final late = DateTime.now().add(const Duration(seconds: 20));
-      while (sotto.source.type != SourceType.local || sotto.scanState.running || sotto.albums().length < albums.length + more + (odd ? 1 : 0)) {
-        if (DateTime.now().isAfter(late)) throw StateError('The library was not read');
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-      }
+      final wanted = albums.length + more + (odd ? 1 : 0);
+      await happens(() => sotto.source.type == SourceType.local && !sotto.scanState.running && sotto.albums().length == wanted, what: 'The first scan');
       return sotto;
     }))!;
-    await tester.pumpWidget(SottoApp(back: Back(), open: () async => sotto));
+    await tester.pumpWidget(SottoApp(back: Back(), device: device, open: () async => sotto));
     final app = TestApp._(tester, sotto);
     await app.settle();
     return app;
@@ -79,6 +93,15 @@ final class TestApp {
     for (var i = 0; i < 25; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 12)));
       await tester.pump(const Duration(milliseconds: 60));
+    }
+  }
+
+  /// Goes on until something has happened in the app, whose clock runs faster than that of the library.
+  Future<void> until(bool Function() happened, {String what = 'This'}) async {
+    final late = DateTime.now().add(const Duration(seconds: 30));
+    while (!happened()) {
+      if (DateTime.now().isAfter(late)) throw StateError('$what did not happen');
+      await settle();
     }
   }
 

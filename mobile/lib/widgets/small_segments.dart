@@ -27,7 +27,8 @@ class SmallSegments extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette;
+    // Large texts do not fit into even parts, and take a second line.
+    final palette = context.palette, even = this.even && MediaQuery.textScalerOf(context).scale(1) < 1.2;
     return Semantics(
       label: label,
       container: true,
@@ -38,16 +39,15 @@ class SmallSegments extends StatelessWidget {
         shadows: palette.shadowSegment,
         child: Padding(
           padding: EdgeInsets.all(sizes.segmentPadding),
-          child: Row(
-            mainAxisSize: even ? MainAxisSize.max : MainAxisSize.min,
-            children: [for (final (i, name) in names.indexed) even ? Expanded(child: _item(context, i, name)) : _item(context, i, name)],
-          ),
+          child: even
+              ? Row(children: [for (final (i, name) in names.indexed) Expanded(child: _item(context, i, name, even: true))])
+              : Wrap(children: [for (final (i, name) in names.indexed) _item(context, i, name, even: false)]),
         ),
       ),
     );
   }
 
-  Widget _item(BuildContext context, int i, String name) {
+  Widget _item(BuildContext context, int i, String name, {required bool even}) {
     final palette = context.palette, on = i == chosen, radius = BorderRadius.circular(sizes.segmentItemRadius);
     return Press(
       onTap: () {
@@ -72,7 +72,7 @@ class SmallSegments extends StatelessWidget {
             child: Center(
               widthFactor: even ? null : 1,
               heightFactor: 1,
-              child: Words.line(name, type ?? types.segmentSmall, color: on ? palette.text : palette.text2, largest: even ? 1.4 : double.infinity),
+              child: Words.line(name, type ?? types.segmentSmall, color: on ? palette.text : palette.text2),
             ),
           ),
         ],

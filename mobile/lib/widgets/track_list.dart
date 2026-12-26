@@ -15,7 +15,7 @@ void playOrPause(BuildContext context, Track track, VoidCallback play) {
   final music = Music.of(context), sotto = music.sotto, player = sotto.player;
   if (player.track == track.id) return sotto.setPlaying(!player.playing);
   if (track.gone) return Toasts.of(context).show(Texts.problemFileMissing(track.title));
-  if (music.away.value && !track.here) return showServerGone(context, play);
+  if (!music.reaches(track)) return showServerGone(context, play);
   play();
 }
 

@@ -186,9 +186,9 @@ class _Row extends StatelessWidget {
             highlight: context.palette.fill,
             radius: const BorderRadius.all(Radius.circular(14)),
             // Pale when it cannot be played: its file is gone, or it is only on a server that is out of reach.
-            child: ValueListenableBuilder(
-              valueListenable: Music.of(context).away,
-              builder: (context, away, row) => Opacity(opacity: track.gone || (away && !track.here) ? Effects.offOpacity : 1, child: row),
+            child: ListenableBuilder(
+              listenable: Music.of(context).away,
+              builder: (context, row) => Opacity(opacity: track.gone || !Music.of(context).reaches(track) ? Effects.offOpacity : 1, child: row),
               child: Row(children: children),
             ),
           ),
