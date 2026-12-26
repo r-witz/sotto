@@ -343,7 +343,7 @@ class _QueuePill extends StatelessWidget {
     when: const {EventType.queue, EventType.track},
     read: (sotto) {
       final queue = sotto.queue, left = queue.tracks.length - queue.current - 1;
-      return (left, left > 0 ? timeLeft(queue) : Duration.zero);
+      return (left, sotto.lengthOf(queue.tracks, queue.current + 1));
     },
     builder: (context, left) {
       final palette = context.palette, colour = on ? palette.page : palette.text;

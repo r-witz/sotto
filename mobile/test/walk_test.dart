@@ -120,6 +120,9 @@ void main() {
     await app.tap(find.byType(MiniPlayer));
     expect(read().take(2), [Texts.playerClose, Texts.playerNowPlaying]);
     expect(read(), isNot(contains(Texts.navHome)));
+    await app.tap(find.byType(RoundButton).hitTestable().last);
+    expect(read().first, startsWith('Track 1'));
+    expect(read().last, Texts.dialogClose);
     reader.dispose();
     await app.close();
   });

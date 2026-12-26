@@ -21,18 +21,6 @@ import '../widgets/toast.dart';
 import '../widgets/words.dart';
 import '../widgets/reorder.dart';
 
-/// How long everything takes that comes after the current track. Zero when that is too much to add up while drawing.
-Duration timeLeft(Queue queue) {
-  const most = 1000;
-  final from = queue.current + 1, tracks = queue.tracks;
-  if (tracks.length - from > most) return Duration.zero;
-  var all = Duration.zero;
-  for (var i = from; i < tracks.length; i++) {
-    all += tracks[i].length;
-  }
-  return all;
-}
-
 /// What comes next: to play, move or remove.
 class QueueView extends StatefulWidget {
   const QueueView({super.key});
@@ -122,31 +110,28 @@ class _Head extends StatelessWidget {
   final int count;
 
   @override
-  Widget build(BuildContext context) {
-    final time = timeLeft(queue);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 10, 24, 6),
-      child: w.Row(
-        children: [
-          Expanded(
-            child: Words(
-              time == Duration.zero ? Texts.countTracks(count) : '${Texts.countTracks(count)}, ${lengthOf(time)}',
-              types.queueHead,
-              color: context.palette.text2,
-            ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(24, 10, 24, 6),
+    child: w.Row(
+      children: [
+        Expanded(
+          child: Words(
+            '${Texts.countTracks(count)}, ${lengthOf(Music.of(context).sotto.lengthOf(queue.tracks, queue.current + 1))}',
+            types.queueHead,
+            color: context.palette.text2,
           ),
-          Press(
-            onTap: () => Toasts.of(context).show(Texts.messageQueueCleared, undo: Music.of(context).sotto.queueClear()),
-            label: Texts.playerClearQueue,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Words(Texts.playerClearQueue, types.queueClear, color: context.palette.text2),
-            ),
+        ),
+        Press(
+          onTap: () => Toasts.of(context).show(Texts.messageQueueCleared, undo: Music.of(context).sotto.queueClear()),
+          label: Texts.playerClearQueue,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Words(Texts.playerClearQueue, types.queueClear, color: context.palette.text2),
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
 }
 
 class _Entry extends StatelessWidget {

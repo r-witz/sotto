@@ -129,7 +129,6 @@ class _LibraryPageState extends State<LibraryPage> {
         open: find.isNotEmpty,
         onBack: () => setState(_finds[shelf]!.clear),
         child: Ask<({Rows<Item> rows, bool empty})>(
-          key: ValueKey(shelf),
           when: {
             EventType.library,
             if (shelf == Shelf.playlists) ...{EventType.playlists, EventType.likes},

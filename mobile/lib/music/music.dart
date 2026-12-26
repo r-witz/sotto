@@ -19,7 +19,7 @@ final class Music {
     _hearing = sotto.events.listen(_hear);
     _life = AppLifecycleListener(onHide: _hide, onShow: _show);
     beat = Beat(visible, player: player);
-    _lookForMusic();
+    _look = Timer(const Duration(seconds: 3), _lookForMusic); // after the first pages, which need the disk too
   }
 
   final Sotto sotto;
@@ -61,6 +61,9 @@ final class Music {
 
   /// Moves whatever moves while the user waits.
   late final waiting = Beat(visible);
+
+  /// Looks for new music soon after the start.
+  late final Timer _look;
 
   /// When the app last looked for new music.
   final _looked = Stopwatch();
@@ -115,6 +118,7 @@ final class Music {
   }
 
   void close() {
+    _look.cancel();
     unawaited(_hearing.cancel());
     _life.dispose();
     away.dispose();

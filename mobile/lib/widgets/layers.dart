@@ -194,6 +194,7 @@ class LayersState extends State<Layers> with SingleTickerProviderStateMixin impl
         child: RepaintBoundary(
           key: _box,
           child: Semantics(
+            sortKey: const OrdinalSortKey(0),
             scopesRoute: true,
             explicitChildNodes: true,
             child: DecoratedBox(
