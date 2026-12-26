@@ -1,4 +1,5 @@
 //! MPRIS, the interface of Linux desktops for music players. It lives on the session bus as `org.mpris.MediaPlayer2.sotto`.
+use super::{Count, address, cover_file};
 use crate::app::APP_ID;
 use crate::music::Music;
 use crate::shared::texts;
@@ -8,14 +9,9 @@ use mpris_server::{
     LocalPlayerInterface, LocalRootInterface, LocalServer, LoopStatus, Metadata, PlaybackRate, PlaybackStatus, Property, Signal, Time, TrackId,
     Volume,
 };
-use sotto::{CoverId, Event, Repeat};
+use sotto::{Event, Repeat};
 use std::path::Path;
 use std::rc::Rc;
-use std::task::Poll;
-use std::time::Instant;
-
-/// The side of the picture for the lock screen, in pixels.
-const COVER: u32 = 512;
 
 /// Appears on the bus. Without one, or when another copy of the app has the name, the app works without media keys.
 pub fn connect(window: AnyWindowHandle, cx: &mut App) {
@@ -61,8 +57,7 @@ struct Told {
     next: bool,
     previous: bool,
     metadata: Metadata,
-    position: f64,
-    at: Instant,
+    count: Count,
 }
 
 impl Told {
@@ -76,8 +71,7 @@ impl Told {
             next: player.can_next,
             previous: player.can_previous,
             metadata: metadata(cover, cx),
-            position: player.position_now(),
-            at: Instant::now(),
+            count: Count::now(cx),
         }
     }
 }
@@ -86,8 +80,7 @@ impl MediaKeys {
     /// Sends what is different from the last time.
     fn tell(&mut self, cx: &mut Context<Self>) {
         let Some(server) = self.server.clone() else { return };
-        let cover = Music::playing(cx).and_then(|playing| playing.cover);
-        let (file, waits) = cover_file(cover, cx);
+        let (file, waits) = cover_file(cx);
         self.waits_for_cover = waits;
         let now = Told::now(file.as_deref(), cx);
         let old = std::mem::replace(&mut self.told, now);
@@ -116,10 +109,8 @@ impl MediaKeys {
         if now.previous != old.previous {
             changes.push(Property::CanGoPrevious(now.previous));
         }
-        // The desktop counts on by itself, so it only has to know when the position jumps.
-        let passed = if old.status == PlaybackStatus::Playing { old.at.elapsed().as_secs_f64() * 1000. } else { 0. };
-        let jumped = same_track && (now.position - old.position - passed).abs() > 1000.;
-        let position = time(now.position);
+        let jumped = same_track && now.count.jumped(&old.count);
+        let position = time(now.count.position);
         if changes.is_empty() && !jumped {
             return;
         }
@@ -157,15 +148,6 @@ fn repeat(cx: &App) -> LoopStatus {
     }
 }
 
-/// The cover as a file, and whether it is still being made.
-fn cover_file(cover: Option<CoverId>, cx: &App) -> (Option<std::path::PathBuf>, bool) {
-    match cover.map(|cover| Music::library(cx).cover_file(cover, COVER)) {
-        Some(Poll::Ready(Ok(file))) => (Some(file.to_owned()), false),
-        Some(Poll::Pending) => (None, true),
-        _ => (None, false),
-    }
-}
-
 fn metadata(cover: Option<&Path>, cx: &App) -> Metadata {
     let Some(playing) = Music::playing(cx) else { return Metadata::new() };
     let library = Music::library(cx);
@@ -176,18 +158,6 @@ fn metadata(cover: Option<&Path>, cx: &App) -> Metadata {
     metadata.set_album(playing.album.and_then(|album| library.row(album)).map(|album| album.title().to_owned()));
     metadata.set_art_url(cover.map(address));
     metadata
-}
-
-/// The address of a file. Everything but letters, digits and a few signs is written as numbers.
-fn address(file: &Path) -> String {
-    let mut address = String::from("file://");
-    for &byte in file.as_os_str().as_encoded_bytes() {
-        match byte {
-            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'/' | b'-' | b'_' | b'.' | b'~' => address.push(byte.into()),
-            _ => address.push_str(&format!("%{byte:02X}")),
-        }
-    }
-    address
 }
 
 /// Answers the desktop. Everything is read at the moment of the question.
@@ -319,10 +289,7 @@ impl LocalPlayerInterface for Bus {
         Ok(())
     }
     async fn metadata(&self) -> fdo::Result<Metadata> {
-        self.read(|cx| {
-            let cover = Music::playing(cx).and_then(|playing| playing.cover);
-            metadata(cover_file(cover, cx).0.as_deref(), cx)
-        })
+        self.read(|cx| metadata(cover_file(cx).0.as_deref(), cx))
     }
     async fn volume(&self) -> fdo::Result<Volume> {
         self.read(|cx| Music::player(cx).volume.into())
@@ -357,15 +324,5 @@ impl LocalPlayerInterface for Bus {
     }
     async fn can_control(&self) -> fdo::Result<bool> {
         Ok(true)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn addresses_have_no_spaces_and_no_accents() {
-        assert_eq!(address(Path::new("/home/a b/Léa#1.jpg")), "file:///home/a%20b/L%C3%A9a%231.jpg");
     }
 }

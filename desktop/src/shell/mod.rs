@@ -11,6 +11,7 @@ use crate::playing::{NowPlaying, Panel, SKIP, Side, Stage};
 use crate::router::{Route, Router};
 use crate::search::Search;
 use crate::shared::tokens::{Sizes, durations, effects};
+use crate::system;
 use crate::theme::{Accent, Theme};
 use crate::ui::motion::{Glide, settle};
 use crate::ui::{ARROWS, FIELD, GRID, LIST, MENU, Overlays, ShowMenu};
@@ -118,6 +119,7 @@ pub struct Shell {
 impl Shell {
     pub fn new(route: Route, window: &mut Window, cx: &mut Context<Self>) -> Self {
         Theme::fit(window.viewport_size().width, px(0.), cx);
+        system::follow(window, cx);
         Stage::init(cx);
         let router = Router::init(route, window, cx);
         let focus = cx.focus_handle();
@@ -193,15 +195,13 @@ impl Shell {
     /// A key opens the queue or the lyrics, or closes them. The arrow keys work in the list at once.
     fn turn(&mut self, side: Side, window: &mut Window, cx: &mut Context<Self>) {
         Stage::turn(side, cx);
-        let to = if Stage::page(cx) {
-            let now = self.now.read(cx);
-            now.list_focus(cx).unwrap_or_else(|| now.focus().clone())
+        if Stage::page(cx) {
+            self.now.update(cx, |now, cx| now.enter(window, cx));
         } else if Stage::panel(cx).is_some() {
-            self.panel.read(cx).focus(cx)
+            self.panel.update(cx, |panel, cx| panel.enter(window, cx));
         } else {
-            self.focus.clone()
-        };
-        window.focus(&to, cx);
+            window.focus(&self.focus, cx);
+        }
     }
 
     /// Gives the page the width that the panel leaves.

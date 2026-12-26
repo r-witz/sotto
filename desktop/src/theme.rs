@@ -47,6 +47,8 @@ pub enum Layout {
 #[derive(Clone, PartialEq)]
 pub struct Theme {
     pub light: bool,
+    /// The system asks for more contrast.
+    strong: bool,
     pub layout: Layout,
     /// The width of the page: that of the window without the sidebar and an open panel.
     pub page: f32,
@@ -83,9 +85,10 @@ impl Theme {
         let light = choice.is_light(cx.window_appearance());
         let theme = Rc::new(Theme {
             light,
+            strong: false,
             layout: Layout::Wide,
             page: 0.,
-            colours: colours(light),
+            colours: colours(light, false),
             sizes: &tokens::WIDE_SIZES,
             types: &tokens::WIDE_TYPES,
             accent: neutral(light),
@@ -98,9 +101,14 @@ impl Theme {
         let light = cx.global::<Active>().choice.is_light(appearance);
         change(cx, |theme| {
             if theme.light != light {
-                (theme.light, theme.colours, theme.accent) = (light, colours(light), neutral(light));
+                (theme.light, theme.colours, theme.accent) = (light, colours(light, theme.strong), neutral(light));
             }
         })
+    }
+
+    /// Makes quiet text, lines and grounds stronger, or takes that back.
+    pub fn strengthen(strong: bool, cx: &mut App) {
+        change(cx, |theme| (theme.strong, theme.colours) = (strong, colours(theme.light, strong)));
     }
 
     /// Chooses the layout for a window of this width, of which the panel takes a part. True when anything is different now.
@@ -134,7 +142,7 @@ fn change(cx: &mut App, how: impl FnOnce(&mut Theme)) -> bool {
 }
 
 impl PartialEq for tokens::Theme {
-    /// There are only two, and both are static.
+    /// There are only a few, and all are static.
     fn eq(&self, other: &Self) -> bool {
         std::ptr::eq(self, other)
     }
@@ -160,13 +168,53 @@ impl Choice {
     }
 }
 
-fn colours(light: bool) -> &'static tokens::Theme {
-    if light { &tokens::LIGHT } else { &tokens::DARK }
+fn colours(light: bool, strong: bool) -> &'static tokens::Theme {
+    match (light, strong) {
+        (true, false) => &tokens::LIGHT,
+        (false, false) => &tokens::DARK,
+        (true, true) => &STRONG_LIGHT,
+        (false, true) => &STRONG_DARK,
+    }
+}
+
+static STRONG_LIGHT: LazyLock<tokens::Theme> = LazyLock::new(|| stronger(&tokens::LIGHT));
+static STRONG_DARK: LazyLock<tokens::Theme> = LazyLock::new(|| stronger(&tokens::DARK));
+
+/// A theme for people who need more contrast. Each quiet colour becomes the next stronger one of the design, nothing shines through, and
+/// what had only a shadow or a hair around it gets a line.
+fn stronger(theme: &tokens::Theme) -> tokens::Theme {
+    tokens::Theme {
+        text2: theme.text,
+        text3: theme.text2,
+        line: theme.text3,
+        edge: theme.text3,
+        cover_edge: theme.text3,
+        tile_edge: theme.text3,
+        fill: theme.fill2,
+        fill2: theme.track,
+        track: theme.text3,
+        card: theme.sheet,
+        glass: theme.sheet,
+        round: theme.raise,
+        badge: theme.raise,
+        nav_on: theme.raise,
+        row_on: theme.raise,
+        tile_text2: theme.tile_text,
+        tile_button: theme.tile_button_hover,
+        shadow_field: theme.shadow_field_focus,
+        shadow_dashed: theme.shadow_field_focus,
+        shadow_card: theme.shadow_field_focus,
+        shadow_nav_on: theme.shadow_field_focus,
+        shadow_segment: theme.shadow_field_focus,
+        shadow_round: theme.shadow_field_focus,
+        shadow_badge: theme.shadow_field_focus,
+        ..*theme
+    }
 }
 
 /// The accent before the first cover is known.
 fn neutral(light: bool) -> Accent {
-    let theme = colours(light);
+    let theme = colours(light, false);
     Accent { fill: theme.neutral_fill, line: theme.neutral_fill, text: theme.neutral_fill, on_fill: theme.neutral_on_fill }
 }
 

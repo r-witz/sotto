@@ -115,6 +115,7 @@ impl PlayerBar {
         let button = div()
             .id("output")
             .relative()
+            .min_w_0()
             .h(px(theme.sizes.output_button))
             .flex()
             .items_center()
@@ -130,9 +131,11 @@ impl PlayerBar {
             .when(words, |button| {
                 button.pr(px(12.)).child(
                     div()
+                        .flex_grow(1.)
+                        .min_w_0()
                         .max_w(px(112.))
                         .child(div().truncate().typed(theme.types.output_title).text_color(theme.colours.text).child(name.clone()))
-                        .child(div().truncate().typed(theme.types.output_detail).text_color(colour).child(detail)),
+                        .child(div().whitespace_nowrap().typed(theme.types.output_detail).text_color(colour).child(detail)),
                 )
             })
             .child(state.ring(px(theme.sizes.output_button_radius) - px(4.), cx))

@@ -45,7 +45,8 @@ impl RenderOnce for Segments {
         // Without a chosen one, the Tab key stops at the first.
         let stop = if self.chosen < count { self.chosen } else { 0 };
         let mut stops = Vec::with_capacity(count);
-        let (height, style) = if self.small { (SMALL, theme.types.segment_small) } else { (sizes.segment_height, theme.types.segment) };
+        let (height, style) =
+            if self.small { (SMALL, theme.types.segment_small) } else { (sizes.segment_height - 2. * sizes.segment_padding, theme.types.segment) };
         let items: Vec<_> = self
             .names
             .into_iter()

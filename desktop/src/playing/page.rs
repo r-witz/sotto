@@ -90,12 +90,13 @@ impl NowPlaying {
         &self.focus
     }
 
-    /// The list beside the cover, for the arrow keys.
-    pub fn list_focus(&self, cx: &App) -> Option<FocusHandle> {
-        Stage::beside(cx).map(|side| match side {
-            Side::Queue => self.queue.read(cx).focus().clone(),
-            Side::Lyrics => self.lyrics.read(cx).focus().clone(),
-        })
+    /// Gives the keyboard to the list beside the cover, or to the page without one.
+    pub fn enter(&self, window: &mut Window, cx: &mut App) {
+        match Stage::beside(cx) {
+            Some(Side::Queue) => self.queue.update(cx, |queue, cx| queue.enter(window, cx)),
+            Some(Side::Lyrics) => window.focus(&self.lyrics.read(cx).focus().clone(), cx),
+            None => window.focus(&self.focus, cx),
+        }
     }
 
     /// How much of it is on screen, from 0 to 1.

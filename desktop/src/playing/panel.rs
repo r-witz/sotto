@@ -5,7 +5,7 @@ use super::{Place, Side, Stage};
 use crate::shared::{icons, texts};
 use crate::theme::{Theme, shadows};
 use crate::ui::{IconButton, Segments, shadow_around};
-use gpui::{App, Context, Entity, FocusHandle, IntoElement, Render, Role, StyleRefinement, Window, div, prelude::*, px};
+use gpui::{App, Context, Entity, IntoElement, Render, Role, StyleRefinement, Window, div, prelude::*, px};
 
 pub struct Panel {
     queue: Entity<QueueList>,
@@ -18,11 +18,11 @@ impl Panel {
         Self { queue: cx.new(|cx| QueueList::new(Place::Frame, cx)), lyrics: cx.new(|cx| Lyrics::new(Place::Frame, window, cx)) }
     }
 
-    /// The list that is shown, for the arrow keys.
-    pub fn focus(&self, cx: &App) -> FocusHandle {
+    /// Gives the keyboard to the list that is shown.
+    pub fn enter(&self, window: &mut Window, cx: &mut App) {
         match Stage::last(cx) {
-            Side::Queue => self.queue.read(cx).focus().clone(),
-            Side::Lyrics => self.lyrics.read(cx).focus().clone(),
+            Side::Queue => self.queue.update(cx, |queue, cx| queue.enter(window, cx)),
+            Side::Lyrics => window.focus(&self.lyrics.read(cx).focus().clone(), cx),
         }
     }
 }

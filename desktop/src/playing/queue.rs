@@ -27,6 +27,8 @@ pub struct QueueList {
     reorder: Entity<Reorder>,
     /// The row that the arrow keys chose, counted from the next track.
     active: usize,
+    /// A key opened the list and nobody has moved in it yet, so no row is marked.
+    fresh: bool,
     /// What was drawn last, to notice that the rows are others now.
     shown: Option<Rc<UpNext>>,
 }
@@ -36,11 +38,18 @@ impl QueueList {
         cx.observe(&Stage::entity(cx), |_, _, cx| cx.notify()).detach();
         let reorder = cx.new(|_| Reorder::default());
         cx.observe(&reorder, |_, _, cx| cx.notify()).detach();
-        Self { place, scroll: ScrollHandle::new(), focus: cx.focus_handle(), reorder, active: 0, shown: None }
+        Self { place, scroll: ScrollHandle::new(), focus: cx.focus_handle(), reorder, active: 0, fresh: false, shown: None }
     }
 
     pub fn focus(&self) -> &FocusHandle {
         &self.focus
+    }
+
+    /// Takes the keyboard when a key opens the list.
+    pub fn enter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.fresh = true;
+        window.focus(&self.focus, cx);
+        cx.notify();
     }
 
     /// Where a row begins, from the top of the content.
@@ -90,6 +99,13 @@ impl QueueList {
         if held.control || held.platform || held.shift {
             return;
         }
+        // The first key only shows where the keyboard is.
+        let moves = matches!(event.keystroke.key.as_str(), "up" | "down" | "enter" | "delete");
+        if moves && std::mem::take(&mut self.fresh) {
+            self.choose(at, cx);
+            return cx.stop_propagation();
+        }
+        self.fresh = false;
         let page = (f32::from(self.scroll.bounds().size.height) / Theme::get(cx).sizes.row_queue) as usize;
         let to = match event.keystroke.key.as_str() {
             "up" if held.alt => return self.key_step(at, false, cx),
@@ -178,8 +194,8 @@ impl QueueList {
         let group = SharedString::from(format!("queue-{}", entry.get()));
         let chosen = row == self.active.min(next.count() - 1);
         let keyboard = window.last_input_was_keyboard();
-        let marked = chosen && keyboard && self.focus.is_focused(window);
-        let within = chosen && keyboard && self.focus.contains_focused(window, cx);
+        let marked = chosen && keyboard && !self.fresh && self.focus.is_focused(window);
+        let within = chosen && keyboard && !self.fresh && self.focus.contains_focused(window, cx);
         let on_page = self.place == Place::Page;
 
         let remove_button = IconButton::new(id("remove"), icons::CLOSE, texts::player_remove_from_queue(&title))
@@ -307,6 +323,7 @@ fn open_menu(entry: EntryId, track: TrackId, at: Bounds<Pixels>, window: &mut Wi
 impl Render for QueueList {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::get(cx);
+        self.fresh &= self.focus.contains_focused(window, cx);
         let next = Stage::up_next(cx);
         if self.shown.as_ref().is_none_or(|shown| !Rc::ptr_eq(shown, &next)) {
             self.shown = Some(next.clone());

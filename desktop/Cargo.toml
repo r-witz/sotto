@@ -24,11 +24,27 @@ sotto = { path = "../backend/bindings/rust" }
 # Characters and words, as a user sees them, for the text field.
 unicode-segmentation = "1"
 
+# Streams of messages, from the system to the window.
+futures = { version = "0.3", default-features = false, features = ["std"] }
+
 # Media keys on Linux. souvlaki, which knows all three systems, wakes up a hundred times a second there.
 [target.'cfg(target_os = "linux")'.dependencies]
 mpris-server = "0.11"
+# Asks the desktop for less motion and more contrast. GPUI uses it too.
+ashpd = { version = "0.14", default-features = false, features = ["async-io", "settings"] }
 # Settings of the memory allocator.
 libc = "0.2"
+
+# Media keys on Windows and macOS.
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+souvlaki = { version = "0.9.3", default-features = false }
+
+# Less motion and more contrast, and the cover that souvlaki leaves behind. GPUI uses these versions too.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Media", "Storage_Streams", "Win32_Foundation", "Win32_System_WinRT", "Win32_UI_Accessibility", "Win32_UI_WindowsAndMessaging"] }
+raw-window-handle = "0.6"
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["NSAccessibility", "NSWorkspace"] }
 
 [dev-dependencies]
 gpui = { git = "https://github.com/zed-industries/gpui", rev = "8e37b98bb35a9961fbf341323298d80291c0b84b", default-features = false, features = ["test-support"] }
