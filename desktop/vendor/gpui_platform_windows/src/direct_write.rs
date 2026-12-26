@@ -600,7 +600,41 @@ impl DirectWriteState {
         Ok(direct_write_features)
     }
 
+    /// Finds a font by its family name, in the ways that DirectWrite has for it.
+    #[allow(clippy::too_many_arguments)]
     fn make_font_from_font_collection(
+        font: &Font,
+        collection: &IDWriteFontCollection1,
+        factory: &IDWriteFactory5,
+        system_font_collection: &IDWriteFontCollection1,
+        custom_font_collection: &IDWriteFontCollection1,
+        system_ui_font_name: &SharedString,
+    ) -> Option<FontInfo> {
+        Self::make_font_from_font_set(
+            font,
+            collection,
+            factory,
+            system_font_collection,
+            custom_font_collection,
+            system_ui_font_name,
+        )
+        .or_else(|| {
+            let family = gpui::font_name_with_fallbacks_shared(&font.family, system_ui_font_name);
+            let custom = collection == custom_font_collection;
+            let (font_face, font_family_h) =
+                face_from_families(collection, family.as_str(), font, custom)?;
+            Some(FontInfo {
+                font_family_h,
+                face_info: font_face_info(&font_face),
+                font_face,
+                features: Self::generate_font_features(factory, &font.features).log_err()?,
+                fallbacks: None,
+                font_collection: collection.clone(),
+            })
+        })
+    }
+
+    fn make_font_from_font_set(
         &Font {
             ref family,
             ref features,
@@ -1979,6 +2013,72 @@ fn merge_unicode_ranges(ranges: &mut Vec<DWRITE_UNICODE_RANGE>) {
         }
     }
     *ranges = merged;
+}
+
+/// The font of a family for systems without `IDWriteFontSet::GetMatchingFonts`, such as Wine, and for our own fonts that
+/// DirectWrite sorted into a family of another name. Also returns the name of the family that text layouts must use.
+fn face_from_families(
+    collection: &IDWriteFontCollection1,
+    name: &str,
+    font: &Font,
+    every_name: bool,
+) -> Option<(IDWriteFontFace3, HSTRING)> {
+    let collection: IDWriteFontCollection = collection.cast().ok()?;
+    let wanted = HSTRING::from(name);
+    let (weight, style) = (
+        font_weight_to_dwrite(font.weight),
+        font_style_to_dwrite(font.style),
+    );
+    // SAFETY: all objects live until the end of the function, and the out pointers are valid.
+    unsafe {
+        let (mut index, mut exists) = (0, BOOL(0));
+        collection
+            .FindFamilyName(&wanted, &mut index, &mut exists)
+            .ok()?;
+        if exists.as_bool() {
+            let font = collection
+                .GetFontFamily(index)
+                .ok()?
+                .GetFirstMatchingFont(weight, DWRITE_FONT_STRETCH_NORMAL, style)
+                .ok()?;
+            return Some((font.CreateFontFace().ok()?.cast().ok()?, wanted));
+        }
+        if !every_name {
+            return None;
+        }
+        for index in 0..collection.GetFontFamilyCount() {
+            let Ok(family) = collection.GetFontFamily(index) else {
+                continue;
+            };
+            for index in 0..family.GetFontCount() {
+                let Ok(font) = family.GetFont(index) else {
+                    continue;
+                };
+                let same = [
+                    DWRITE_INFORMATIONAL_STRING_WIN32_FAMILY_NAMES,
+                    DWRITE_INFORMATIONAL_STRING_FULL_NAME,
+                ]
+                .into_iter()
+                .any(|id| {
+                    let (mut names, mut exists) = (None, BOOL(0));
+                    font.GetInformationalStrings(id, &mut names, &mut exists)
+                        .is_ok()
+                        && names
+                            .and_then(|names| get_name(names, &HSTRING::from("en-us")).ok())
+                            .as_deref()
+                            == Some(name)
+                });
+                if same {
+                    let family = HSTRING::from(
+                        get_name(family.GetFamilyNames().ok()?, &HSTRING::from("en-us")).ok()?,
+                    );
+                    log::warn!("the font {name} is in the family {family}");
+                    return Some((font.CreateFontFace().ok()?.cast().ok()?, family));
+                }
+            }
+        }
+    }
+    None
 }
 
 /// Returns the weight-stretch-style family name of the fonts in `fontset` whose
