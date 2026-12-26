@@ -105,7 +105,10 @@ export class Sotto {
     Object.assign(this, state); // no event reports that signing in has started, so that state comes with the answer
     if (id) {
       const { done, failed } = this.waiting.get(id) ?? {};
-      if (!this.waiting.delete(id)) return; // it was withdrawn, or already rejected after a crash
+      if (!this.waiting.delete(id)) { // it was withdrawn, or already rejected after a crash
+        for (const picture of [result, result?.backdrop]) if (picture instanceof ImageBitmap) picture.close();
+        return;
+      }
       if (problem === undefined) done(result); else failed(problem ? new SottoError(problem) : new Error(error));
     } else if (events) {
       for (const e of events) this.emit(names.get(e.type), e);
@@ -200,8 +203,8 @@ export class Sotto {
   seek(position) { return this.ask('sotto_seek', Math.min(Math.max(position, 0), 0xffffffff)); } // clamped, so that the app may jump back past the start
 
   // ---- Pictures ----
-  async cover(id, side, { signal } = {}) { const pixels = await this.askUntil(signal, 'cover', id, side); return pixels && createImageBitmap(pixels); }
-  async look(cover, light, { signal } = {}) { const look = await this.askUntil(signal, 'look', cover, light); return look && { ...look, backdrop: await createImageBitmap(look.backdrop) }; }
+  cover(id, side, { signal } = {}) { return this.askUntil(signal, 'cover', id, side); }
+  look(cover, light, { signal } = {}) { return this.askUntil(signal, 'look', cover, light); }
 
   // The playing position now, in ms. It needs no call to the Worker.
   position() {

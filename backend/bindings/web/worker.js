@@ -290,6 +290,12 @@ async function walk(top) {
   return found.filter((f) => f);
 }
 
+// Pictures become bitmaps here, because this takes the page too long while hundreds of covers scroll by.
+async function drawn(result) {
+  if (result instanceof ImageData) return createImageBitmap(result);
+  if (result?.backdrop) result.backdrop = await createImageBitmap(result.backdrop);
+  return result;
+}
 addEventListener('message', async ({ data: { id, call, args, forget: over } }) => {
   if (over) forget(over);
   if (!id) return;
@@ -298,10 +304,10 @@ addEventListener('message', async ({ data: { id, call, args, forget: over } }) =
     asked = id;
     const answer = calls[call] ? calls[call](...args) : plain(call, args);
     soon();
-    const result = await answer;
+    const result = await drawn(await answer);
     // Events go first, so that the page already has the state after this call. The second soon() is for mount, which creates work only after waiting.
     if (s) { if (tell()) askAgain(); soon(); }
-    postMessage({ id, result, state: s && /sign_in$/.test(call) ? state('signInState') : undefined }, [result, result?.backdrop].filter((v) => v instanceof ImageData).map((v) => v.data.buffer));
+    postMessage({ id, result, state: s && /sign_in$/.test(call) ? state('signInState') : undefined }, [result, result?.backdrop].filter((v) => v instanceof ImageBitmap));
   } catch (e) {
     if (e instanceof Broken && !s) e.problem = NOT_ALLOWED; // it failed while opening
     else if (e instanceof Broken || e instanceof WebAssembly.RuntimeError) crashed(e);
