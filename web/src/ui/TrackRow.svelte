@@ -1,0 +1,111 @@
+<script lang="ts">
+// A track in a list. On an album the number and the title are enough; elsewhere it also has its cover, artist, album and quality.
+import type { Track } from 'sotto';
+import { layout } from '$/app/layout.svelte';
+import { shortFormat } from '$/app/names';
+import { href } from '$/app/router.svelte';
+import { isLiked, toggleLike } from '$/backend/likes.svelte';
+import { player } from '$/backend/player.svelte';
+import { openTrackMenu } from '$/menus/track';
+import { time } from '$/shared/format';
+import { playerLike, playerLiked, playerMoreFor, playerPause, playerPlayTrack } from '$/shared/texts';
+import { rowCover } from '$/shared/tokens';
+import Bars from './Bars.svelte';
+import Cover from './Cover.svelte';
+import Icon from './Icon.svelte';
+import IconButton from './IconButton.svelte';
+
+interface Props {
+  track: Track | undefined;
+  number: number | string;
+  /** On the page of its album. */
+  short?: boolean;
+  /** Pressed once on a wide window. A second press plays it. */
+  selected?: boolean;
+  onselect?(): void;
+  onplay(): void;
+}
+let { track, number, short = false, selected = false, onselect, onplay }: Props = $props();
+
+const current = $derived(track !== undefined && player.state.track === track.id);
+const liked = $derived(track !== undefined && isLiked(track));
+const press = () => (current ? player.toggle() : onplay());
+const menu = (event: MouseEvent, place: Element | { x: number; y: number }) => { event.preventDefault(); if (track) openTrackMenu(place, track); };
+</script>
+
+<div
+  class={['track', short ? 'short' : 'full', { current, selected, gone: track?.gone }]}
+  role="presentation"
+  oncontextmenu={(event) => menu(event, { x: event.clientX, y: event.clientY })}
+>
+  {#if track}
+    <button type="button" class="number num" aria-label={current && player.playing ? playerPause : playerPlayTrack(track.title)} onclick={press}>
+      {#if current}<span class="bars"><Bars /></span>{:else}<span class="digits">{number}</span>{/if}
+      <span class="symbol"><Icon name={current && player.playing ? 'pause' : 'play'}/></span>
+    </button>
+    <button type="button" class="title" tabindex="-1" onclick={() => (layout.phone ? press() : onselect?.())} ondblclick={() => { if (!layout.phone) onplay(); }}>
+      {#if !short}<span class="art"><Cover cover={track.cover} size={layout.size(rowCover)} /></span>{/if}
+      <span class="words"><b class="cut">{track.title}</b>{#if !short && layout.phone}<small class="cut">{track.artistName}</small>{/if}</span>
+    </button>
+    {#if !short && !layout.phone}
+      {#if track.artist}<a class="cell cut" href={href('/artist/' + track.artist)}>{track.artistName}</a>{:else}<span class="cell cut">{track.artistName}</span>{/if}
+      {#if track.album}<a class="cell album cut" href={href('/album/' + track.album)}>{track.albumTitle}</a>{:else}<span class="cell album"></span>{/if}
+      <span class="cell quality num">{shortFormat(track.format)}</span>
+    {/if}
+    <span class="tools">
+      {#if !layout.phone}
+        <IconButton icon={liked ? 'heart-fill' : 'heart'} look="row" label={liked ? playerLiked : playerLike} on={liked} aria-pressed={liked} onclick={() => toggleLike(track)} />
+      {/if}
+      <IconButton icon="more" look="row" label={playerMoreFor(track.title)} aria-haspopup="menu" onclick={(event) => menu(event, event.currentTarget)} />
+    </span>
+    {#if short || !layout.phone}<span class="length num">{time(track.length)}</span>{/if}
+  {/if}
+</div>
+
+<style>
+  .track { display: grid; align-items: center; gap: 0 14px; height: var(--row-track); padding: 0 12px; border-radius: var(--row-radius); }
+  .short { grid-template-columns: var(--row-number) minmax(0, 1fr) auto 48px; height: var(--row-album); }
+  .full { grid-template-columns: var(--row-number) minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1.1fr) 100px auto 48px; }
+  .selected { background: var(--row-on); }
+  .number { width: 100%; height: 36px; display: grid; place-items: center; color: var(--text3); font: var(--type-track-time); }
+  .number > span { grid-area: 1 / 1; }
+  .symbol { visibility: hidden; color: var(--text); }
+  .symbol :global(svg) { width: 18px; height: 18px; }
+  .title { min-width: 0; display: flex; align-items: center; gap: 12px; }
+  .art { width: var(--row-cover); height: var(--row-cover); border-radius: var(--row-cover-radius); overflow: hidden; flex: none; }
+  .words { min-width: 0; }
+  b { display: block; font: var(--type-track-title); letter-spacing: var(--tracking-track-title); }
+  small { display: block; font: var(--type-track-detail); color: var(--text2); }
+  .current b { color: var(--tt); }
+  .gone { opacity: .45; }
+  .cell { color: var(--text2); min-width: 0; font: var(--type-track-detail); }
+  .quality { white-space: nowrap; }
+  .length { color: var(--text2); font: var(--type-track-time); text-align: right; }
+  .tools { display: flex; justify-content: flex-end; width: calc(2 * var(--row-button)); opacity: 0; }
+  .track:focus-within .tools, .tools:has(:global(.on)) { opacity: 1; }
+  .number:focus-visible .symbol { visibility: visible; }
+  .number:focus-visible :is(.digits, .bars) { visibility: hidden; }
+  @media (hover: hover) {
+    .track:hover { background: var(--row-on); }
+    .track:hover .tools { opacity: 1; }
+    .track:hover .symbol { visibility: visible; }
+    .track:hover :is(.digits, .bars) { visibility: hidden; }
+    a.cell:hover { color: var(--text); }
+  }
+  @container main (max-width: 900px) {
+    .full { grid-template-columns: var(--row-number) minmax(0, 1.5fr) minmax(0, 1fr) auto 48px; }
+    .album, .quality { display: none; }
+  }
+  @media (max-width: 760px) {
+    .track { padding: 0 0 0 12px; }
+    .track:is(:hover, .selected) { background: none; }
+    .track:active { background: var(--fill); }
+    .short { grid-template-columns: var(--row-number) minmax(0, 1fr) auto auto; gap: 0 12px; }
+    .full { grid-template-columns: minmax(0, 1fr) auto; gap: 0 4px; }
+    .full .number, .symbol { display: none; }
+    .number { height: auto; align-self: stretch; }
+    .title { align-self: stretch; }
+    .tools { width: auto; opacity: 1; }
+    .short .tools { order: 1; margin-left: -10px; }
+  }
+</style>

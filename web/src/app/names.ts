@@ -1,0 +1,20 @@
+// What things are called, where the backend leaves it to the app: sound formats, albums without an artist, the liked tracks.
+import { Codec, LIKED, type Album, type Format, type Playlist } from 'sotto';
+import { quality, qualityLong, type Quality } from '$/shared/format';
+import * as text from '$/shared/texts';
+
+const codecs = {
+  [Codec.UNKNOWN]: text.formatOther, [Codec.PCM]: text.formatPcm, [Codec.FLAC]: text.formatFlac, [Codec.ALAC]: text.formatAlac, [Codec.WAVPACK]: text.formatWavpack,
+  [Codec.APE]: text.formatApe, [Codec.DSD]: text.formatDsd, [Codec.MP3]: text.formatMp3, [Codec.AAC]: text.formatAac, [Codec.VORBIS]: text.formatVorbis,
+  [Codec.OPUS]: text.formatOpus, [Codec.WMA]: text.formatWma, [Codec.OTHER]: text.formatOther,
+};
+const known = ({ codec, bits, rate, kbps, lossless }: Format): Quality => ({ codec: codecs[codec], bits: lossless ? bits : 0, rate, kbps });
+
+/** Such as FLAC 24/96. */
+export const shortFormat = (format: Format): string => quality(known(format));
+/** Such as FLAC, 24-bit, 96 kHz. */
+export const longFormat = (format: Format): string => qualityLong(known(format));
+
+export const albumArtist = ({ artist, artistName }: Pick<Album, 'artist' | 'artistName'>): string => artistName || (artist ? text.unknownArtist : text.unknownVariousArtists);
+export const albumTitle = ({ title }: Pick<Album, 'title'>): string => title || text.unknownAlbum;
+export const playlistTitle = ({ id, title }: Pick<Playlist, 'id' | 'title'>): string => (id === LIKED ? text.playlistLiked : title);

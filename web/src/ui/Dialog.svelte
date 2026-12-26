@@ -1,0 +1,48 @@
+<script lang="ts">
+// A dialog over the page. Its content is a component; the title and the cross are here.
+import type { Component } from 'svelte';
+import { layout } from '$/app/layout.svelte';
+import { dialogClose } from '$/shared/texts';
+import IconButton from './IconButton.svelte';
+import { closeOverlay } from './overlay.svelte';
+
+let { component: Content, label }: { component: Component; label: string } = $props();
+
+function open(dialog: HTMLElement) {
+  const first = layout.phone ? null : dialog.querySelector<HTMLElement>('input');
+  (first ?? dialog).focus({ preventScroll: true });
+}
+function key(event: KeyboardEvent) {
+  event.stopPropagation();
+  if (event.key === 'Escape') { event.preventDefault(); return closeOverlay(); }
+  if (event.key !== 'Tab') return;
+  // The focus stays inside.
+  const all = [...(event.currentTarget as Element).querySelectorAll<HTMLElement>('button:not(:disabled), input, a[href], [tabindex="0"]')];
+  const at = all.indexOf(document.activeElement as HTMLElement);
+  if (event.shiftKey ? at <= 0 : at === all.length - 1) { event.preventDefault(); all.at(event.shiftKey ? -1 : 0)?.focus(); }
+}
+</script>
+
+<div class="dialog" role="dialog" aria-modal="true" aria-label={label} tabindex="-1" {@attach open} onkeydown={key}>
+  <header><h2>{label}</h2><IconButton icon="close" label={dialogClose} onclick={closeOverlay} /></header>
+  <Content />
+</div>
+
+<style>
+  .dialog {
+    width: min(var(--dialog-width), calc(100vw - 48px)); max-height: min(var(--dialog-height-most), calc(100dvh - 80px)); display: flex; flex-direction: column;
+    overflow: hidden auto; scrollbar-width: none; padding: var(--dialog-padding); border-radius: var(--dialog-radius); background: var(--sheet); box-shadow: var(--shadow-menu);
+    animation: pop var(--time-dialog) var(--curve-standard);
+  }
+  .dialog:focus-visible { outline: none; border-radius: var(--dialog-radius); }
+  @keyframes pop { from { opacity: 0; transform: scale(.96); } }
+  header { display: flex; align-items: center; justify-content: space-between; margin: -4px -6px 14px 0; }
+  h2 { font: var(--type-dialog-title); letter-spacing: var(--tracking-dialog-title); }
+  @media (max-width: 760px) {
+    .dialog {
+      width: 100%; max-height: 86dvh; border-radius: var(--dialog-radius) var(--dialog-radius) 0 0; padding-bottom: calc(16px + var(--safe-bottom));
+      animation: up var(--time-sheet) var(--curve-standard);
+    }
+    @keyframes up { from { transform: translateY(100%); } }
+  }
+</style>

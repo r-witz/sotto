@@ -1,0 +1,115 @@
+// The library of the backend: opens it, and tells what state it is in. Everything else in the app goes through here.
+import { Problem, Sotto, SottoError, type Events, type FolderState, type ScanState, type SignInState, type SourceState } from 'sotto';
+
+export type Status =
+  | 'opening'
+  | 'ready'
+  /** Another tab has it. */
+  | 'in-use'
+  /** The browser gives this page no storage. */
+  | 'no-storage'
+  /** It could not be opened, or it stopped after an error. What was saved is safe. */
+  | 'broken';
+
+type Listener = { types: ReadonlySet<keyof Events>; run: () => void };
+
+/** Changes that arrive within this time count as one. During a scan there are many. */
+const TOGETHER = 60;
+
+class Library {
+  status = $state<Status>('opening');
+  source = $state.raw<SourceState>()!;
+  scan = $state.raw<ScanState>()!;
+  signIn = $state.raw<SignInState>()!;
+  folders = $state.raw<readonly FolderState[]>([]);
+  /** The browser has promised not to delete the library when the disk is nearly full. */
+  persisted = $state(false);
+  /** The browser plays no sound before a click or a key. */
+  blocked = $state(false);
+
+  #api: Sotto | undefined;
+  readonly #listeners = new Set<Listener>();
+  readonly #early: (() => void)[] = [];
+  /** How tabs ask each other for the library. */
+  readonly #tabs = new BroadcastChannel('sotto');
+
+  constructor() {
+    this.#tabs.onmessage = async ({ data }) => {
+      if (data === 'give' && this.status === 'ready') {
+        this.status = 'in-use';
+        await this.#api?.close();
+        this.#tabs.postMessage('given');
+      } else if (data === 'given' && this.status === 'opening') void this.open();
+    };
+  }
+
+  /** The backend's own interface. Only for what runs after the library has opened. */
+  get api(): Sotto {
+    if (!this.#api) throw new Error('The library is not open');
+    return this.#api;
+  }
+
+  async open(): Promise<void> {
+    this.status = 'opening';
+    try {
+      const api = await Sotto.open();
+      this.#api = api;
+      this.#follow(api);
+      await sourceKnown(api);
+      this.source = api.source;
+      for (const run of this.#early.splice(0)) run();
+      this.status = 'ready';
+    } catch (error) {
+      const problem = error instanceof SottoError ? error.problem : undefined;
+      this.status = problem === Problem.IN_USE ? 'in-use' : problem === Problem.NOT_ALLOWED ? 'no-storage' : 'broken';
+      if (this.status === 'broken') console.error(error);
+    }
+  }
+
+  /** Takes the library over from the tab that has it. */
+  takeOver(): void {
+    this.status = 'opening';
+    this.#tabs.postMessage('give');
+    // A tab that was closed or has crashed gives no answer.
+    setTimeout(() => { if (this.status === 'opening') void this.open(); }, 1500);
+  }
+
+  /** Runs once the library is open: at once if it is already. */
+  onOpen(run: () => void): void {
+    if (this.#api) run(); else this.#early.push(run);
+  }
+
+  /** Runs shortly after any of these events, once for several together. Returns a function that ends it. */
+  onChange(types: Iterable<keyof Events>, run: () => void): () => void {
+    let timer = 0;
+    const listener: Listener = { types: new Set(types), run: () => { timer ||= window.setTimeout(() => { timer = 0; run(); }, TOGETHER); } };
+    this.#listeners.add(listener);
+    return () => { clearTimeout(timer); this.#listeners.delete(listener); };
+  }
+
+  #follow(api: Sotto): void {
+    const read = () => { this.source = api.source; this.scan = api.scanState; this.signIn = api.signInState; };
+    read();
+    this.folders = [...api.folders];
+    this.persisted = api.persisted;
+    this.blocked = api.output === 'blocked';
+    for (const type of ['source', 'scan', 'sign_in'] as const) api.on(type, read);
+    api.on('folders', (folders) => { this.folders = [...folders]; });
+    api.on('persisted', (yes) => { this.persisted = yes; });
+    api.on('output', (state) => { this.blocked = state === 'blocked'; });
+    api.on('crash', (why) => { console.error(why); if (this.status === 'ready') this.status = 'broken'; });
+    const all: (keyof Events)[] = ['source', 'library', 'scan', 'track', 'player', 'queue', 'likes', 'playlists', 'home', 'lyrics', 'downloads', 'covers'];
+    for (const type of all) api.on(type, () => { for (const listener of this.#listeners) if (listener.types.has(type)) listener.run(); });
+  }
+}
+
+/** Right after opening, the source of the last time is still being loaded. Its event comes soon, or never if none was chosen yet. */
+function sourceKnown(api: Sotto): Promise<void> {
+  if (api.source.type) return Promise.resolve();
+  return new Promise((done) => {
+    const end = () => { stop(); clearTimeout(timer); done(); };
+    const stop = api.on('source', end), timer = setTimeout(end, 400);
+  });
+}
+
+export const library = new Library();
