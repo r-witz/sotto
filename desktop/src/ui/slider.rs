@@ -323,9 +323,9 @@ mod tests {
 
     fn page(cx: &mut TestAppContext) -> (Entity<Page>, VisualTestContext) {
         cx.update(|cx| Theme::init(Choice::Dark, cx));
-        let (frame, mut cx) = cx.add_window_view(|_, cx| Frame(cx.new(|cx| Page { state: SliderState::new(cx), value: 0., drawn: 0 })));
+        let (frame, cx) = cx.add_window_view(|_, cx| Frame(cx.new(|cx| Page { state: SliderState::new(cx), value: 0., drawn: 0 })));
         cx.run_until_parked();
-        (frame.read_with(&mut cx, |frame, _| frame.0.clone()), cx)
+        (frame.read_with(&cx, |frame, _| frame.0.clone()), cx)
     }
 
     #[gpui::test]

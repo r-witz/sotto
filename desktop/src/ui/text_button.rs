@@ -26,30 +26,18 @@ pub enum Look {
 pub struct TextButton {
     id: ElementId,
     label: SharedString,
-    spoken: Option<SharedString>,
     look: Look,
     busy: bool,
-    off: bool,
     action: Option<Action>,
 }
 
 impl TextButton {
     pub fn new(id: impl Into<ElementId>, label: impl Into<SharedString>, look: Look) -> Self {
-        Self { id: id.into(), label: label.into(), spoken: None, look, busy: false, off: false, action: None }
-    }
-    /// What a screen reader says, when the word alone is not enough.
-    pub fn spoken(mut self, spoken: impl Into<SharedString>) -> Self {
-        self.spoken = Some(spoken.into());
-        self
+        Self { id: id.into(), label: label.into(), look, busy: false, action: None }
     }
     /// Shows that something is going on, instead of the word. A press does nothing meanwhile.
     pub fn busy(mut self, busy: bool) -> Self {
         self.busy = busy;
-        self
-    }
-    /// Dimmed and without effect.
-    pub fn off(mut self, off: bool) -> Self {
-        self.off = off;
         self
     }
     pub fn action(mut self, action: impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static) -> Self {
@@ -97,9 +85,8 @@ impl RenderOnce for TextButton {
             .typed(style)
             .text_color(text)
             .child(word);
-        let still = self.busy || self.off;
-        let root = div().id(self.id).relative().flex_none().h(px(height)).role(Role::Button).aria_label(self.spoken.unwrap_or(self.label));
-        let root = root.aria_disabled(still).when(self.off, |root| root.opacity(effects::OFF_OPACITY));
-        state.listen(root, self.action.filter(|_| !still)).children(ground).child(word).child(state.ring(radius, cx))
+        let root = div().id(self.id).relative().flex_none().h(px(height)).role(Role::Button).aria_label(self.label);
+        let root = root.aria_disabled(self.busy);
+        state.listen(root, self.action.filter(|_| !self.busy)).children(ground).child(word).child(state.ring(radius, cx))
     }
 }

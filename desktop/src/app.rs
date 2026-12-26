@@ -84,6 +84,8 @@ impl Start {
             data_folder: options.data.clone(),
             cache_folder: options.cache.clone(),
             silent: options.silent,
+            // The app keeps the covers that it draws. Without a limit the library would hold each of them a second time.
+            picture_memory: 8 << 20,
             secrets: options.keyring.then(|| Box::new(Keyring { folder: options.data.clone() }) as _),
             ..Default::default()
         };

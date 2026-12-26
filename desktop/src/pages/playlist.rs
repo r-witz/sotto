@@ -300,7 +300,7 @@ mod tests {
         cx.simulate_input("Yours");
         cx.simulate_keystrokes("enter");
         wait(cx, |cx| title(cx) == "Yours");
-        cx.update(|window, cx| Overlays::undo(window, cx));
+        cx.update(Overlays::undo);
         wait(cx, |cx| title(cx) == "Mine");
         cx.simulate_keystrokes("escape");
         cx.run_until_parked();
