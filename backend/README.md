@@ -107,7 +107,7 @@ Navidrome and Jellyfin were tested with real servers. Plex was only tested with 
 
 ## Licence
 
-Sotto itself has no licence yet: until it gets one, all rights are reserved.
+Sotto is under the [GNU General Public License, version 3](../LICENSE).
 
 It uses FFmpeg (LGPL 2.1 or later) as a separate library, and contains miniaudio, Opus and Wuffs, which have
 permissive licences. If you ship an app with Sotto, read [what the LGPL asks of you](docs/audio.md#licences).

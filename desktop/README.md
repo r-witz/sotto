@@ -22,8 +22,8 @@ tools/package.sh          # makes out/sotto-VERSION-SYSTEM
 
 The folder has everything that belongs to the app on the system where the script runs: the program with the FFmpeg library, and what the system
 wants to know about it, from `packaging/`. Fonts, icons and pictures are inside the program. The script stops when the name or the home folder of
-whoever builds it is in one of the files. It has run on Linux only. A program for Linux runs where the C library is at least as new as where it was built, so build releases on an
-old system.
+whoever builds it is in one of the files. A program for Linux runs where the C library is at least as new as where it was built, so releases are built on an old system:
+[tools/linux.Containerfile](tools/linux.Containerfile) says how.
 
 ## Where things are
 
@@ -81,3 +81,7 @@ A new page: a file in `src/pages`, an entry in `Route`, and one line in `pages::
 | `SOTTO_THEME` | `light` or `dark` |
 | `SOTTO_SILENT=1` | plays without a sound card |
 | `SOTTO_MEASURE=1` | prints the time until the first frame |
+
+## Licence
+
+[GNU General Public License, version 3](../LICENSE)

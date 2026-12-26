@@ -101,7 +101,7 @@ The two libraries for Android arm64 together are about 1.1 MB as a download, for
 ## Licences
 
 miniaudio, Opus and Wuffs have permissive licences: keep their notices. FFmpeg is under the LGPL 2.1 or later, and is
-built here without its GPL parts, so a closed app may use it. If you give your app to others, you must:
+built here without its GPL parts, so its licence allows any app to use it. If you give an app with it to others, you must:
 
 1. **Keep FFmpeg a library of its own** (`libaeffmpeg`), so that a user could replace it. Do not link it statically.
 2. **Say so in the app**: it uses FFmpeg under the LGPL 2.1. Include that text (`vendor/ffmpeg/COPYING.LGPLv2.1`) and

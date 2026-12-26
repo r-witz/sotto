@@ -2,6 +2,7 @@
 <component type="desktop-application">
   <id>org.sotto.Sotto</id>
   <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
   <name>Sotto</name>
   <summary>Play your music collection</summary>
   <description>
@@ -15,6 +16,9 @@
       <li>Lyrics, playlists, likes, and a Home page that you arrange yourself</li>
     </ul>
   </description>
+  <url type="homepage">https://github.com/r-witz/sotto</url>
+  <url type="bugtracker">https://github.com/r-witz/sotto/issues</url>
+  <url type="vcs-browser">https://github.com/r-witz/sotto</url>
   <launchable type="desktop-id">org.sotto.Sotto.desktop</launchable>
   <categories>
     <category>AudioVideo</category>

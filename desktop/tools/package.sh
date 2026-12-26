@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds Sotto for the system it runs on, and puts everything that belongs to it into one folder: out/sotto-VERSION-SYSTEM.
 #
-#   Linux    copy its folders bin, lib and share into /usr/local or ~/.local
+#   Linux    copy its folders bin, lib and share into /usr/local or ~/.local. A release is built on an old system: tools/linux.Containerfile
 #   macOS    Sotto.app, not signed yet
 #   Windows  sotto.exe with its library, in Git Bash. On Linux: tools/package.sh windows, see docs/windows.md
 #
@@ -28,7 +28,8 @@ ${CARGO:-cargo} build --release
 rm -rf "$out"
 case $system in
 linux-*)
-    mkdir -p "$out"/{bin,lib/sotto,share/applications,share/metainfo}
+    mkdir -p "$out"/{bin,lib/sotto,share/applications,share/metainfo,share/doc/sotto}
+    papers=$out/share/doc/sotto triple=$(uname -m)-unknown-linux-gnu
     cp "$target/release/$program" "$target/release/$library" "$out/lib/sotto"
     # The program finds its library next to itself, also through this link.
     ln -s ../lib/sotto/sotto "$out/bin/sotto"
@@ -40,7 +41,7 @@ linux-*)
     done
     ;;
 macos-*)
-    app=$out/Sotto.app/Contents
+    app=$out/Sotto.app/Contents papers=$out triple=$(uname -m)-apple-darwin
     mkdir -p "$app"/{MacOS,Frameworks,Resources}
     cp "$target/release/$program" "$app/MacOS"
     cp "$target/release/$library" "$app/Frameworks"
@@ -49,9 +50,13 @@ macos-*)
     ;;
 windows-*)
     mkdir -p "$out"
-    cp "$target/release/$program" "$target/release/$library" "$out"
+    papers=$out triple=x86_64-pc-windows-gnu
+    cp "$target/release/$program" "$target/release/$library" packaging/windows/*.{txt,cmd} "$out"
     ;;
 esac
+cp ../LICENSE "$papers/LICENSE.txt"
+CARGO=cargo tools/licences.py $triple >"$papers/THIRD-PARTY.txt"
+if [ $program = sotto.exe ]; then sed -i 's/\r*$/\r/' "$out"/*.txt "$out"/*.cmd; fi
 
 if found=$(grep -rlaF -e "$HOME" -e "$(id -un)" "$out"); then
     echo "These files contain the name or the home folder of the user, so they must not be published:" >&2

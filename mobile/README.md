@@ -98,3 +98,7 @@ Rules that keep it fast and calm:
 - **Titles are a `Heading`.** A screen reader jumps from one to the next, and begins at the title of a page that opens.
 - **One stop for Tab.** Grids, lists and rows of choices stand in a `OneStop`: Tab passes them at once, and the arrow keys move inside.
 - **Text grows.** Heights with text in them come from `scaled`, and names are `Words.title`, which gives them a second line when the text is large.
+
+## Licence
+
+[GNU General Public License, version 3](../LICENSE)

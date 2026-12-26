@@ -31,7 +31,7 @@ file tells who built it. `tests/readable.spec.ts` tests the shade behind names o
 
 ## Release
 
-Put `dist/` on any server for static files that
+`tools/package.sh` puts the app and all that belongs to it into `out/sotto-VERSION-web.zip`. Put `dist/` on any server for static files that
 
 - uses **HTTPS** (browsers give other pages no private storage),
 - sends **`Cross-Origin-Opener-Policy: same-origin`** and **`Cross-Origin-Embedder-Policy: require-corp`** with every file, so that the audio thread can make
@@ -106,3 +106,7 @@ So:
 
 `build/svelte.ts` also turns off the parts of Svelte's runtime for pages made on a server, old syntax and async components. It stops the build if a new version of Svelte
 looks different there.
+
+## Licence
+
+[GNU General Public License, version 3](../LICENSE)
