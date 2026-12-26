@@ -1,37 +1,123 @@
 import 'package:flutter/widgets.dart';
-import 'package:sotto/flutter.dart' show Phone, SourceType;
+import 'package:sotto/sotto.dart' show SourceType;
 
 import '../design/palette.dart';
+import '../design/shadow.dart';
 import '../design/styles.dart';
 import '../music/music.dart';
+import '../music/sources.dart';
 import '../shared/texts.dart';
+import '../sign_in/add_folder.dart';
+import '../sign_in/sign_in.dart';
 import '../widgets/buttons.dart';
 import '../widgets/glyph.dart';
+import '../widgets/layers.dart';
+import '../widgets/press.dart';
+import '../widgets/rows.dart';
+import '../widgets/source_icon.dart';
+import '../widgets/toast.dart';
 import '../widgets/words.dart';
 
 /// The first start: where is the music?
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
 
-  Future<void> _choose(BuildContext context) async {
-    final sotto = Music.of(context).sotto, folder = await Phone.pickFolder();
-    if (folder == null) return;
-    sotto
-      ..use(SourceType.local)
-      ..addFolder(folder);
+  @override
+  Widget build(BuildContext context) => const Toasts(child: Layers(child: _Welcome()));
+}
+
+class _Welcome extends StatefulWidget {
+  const _Welcome();
+  @override
+  State<_Welcome> createState() => _WelcomeState();
+}
+
+class _WelcomeState extends State<_Welcome> {
+  SourceType _chosen = SourceType.local;
+
+  Future<void> _go() async {
+    if (_chosen != SourceType.local) return showSignIn(context, _chosen);
+    final sotto = Music.of(context).sotto;
+    if (await chooseFolder(context)) sotto.use(SourceType.local);
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: MediaQuery.paddingOf(context) + EdgeInsets.symmetric(horizontal: sizes.pageMargin),
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(header: true, child: Words(Texts.welcomeTitle, types.welcomeTitle, color: context.palette.text)),
-        const SizedBox(height: 28),
-        MainButton(icon: SottoIcons.folder, text: Texts.welcomeChooseFolder, onTap: () => _choose(context)),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return SingleChildScrollView(
+      padding: MediaQuery.paddingOf(context) + EdgeInsets.fromLTRB(sizes.pageMargin, 68, sizes.pageMargin, 30),
+      child: Column(
+        children: [
+          Semantics(
+            label: Texts.appName,
+            child: Glyph(SottoIcons.wordmark, size: 34, color: palette.text),
+          ),
+          const SizedBox(height: 20),
+          Semantics(
+            header: true,
+            child: Words(Texts.welcomeTitle, types.welcomeTitle, color: palette.text, align: TextAlign.center),
+          ),
+          const SizedBox(height: 26),
+          Panel(
+            color: palette.card,
+            radius: BorderRadius.circular(sizes.cardRadius),
+            shadows: palette.shadowCard,
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Column(
+                children: [for (final type in allSources) _SourceRow(type: type, chosen: type == _chosen, onTap: () => setState(() => _chosen = type))],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: SolidButton(_chosen == SourceType.local ? Texts.welcomeChooseFolder : Texts.welcomeSignIn, onTap: _go),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SourceRow extends StatelessWidget {
+  const _SourceRow({required this.type, required this.chosen, required this.onTap});
+  final SourceType type;
+  final bool chosen;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette, radius = BorderRadius.circular(18);
+    return Press(
+      onTap: onTap,
+      selected: chosen,
+      radius: radius,
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: chosen ? palette.fill : null, borderRadius: radius),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 58),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            child: Row(
+              spacing: 14,
+              children: [
+                IconTile.small(type.icon),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Words(type.title, types.sourceRow, color: palette.text),
+                      Words(type == SourceType.local ? Texts.outputThisPhone : Texts.sourceYourOwnServer, types.sourceDetail, color: palette.text2),
+                    ],
+                  ),
+                ),
+                RadioMark(on: chosen),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

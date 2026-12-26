@@ -25,6 +25,15 @@ final class TabPlace extends Place {
   final Tab tab;
 }
 
+enum SettingsPart { music, sound, look }
+
+final class SettingsPlace extends Place {
+  const SettingsPlace([this.part = SettingsPart.music]);
+
+  /// What it shows first.
+  final SettingsPart part;
+}
+
 /// The page of an album, an artist or a playlist.
 final class ItemPlace extends Place {
   const ItemPlace(this.item, {this.editing = false});

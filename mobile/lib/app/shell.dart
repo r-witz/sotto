@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:sotto/sotto.dart' show SourceType;
 
 import '../backdrop/backdrop.dart';
 import '../design/motion.dart';
@@ -15,6 +16,7 @@ import 'keys.dart';
 import 'nav.dart';
 import 'page_route.dart';
 import 'place.dart';
+import 'problems.dart';
 
 /// Everything that is always there: the light behind the pages, the pages of the tabs, the small and the full player, and above them messages and
 /// sheets.
@@ -25,18 +27,31 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> with SingleTickerProviderStateMixin implements BackTarget {
-  final _nav = Nav();
+  Nav _nav = Nav();
+  late final Music _music = Music.of(context);
   late final Back _back = Back.of(context);
   late final _sheet = PlayerSheet(ticker: this, duration: () => Motion.of(context, Times.nowPlaying));
 
   @override
   void initState() {
     super.initState();
+    _music.source.addListener(_startAgain);
     _nav.addListener(_back.changed);
     _sheet.addListener(_back.changed);
     _back
       ..add(this)
       ..add(_sheet);
+  }
+
+  /// Another source is in use, so nothing on the pages is true any more. Only the settings, where it was chosen, stay open.
+  void _startAgain() {
+    if (_music.sotto.source.type == SourceType.none) return; // the app shows something else instead
+    final old = _nav, place = old.place;
+    setState(() => _nav = place is SettingsPlace ? Nav(tab: old.tab, above: place) : Nav());
+    _nav.addListener(_back.changed);
+    _sheet.close();
+    _back.changed();
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
   }
 
   /// The pages are what lies at the bottom.
@@ -57,6 +72,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin imple
 
   @override
   void dispose() {
+    _music.source.removeListener(_startAgain);
     _back
       ..remove(_sheet)
       ..remove(this);
@@ -70,23 +86,25 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin imple
     nav: _nav,
     child: PlayerSheetScope(
       sheet: _sheet,
-      child: Layers(
-        child: Keys(
-          child: Toasts(
-            child: ListenableBuilder(
-              listenable: _sheet,
-              // What the full player covers is neither drawn nor moved.
-              builder: (context, child) => Stack(
-                fit: StackFit.expand,
-                children: [
-                  Offstage(
-                    offstage: _sheet.isFull,
-                    child: TickerMode(enabled: !_sheet.isFull, child: child!),
-                  ),
-                  if (_sheet.isShown) const _Player(),
-                ],
+      child: Toasts(
+        child: Layers(
+          child: Keys(
+            child: Problems(
+              child: ListenableBuilder(
+                listenable: _sheet,
+                // What the full player covers is neither drawn nor moved.
+                builder: (context, child) => Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Offstage(
+                      offstage: _sheet.isFull,
+                      child: TickerMode(enabled: !_sheet.isFull, child: child!),
+                    ),
+                    if (_sheet.isShown) const _Player(),
+                  ],
+                ),
+                child: _Main(key: ObjectKey(_nav)),
               ),
-              child: const _Main(),
             ),
           ),
         ),
@@ -97,7 +115,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin imple
 
 /// The pages with the dock.
 class _Main extends StatelessWidget {
-  const _Main();
+  const _Main({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -162,7 +180,7 @@ class _TabPagesState extends State<_TabPages> {
                         child: Navigator(
                           key: history.navigatorKey,
                           observers: [history, _heroes[tab]!],
-                          onGenerateInitialRoutes: (_, _) => [PlaceRoute(TabPlace(tab))],
+                          onGenerateInitialRoutes: (_, _) => _nav.firstPages(tab),
                           onGenerateRoute: (_) => null,
                         ),
                       ),

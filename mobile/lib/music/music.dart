@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:sotto/flutter.dart';
 
 import 'beat.dart';
+import 'connection.dart';
+import 'device.dart';
 import 'looks.dart';
 
 /// The library as the interface sees it: the binding, plus what many widgets watch at the same time.
@@ -11,13 +13,14 @@ import 'looks.dart';
 /// There is no second copy of the state. A widget asks the library while it builds, and [Ask] builds it again when an event says that the answer may
 /// have changed.
 final class Music {
-  Music(this.sotto) {
+  Music(this.sotto, {this.device = const Device()}) {
     _hearing = sotto.events.listen(_hear);
     _life = AppLifecycleListener(onHide: () => visible.value = false, onShow: () => visible.value = true);
-    beat = Beat(player, visible);
+    beat = Beat(visible, player: player);
   }
 
   final Sotto sotto;
+  final Device device;
   late final StreamSubscription<Event> _hearing;
   late final AppLifecycleListener _life;
 
@@ -27,6 +30,9 @@ final class Music {
 
   /// Goes up when another source is in use. Every id and list from before is invalid then, so the whole interface starts again.
   final source = ValueNotifier<int>(0);
+
+  /// Whether the server has been out of reach for some time.
+  late final away = Connection(sotto);
 
   /// Whether the app can be seen. Nothing may tick while it cannot.
   final visible = ValueNotifier<bool>(true);
@@ -44,6 +50,9 @@ final class Music {
   /// Moves whatever moves while music plays.
   late final Beat beat;
 
+  /// Moves whatever moves while the user waits.
+  late final waiting = Beat(visible);
+
   Track? _track() => player.value.track == 0 ? null : sotto.track(player.value.track);
 
   void _hear(Event e) {
@@ -58,7 +67,10 @@ final class Music {
       case EventType.covers:
         looks.forget(e.id);
         track.value = _track();
+      case EventType.scan:
+        away.look();
       case EventType.source:
+        away.look();
         looks.forget(0);
         player.value = sotto.player;
         track.value = _track();
@@ -70,7 +82,9 @@ final class Music {
   void close() {
     unawaited(_hearing.cancel());
     _life.dispose();
+    away.dispose();
     beat.dispose();
+    waiting.dispose();
     sotto.close();
   }
 

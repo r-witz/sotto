@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 import '../design/palette.dart';
 import '../design/shadow.dart';
 import '../design/styles.dart';
+import '../shared/texts.dart';
+import 'bars.dart';
 import 'glyph.dart';
 import 'press.dart';
 import 'words.dart';
@@ -191,6 +193,100 @@ class PlayButton extends StatelessWidget {
         child: Center(
           child: Glyph(icon, size: sizes.nowPlayIcon, color: context.accent.onFill),
         ),
+      ),
+    ),
+  );
+}
+
+/// The button of a dialog or an empty page that does what the page is for. [quiet] is the one beside it that does not.
+class SolidButton extends StatelessWidget {
+  const SolidButton(this.text, {required this.onTap, this.quiet = false, this.waiting = false, super.key});
+  final String text;
+  final VoidCallback? onTap;
+  final bool quiet;
+
+  /// Shows moving bars in the place of the text, and cannot be pressed.
+  final bool waiting;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette, radius = BorderRadius.circular(sizes.buttonRadius), color = quiet ? palette.text : palette.page;
+    return Press(
+      onTap: waiting ? null : onTap,
+      label: waiting ? Texts.playerWaiting : text,
+      shrink: Effects.buttonPressScale,
+      radius: radius,
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: quiet ? palette.fill : palette.text, borderRadius: radius),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: sizes.buttonHeight),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  // The text keeps its room, so the button keeps its size.
+                  Visibility.maintain(
+                    visible: !waiting,
+                    child: Words(text, types.button, color: color, align: TextAlign.center),
+                  ),
+                  if (waiting) Bars.waiting(size: 14, color: color),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A small button in a row of a card.
+class SmallButton extends StatelessWidget {
+  const SmallButton(this.text, {required this.onTap, super.key});
+  final String text;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Press(
+    onTap: onTap,
+    shrink: Effects.buttonPressScale,
+    radius: Panel.round,
+    child: Padding(
+      // The finger gets more room than the eye sees.
+      padding: EdgeInsets.symmetric(vertical: (sizes.iconButton - sizes.buttonSmall) / 2),
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: context.palette.fill, borderRadius: Panel.round),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: sizes.buttonSmall),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            child: Center(widthFactor: 1, heightFactor: 1, child: Words(text, types.smallButton, color: context.palette.text)),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// A button that is only a text, for something that few people need.
+class PlainButton extends StatelessWidget {
+  const PlainButton(this.text, {required this.onTap, super.key});
+  final String text;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Press(
+    onTap: onTap,
+    radius: BorderRadius.circular(sizes.buttonRadius),
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: sizes.iconButton),
+      child: Center(
+        heightFactor: 1,
+        child: Words(text, types.textButton, color: context.palette.text2, align: TextAlign.center),
       ),
     ),
   );

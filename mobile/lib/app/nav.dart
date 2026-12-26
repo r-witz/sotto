@@ -7,12 +7,15 @@ import 'place.dart';
 ///
 /// Every tab is a [Navigator] that stays alive while another tab is shown, so pages come back as they were left, at the same scroll position.
 final class Nav extends ChangeNotifier {
-  Nav() {
+  /// Begins in [tab]. [above] is a page that is already open there.
+  Nav({Tab tab = Tab.home, this.above}) : _tab = tab, _first = tab {
     histories = {for (final tab in Tab.values) tab: History._(this, tab)};
   }
 
   late final Map<Tab, History> histories;
-  Tab _tab = Tab.home;
+  final Place? above;
+  final Tab _first;
+  Tab _tab;
 
   /// What the library tab shows.
   final shelf = ValueNotifier<Shelf>(Shelf.albums);
@@ -25,6 +28,9 @@ final class Nav extends ChangeNotifier {
 
   /// What Back closes first on the page that is shown: see BackStep.
   List<Step> get steps => history.shown?.steps ?? const [];
+
+  /// The pages with which a tab begins.
+  List<PlaceRoute> firstPages(Tab tab) => [PlaceRoute(TabPlace(tab)), if (tab == _first && above != null) PlaceRoute(above!)];
 
   /// Whether going back leads to another page and not out of the app.
   bool get canGoBack => steps.isNotEmpty || history.places.length > 1 || _tab != Tab.home;

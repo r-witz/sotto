@@ -5,11 +5,12 @@ import 'package:sotto/sotto.dart';
 
 import 'app/app.dart';
 import 'app/back.dart';
+import 'music/device.dart';
 
 /// Starts the app in a window on Linux, for work on the interface without a phone: flutter run -d linux -t lib/main_lab.dart
 ///
 /// SOTTO_DATA is the data folder. SOTTO_MUSIC adds a folder of music, SOTTO_THEME is dark or light, and SOTTO_SAFE, such as "50,22", is the space that the
-/// clock and the gesture bar of a phone would take.
+/// clock and the gesture bar of a phone would take. SOTTO_PICK is the folder that the picker gives.
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final env = Platform.environment, safe = (env['SOTTO_SAFE'] ?? '0,0').split(',').map(double.parse).toList();
@@ -20,6 +21,7 @@ void main() {
         data: MediaQuery.of(context).copyWith(padding: padding, viewPadding: padding),
         child: SottoApp(
           back: Back(),
+          device: const _LabDevice(),
           open: () async {
             final sotto = Sotto.open(dataFolder: env['SOTTO_DATA']!);
             if (env['SOTTO_THEME'] case final theme?) sotto.setNote('theme', theme);
@@ -34,4 +36,16 @@ void main() {
       ),
     ),
   );
+}
+
+/// Linux has no picker of a phone.
+class _LabDevice extends Device {
+  const _LabDevice();
+  @override
+  Future<String?> pickFolder() async => Platform.environment['SOTTO_PICK'];
+  @override
+  Future<bool> open(String link) async {
+    stdout.writeln('open $link');
+    return true;
+  }
 }

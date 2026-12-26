@@ -5,9 +5,12 @@ import 'package:flutter/widgets.dart';
 import 'package:sotto/sotto.dart' show SourceType, Sotto;
 
 import '../backdrop/bake.dart';
+import '../design/motion.dart';
 import '../design/palette.dart';
 import '../design/styles.dart';
+import '../music/device.dart';
 import '../music/music.dart';
+import '../music/sources.dart';
 import '../pages/welcome_page.dart';
 import '../shared/texts.dart';
 import '../widgets/empty.dart';
@@ -19,8 +22,9 @@ import '../widgets/words.dart';
 
 /// The app. [open] opens the library: on a phone with Phone.open.
 class SottoApp extends StatefulWidget {
-  const SottoApp({required this.open, required this.back, super.key});
+  const SottoApp({required this.open, required this.back, this.device = const Device(), super.key});
   final Future<Sotto> Function() open;
+  final Device device;
   final Back back;
   @override
   State<SottoApp> createState() => _SottoAppState();
@@ -43,7 +47,8 @@ class _SottoAppState extends State<SottoApp> {
     try {
       final (sotto, _) = await (widget.open(), loadGrain()).wait;
       if (!mounted) return sotto.close();
-      setState(() => _music = Music(sotto));
+      sotto.useKnown();
+      setState(() => _music = Music(sotto, device: widget.device));
     } on Object catch (e, stack) {
       FlutterError.reportError(FlutterErrorDetails(exception: e, stack: stack, library: 'sotto'));
       if (mounted) setState(() => _failed = true);
@@ -74,7 +79,10 @@ class _SottoAppState extends State<SottoApp> {
               theme: theme,
               child: ValueListenableBuilder(
                 valueListenable: music.source,
-                builder: (context, source, _) => music.sotto.source.type == SourceType.none ? const WelcomePage() : Shell(key: ValueKey(source)),
+                builder: (context, source, _) => AnimatedSwitcher(
+                  duration: Motion.fadeOf(context, Times.pageFade),
+                  child: music.sotto.source.type == SourceType.none ? const WelcomePage() : const Shell(),
+                ),
               ),
             ),
           ),

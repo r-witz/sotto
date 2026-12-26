@@ -12,6 +12,7 @@ import '../design/styles.dart';
 import '../shared/texts.dart';
 import 'buttons.dart';
 import 'glyph.dart';
+import 'toast.dart';
 import 'words.dart';
 
 /// Shows a sheet that comes up from the lower edge, and completes when it is gone. It takes the place of a sheet that is open.
@@ -73,7 +74,11 @@ class LayersState extends State<Layers> with SingleTickerProviderStateMixin impl
     other?.gone.complete();
     if (other == null) _open.value = 0;
     unawaited(_open.animateTo(1, duration: Motion.of(context, Times.sheet), curve: Motion.ease));
-    WidgetsBinding.instance.addPostFrameCallback((_) => _scope.requestFocus());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // A field in it may have taken the focus by itself.
+      if (mounted && !_scope.hasFocus) _scope.requestFocus();
+    });
+    Toasts.of(context).overDialog = true;
     _back.changed();
     return layer.gone.future;
   }
@@ -91,6 +96,7 @@ class LayersState extends State<Layers> with SingleTickerProviderStateMixin impl
     if (!_closing || status.isAnimating || _open.value > 0) return;
     final layer = _layer;
     setState(() => _layer = null);
+    Toasts.of(context).overDialog = false;
     _closing = false;
     _before?.requestFocus();
     _before = null;

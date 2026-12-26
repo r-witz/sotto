@@ -3,17 +3,18 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:sotto/sotto.dart';
 
-/// One timer for everything that moves by itself while music plays: progress lines, times, the bars beside the current track.
+/// One timer for everything that moves by itself: while music plays, progress lines, times and the bars beside the current track.
 ///
 /// Every frame that is drawn costs battery, so nothing here runs at the rate of the screen. Each listener says how often it needs to move, listeners
 /// that are due at about the same time share one frame, and the timer stops when the music does or when nobody can see the app.
 final class Beat {
-  Beat(this._player, this._visible) {
-    _player.addListener(_plan);
+  /// Without a [player] it runs whenever the app can be seen, for what moves while the user waits.
+  Beat(this._visible, {this._player}) {
+    _player?.addListener(_plan);
     _visible.addListener(_plan);
   }
 
-  final ValueListenable<PlayerState> _player;
+  final ValueListenable<PlayerState>? _player;
   final ValueListenable<bool> _visible;
   final _all = <VoidCallback, _Turn>{};
   Timer? _timer;
@@ -21,7 +22,7 @@ final class Beat {
   /// How far apart two listeners may be to share a frame.
   static const _together = Duration(milliseconds: 40);
 
-  /// Calls [move] about every [every] while music plays. Calling it again changes the interval.
+  /// Calls [move] about every [every] while it runs. Calling it again changes the interval.
   void add(VoidCallback move, Duration every) {
     _all[move] = _Turn(every, _now + every);
     _plan();
@@ -32,7 +33,12 @@ final class Beat {
     _plan();
   }
 
-  bool get _runs => _all.isNotEmpty && _visible.value && _player.value.playing && !_player.value.waiting;
+  bool get _runs {
+    if (_all.isEmpty || !_visible.value) return false;
+    final player = _player?.value;
+    return player == null || player.playing && !player.waiting;
+  }
+
   Duration get _now => Duration(milliseconds: _clock.elapsedMilliseconds);
   final _clock = Stopwatch()..start();
 
@@ -55,7 +61,7 @@ final class Beat {
   }
 
   void dispose() {
-    _player.removeListener(_plan);
+    _player?.removeListener(_plan);
     _visible.removeListener(_plan);
     _timer?.cancel();
     _all.clear();

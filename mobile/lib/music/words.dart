@@ -28,6 +28,10 @@ String _codec(sotto.Codec codec) => switch (codec) {
 String qualityOf(sotto.Format f) =>
     f.codec == sotto.Codec.unknown ? '' : Format.quality(_codec(f.codec), bits: f.lossless ? f.bits : 0, rate: f.rate, kbps: f.kbps);
 
+/// FLAC, 24-bit, 96 kHz or MP3, 320 kbps. '' when it is not known.
+String longQualityOf(sotto.Format f) =>
+    f.codec == sotto.Codec.unknown ? '' : Format.qualityLong(_codec(f.codec), bits: f.lossless ? f.bits : 0, rate: f.rate, kbps: f.kbps);
+
 extension AlbumWords on sotto.Album {
   /// An album by several artists has no artist of its own.
   String get by => artistName.isEmpty ? Texts.unknownVariousArtists : artistName;

@@ -12,35 +12,47 @@ import '../music/music.dart';
 
 /// The three small bars beside the track that plays. They move while it does, in small steps, because every step is a frame that costs battery.
 class Bars extends StatelessWidget {
-  const Bars({this.color, super.key});
+  const Bars({this.color, super.key}) : size = 12, _waiting = false;
+
+  /// Bars that move while the user waits for something.
+  const Bars.waiting({this.size = 12, this.color, super.key}) : _waiting = true;
   final Color? color;
+  final double size;
+  final bool _waiting;
 
   @override
-  Widget build(BuildContext context) => _BarsBox(
-    color: color ?? context.accent.line,
-    // On a hidden tab nothing moves.
-    player: Music.of(context).player,
-    beat: MediaQuery.disableAnimationsOf(context) || !TickerMode.valuesOf(context).enabled ? null : Music.of(context).beat,
-  );
+  Widget build(BuildContext context) {
+    final music = Music.of(context), still = MediaQuery.disableAnimationsOf(context) || !TickerMode.valuesOf(context).enabled; // on a hidden tab
+    return _BarsBox(
+      color: color ?? context.accent.line,
+      side: size,
+      player: _waiting ? null : music.player,
+      beat: still ? null : (_waiting ? music.waiting : music.beat),
+    );
+  }
 }
 
 class _BarsBox extends LeafRenderObjectWidget {
-  const _BarsBox({required this.color, required this.player, required this.beat});
+  const _BarsBox({required this.color, required this.side, required this.player, required this.beat});
   final Color color;
-  final ValueNotifier<PlayerState> player;
+  final double side;
+
+  /// null: they do not depend on what plays.
+  final ValueNotifier<PlayerState>? player;
   final Beat? beat;
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderBars(color, player, beat);
+  RenderObject createRenderObject(BuildContext context) => _RenderBars(color, side, player, beat);
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) => (renderObject as _RenderBars).update(color, beat);
 }
 
 class _RenderBars extends RenderBox {
-  _RenderBars(this._color, this._player, this._beat);
+  _RenderBars(this._color, this._side, this._player, this._beat);
   Color _color;
-  final ValueNotifier<PlayerState> _player;
+  final double _side;
+  final ValueNotifier<PlayerState>? _player;
   Beat? _beat;
-  double _time = 0; // in seconds; one round takes one
+  double _time = .25; // in seconds; one round takes one
 
   static const _step = Duration(milliseconds: 83);
 
@@ -63,13 +75,13 @@ class _RenderBars extends RenderBox {
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _player.addListener(markNeedsPaint);
+    _player?.addListener(markNeedsPaint);
     _beat?.add(_move, _step);
   }
 
   @override
   void detach() {
-    _player.removeListener(markNeedsPaint);
+    _player?.removeListener(markNeedsPaint);
     _beat?.remove(_move);
     super.detach();
   }
@@ -79,12 +91,11 @@ class _RenderBars extends RenderBox {
   @override
   bool get sizedByParent => true;
   @override
-  Size computeDryLayout(BoxConstraints constraints) => constraints.constrain(const Size.square(12));
+  Size computeDryLayout(BoxConstraints constraints) => constraints.constrain(Size.square(_side));
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    const gap = 2.0;
-    final rests = !_player.value.playing, wide = (size.width - 2 * gap) / 3, paint = Paint()..color = _color;
+    final gap = _side < 20 ? 2.0 : 3.0, rests = _player != null && !_player.value.playing, wide = (size.width - 2 * gap) / 3, paint = Paint()..color = _color;
     for (final (i, ahead) in const [0.0, .4, .7].indexed) {
       final t = (_time + ahead) % 1, up = rests ? 0.0 : Motion.bars.transform(1 - (2 * t - 1).abs());
       final high = math.max(size.height * (.3 + .7 * up), wide);

@@ -21,6 +21,7 @@ import '../widgets/press.dart';
 import '../widgets/progress.dart' show pixelTime;
 import '../widgets/scrubber.dart';
 import 'lyrics_view.dart';
+import 'output_menu.dart';
 import 'player_sheet.dart';
 import 'queue_view.dart';
 import '../widgets/words.dart';
@@ -75,7 +76,7 @@ class NowPlaying extends StatelessWidget {
               const SizedBox(height: 14),
               _Names(track: track, lyrics: middle == Middle.lyrics, onLyrics: () => show(Middle.lyrics)),
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
+                padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: _Position(music: music, track: track),
               ),
               const SizedBox(height: 8),
@@ -285,15 +286,20 @@ class _PositionState extends State<_Position> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
+          padding: const EdgeInsets.only(bottom: 2),
           child: ValueListenableBuilder(
             valueListenable: _second,
-            builder: (context, second, _) => w.Row(
+            child: Transform.translate(
+              offset: const Offset(0, 4),
+              child: QualityButton(track: widget.track),
+            ),
+            builder: (context, second, quality) => w.Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(
                   child: Words(timeOf(Duration(seconds: second)), types.nowTime, color: colour),
                 ),
-                Words(qualityOf(widget.track.format), types.nowQuality, color: context.palette.text2),
+                quality!,
                 Expanded(
                   child: Words(
                     timeLeftOf(Duration(seconds: _length.inSeconds - second)),
