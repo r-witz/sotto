@@ -28,7 +28,7 @@ class AlbumTrackRow extends StatelessWidget {
   final String? artist;
   final VoidCallback onTap, onMenu;
 
-  static double height(BuildContext context) => scaled(context, sizes.rowAlbum, texts: 37);
+  static double height(BuildContext context) => scaled(context, sizes.rowAlbum, texts: 37, title: types.trackTitle.lineHeight);
 
   @override
   Widget build(BuildContext context) => When(
@@ -68,7 +68,7 @@ class CoverTrackRow extends StatelessWidget {
   /// See [Words.find].
   final String find;
 
-  static double height(BuildContext context) => scaled(context, sizes.rowTrack, texts: 37);
+  static double height(BuildContext context) => scaled(context, sizes.rowTrack, texts: 37, title: types.trackTitle.lineHeight);
 
   @override
   Widget build(BuildContext context) => When(
@@ -151,7 +151,7 @@ class _Titles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = Words.line(title, types.trackTitle, color: current ? context.accent.text : context.palette.text, find: find);
+    final name = Words.title(title, types.trackTitle, color: current ? context.accent.text : context.palette.text, find: find);
     if (artist == null) return name;
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,

@@ -10,7 +10,7 @@ import 'music/device.dart';
 /// Starts the app in a window on Linux, for work on the interface without a phone: flutter run -d linux -t lib/main_lab.dart
 ///
 /// SOTTO_DATA is the data folder. SOTTO_MUSIC adds a folder of music, SOTTO_THEME is dark or light, and SOTTO_SAFE, such as "50,22", is the space that the
-/// clock and the gesture bar of a phone would take. SOTTO_PICK is the folder that the picker gives.
+/// clock and the gesture bar of a phone would take. SOTTO_TEXT makes the texts larger, SOTTO_CONTRAST=1 asks for more contrast. SOTTO_PICK is the folder that the picker gives.
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final env = Platform.environment, safe = (env['SOTTO_SAFE'] ?? '0,0').split(',').map(double.parse).toList();
@@ -18,7 +18,12 @@ void main() {
   runApp(
     Builder(
       builder: (context) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(padding: padding, viewPadding: padding),
+        data: MediaQuery.of(context).copyWith(
+          padding: padding,
+          viewPadding: padding,
+          textScaler: TextScaler.linear(double.parse(env['SOTTO_TEXT'] ?? '1')),
+          highContrast: env['SOTTO_CONTRAST'] == '1',
+        ),
         child: SottoApp(
           back: Back(),
           device: const _LabDevice(),

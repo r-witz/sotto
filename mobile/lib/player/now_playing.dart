@@ -26,6 +26,7 @@ import 'player_sheet.dart';
 import 'queue_view.dart';
 import '../widgets/words.dart';
 import '../widgets/heading.dart';
+import '../widgets/scale.dart';
 
 /// The full player.
 class NowPlaying extends StatelessWidget {
@@ -43,7 +44,7 @@ class NowPlaying extends StatelessWidget {
         screen = MediaQuery.sizeOf(context),
         safe = MediaQuery.paddingOf(context);
     // Large text needs room, which the cover gives up.
-    final grown = MediaQuery.textScalerOf(context).scale(100) - 100;
+    final grown = scaled(context, 0, texts: 100, title: types.nowTitle.lineHeight);
     final side = math.max(120.0, math.min(screen.width - 68, screen.height - safe.vertical - 420 - grown));
     return Backdrop(
       cover: track.cover,
@@ -199,7 +200,7 @@ class _Names extends StatelessWidget {
           Expanded(
             child: Column(
               children: [
-                Words.line(track.title, types.nowTitle, color: palette.text),
+                Words.title(track.title, types.nowTitle, color: palette.text, align: TextAlign.center),
                 Words.line(track.artistName, types.nowArtist, color: palette.text2),
               ],
             ),
@@ -367,7 +368,11 @@ class _QueuePill extends StatelessWidget {
                   Glyph(SottoIcons.queue, size: 18, color: colour),
                   Flexible(
                     child: Words.line(
-                      left.$1 > 0 ? Texts.playerQueueLeft(Texts.countTracks(left.$1), lengthOf(left.$2)) : Texts.playerLastTrack,
+                      switch (left) {
+                        (0, _) => Texts.playerLastTrack,
+                        (final tracks, _) when isLarge(context) => Texts.countTracks(tracks),
+                        (final tracks, final time) => Texts.playerQueueLeft(Texts.countTracks(tracks), lengthOf(time)),
+                      },
                       types.nowPill,
                       color: colour,
                     ),

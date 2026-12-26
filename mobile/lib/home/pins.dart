@@ -21,6 +21,7 @@ import '../widgets/words.dart';
 import 'choose_pin.dart';
 import 'handle.dart';
 import 'recent.dart';
+import '../widgets/scale.dart';
 
 /// What the user has pinned. While the page is edited, a pin can be dragged to another place or taken away.
 class Pins extends StatefulWidget {
@@ -73,7 +74,7 @@ class _PinsState extends State<Pins> {
 
   @override
   Widget build(BuildContext context) {
-    final editing = widget.editing, count = _pins.length, full = count % Columns.pins(0, phone: true) == 0;
+    final editing = widget.editing, count = _pins.length, full = count % PinGrid.columns(context) == 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -152,16 +153,21 @@ class PinGrid extends StatelessWidget {
   final List<Widget> children;
 
   static const gapAbove = 18.0;
-  static final _columns = Columns.pins(0, phone: true);
 
-  static double _side(double width) => (width - (_columns - 1) * sizes.pinGap) / _columns;
+  /// Large names need wide tiles.
+  static int columns(BuildContext context) => isLarge(context) ? 2 : Columns.pins(0, phone: true);
+
+  static double _side(double width, int columns) => (width - (columns - 1) * sizes.pinGap) / columns;
 
   /// The number of the tile at a point of the screen, for a grid with [key]. null: there is none.
   static int? placeAt(GlobalKey key, Offset at, int count) {
-    final box = key.currentContext!.findRenderObject()! as RenderBox, side = _side(box.size.width - 2 * sizes.pageMargin);
+    final grid = key.currentContext!,
+        box = grid.findRenderObject()! as RenderBox,
+        wide = columns(grid),
+        side = _side(box.size.width - 2 * sizes.pageMargin, wide);
     final local = box.globalToLocal(at) - Offset(sizes.pageMargin, 0), step = side + sizes.pinGap;
-    final column = (local.dx / step).floor(), row = (local.dy / step).floor(), place = row * _columns + column;
-    final outside = column < 0 || column >= _columns || row < 0 || place >= count || local.dx % step > side || local.dy % step > side;
+    final column = (local.dx / step).floor(), row = (local.dy / step).floor(), place = row * wide + column;
+    final outside = column < 0 || column >= wide || row < 0 || place >= count || local.dx % step > side || local.dy % step > side;
     return outside ? null : place;
   }
 
@@ -170,7 +176,7 @@ class PinGrid extends StatelessWidget {
     padding: EdgeInsets.symmetric(horizontal: sizes.pageMargin),
     child: LayoutBuilder(
       builder: (context, room) {
-        final side = _side(room.maxWidth), step = side + sizes.pinGap, rows = (children.length / _columns).ceil();
+        final wide = columns(context), side = _side(room.maxWidth, wide), step = side + sizes.pinGap, rows = (children.length / wide).ceil();
         return SizedBox(
           height: rows == 0 ? 0 : rows * step - sizes.pinGap,
           child: Stack(
@@ -181,8 +187,8 @@ class PinGrid extends StatelessWidget {
                   key: child.key ?? ValueKey(i),
                   duration: Motion.of(context, Times.reorder),
                   curve: Motion.ease,
-                  left: i % _columns * step,
-                  top: i ~/ _columns * step,
+                  left: i % wide * step,
+                  top: i ~/ wide * step,
                   width: side,
                   height: side,
                   child: child,

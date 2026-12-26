@@ -73,7 +73,7 @@ class _QueueViewState extends State<QueueView> with SingleTickerProviderStateMix
     when: const {EventType.queue, EventType.track, EventType.library, EventType.likes},
     read: (sotto) => sotto.queue,
     builder: (context, queue) {
-      final first = queue.current + 1, count = queue.tracks.length - first, high = scaled(context, 58, texts: 36);
+      final first = queue.current + 1, count = queue.tracks.length - first, high = scaled(context, 58, texts: 36, title: types.queueTitle.lineHeight);
       if (count <= 0) return Empty(title: Texts.playerNothingUpNext, detail: Texts.playerNothingUpNextDetail);
       return Column(
         children: [
@@ -188,7 +188,7 @@ class _Entry extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Words.line(track.title, types.queueTitle, color: palette.text),
+                        Words.title(track.title, types.queueTitle, color: palette.text),
                         Words.line(track.artistName, types.trackDetail, color: palette.text2),
                       ],
                     ),

@@ -34,7 +34,7 @@ class AlbumTile extends StatelessWidget {
   final VoidCallback? onOpen;
 
   /// The height of a tile that is [width] wide.
-  static double height(BuildContext context, double width) => width + sizes.tileTitleGap + scaled(context, 37, texts: 37);
+  static double height(BuildContext context, double width) => width + sizes.tileTitleGap + scaled(context, 37, texts: 37, title: types.coverTitle.lineHeight);
 
   @override
   Widget build(BuildContext context) => _Tile(
@@ -84,7 +84,10 @@ class ArtistTile extends StatelessWidget {
   final VoidCallback? onOpen;
 
   static double height(BuildContext context, double width, {bool large = false}) =>
-      width + (large ? sizes.tileTitleGap + scaled(context, 19, texts: 19) : sizes.peopleTitleGap + scaled(context, 35, texts: 35));
+      width +
+      (large
+          ? sizes.tileTitleGap + scaled(context, 19, texts: 19, title: types.coverTitle.lineHeight)
+          : sizes.peopleTitleGap + scaled(context, 35, texts: 35, title: types.peopleTitle.lineHeight));
 
   @override
   Widget build(BuildContext context) => _Tile(
@@ -156,7 +159,7 @@ class _TileState extends State<_Tile> implements CoverSource {
         watch: Listenable.merge([music.track, music.player]),
         test: () => widget.current(music),
         builder: (context, current) {
-          final title = Words.line(widget.title, name, color: palette.text, align: align, find: widget.find);
+          final title = Words.title(widget.title, name, color: palette.text, align: align, find: widget.find);
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

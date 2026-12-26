@@ -41,7 +41,7 @@ class ItemRow extends StatefulWidget {
   /// The room between the edge of a row and its cover. A list moves that much closer to the edge of the page.
   static const inset = 10.0;
 
-  static double height(BuildContext context) => scaled(context, sizes.rowRecent, texts: 38);
+  static double height(BuildContext context) => scaled(context, sizes.rowRecent, texts: 38, title: types.recentTitle.lineHeight);
 
   @override
   State<ItemRow> createState() => _ItemRowState();
@@ -80,7 +80,7 @@ class _ItemRowState extends State<ItemRow> implements CoverSource {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Words.line(widget.title, types.recentTitle, color: palette.text),
+                    Words.title(widget.title, types.recentTitle, color: palette.text),
                     if (widget.detail.isNotEmpty) Words.line(widget.detail, types.recentDetail, color: palette.text2),
                   ],
                 ),
