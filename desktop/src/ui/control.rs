@@ -1,6 +1,6 @@
 //! What all controls share: focus, hover, press, the focus ring and the place on screen.
-use super::ShowMenu;
 use super::motion::{Glide, ease, settle};
+use super::{ShowMenu, follow};
 use crate::theme::Theme;
 use gpui::{
     AccessibleAction, AnyElement, App, BorderStyle, Bounds, Context, ElementId, Entity, FocusHandle, IntoElement, MouseButton, Pixels, Stateful,
@@ -126,6 +126,7 @@ impl Drawn {
             move |place, _, _| bounds.set(place),
             move |place, (), window, _| {
                 if (marked || focus.is_focused(window)) && window.last_input_was_keyboard() {
+                    follow::at(place, window);
                     let ring = outline(place.dilate(px(4.)), colour, BorderStyle::Solid);
                     window.paint_quad(ring.border_widths(px(2.)).corner_radii(radius + px(4.)));
                 }

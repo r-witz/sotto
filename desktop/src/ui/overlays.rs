@@ -1,8 +1,8 @@
 //! What lies on top of the page: one menu and one message.
-use super::IconButton;
 use super::control::Press;
 use super::menu::Menu;
 use super::motion::{Glide, ease, settle};
+use super::{IconButton, follow};
 use crate::shared::tokens::durations;
 use crate::shared::{icons, texts};
 use crate::theme::{Theme, Typed, shadows};
@@ -169,6 +169,7 @@ impl Overlays {
 
     /// Moves the keyboard focus to the next control, or to the one before. It does not leave an open dialog.
     pub fn step(forward: bool, window: &mut Window, cx: &mut App) {
+        follow::gone();
         let dialog = cx.global::<Handle>().0.read(cx).dialog.as_ref().map(|dialog| dialog.focus.clone());
         let step = |window: &mut Window, cx: &mut App| if forward { window.focus_next(cx) } else { window.focus_prev(cx) };
         step(window, cx);

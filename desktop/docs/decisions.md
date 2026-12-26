@@ -10,6 +10,8 @@ of the same week. The release on crates.io (0.3.0) has no blur behind elements, 
 - Pull request 999 is a real Gaussian blur with the radius that CSS has, for Metal, Direct3D 11 and wgpu, with tests. Pull request 1020 also has
   saturation, but only approximates the blur. Both are open and nobody has reviewed them. The blur is used only through `backdrop_blur`, so
   another version can take over. When one of them is in a release, use that release.
+- Changes to GPUI itself are in `vendor/`, one crate for each folder, see the README there. The first one: with a keyboard that has no layout,
+  such as one that a program for emoji or passwords has left behind, 50 of 50 starts crashed, and with GPUI's own fix none of 50.
 - The saturation of 1.5 of the design is missing. On the ground of the bar, which is nearly opaque, it is hard to see.
 
 What GPUI cannot do, and what the app does instead:
@@ -121,6 +123,8 @@ makes it with a function that also watches it for the view, like `SliderState::n
 
 GPUI asks key bindings before the key handlers of an element. An open menu therefore has a key context of its own, which all bindings of the app leave
 out. A test in `shell/mod.rs` guards it.
+
+GPUI moves the focus with the Tab key, but does not scroll to it. `ui/follow.rs` does.
 
 ## The second graphics card sleeps
 

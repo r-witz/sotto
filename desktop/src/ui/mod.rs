@@ -18,6 +18,7 @@ mod cover;
 mod cursor;
 mod field;
 mod finder;
+pub mod follow;
 mod group;
 mod hold;
 mod icon;

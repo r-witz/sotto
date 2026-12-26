@@ -3,6 +3,7 @@ use crate::menus;
 use crate::music::{Music, Thing};
 use crate::shared::{icons, texts};
 use crate::theme::{Theme, Typed};
+use crate::ui::follow::follow;
 use crate::ui::{Dialog, Field, FieldEvent, ItemRow, Overlays, ROW_INSET, Scrollbar, VirtualRows};
 use gpui::{App, Context, Entity, IntoElement, Render, Role, ScrollHandle, Window, div, prelude::*, px};
 use sotto::{AlbumId, ArtistId, Event, Filter, Item, PlaylistId, Sort};
@@ -89,7 +90,14 @@ impl Render for PinDialog {
             let text = div().id("nothing").role(Role::Status).aria_label(texts::pin_nothing_found());
             text.py(px(24.)).typed(theme.types.body).text_color(theme.colours.text2).child(texts::pin_nothing_found())
         });
-        let list = div().id("pin-list").size_full().overflow_y_scroll().track_scroll(&self.scroll).pb(px(sizes.dialog_padding)).child(list);
+        let list = div()
+            .id("pin-list")
+            .size_full()
+            .overflow_y_scroll()
+            .track_scroll(&self.scroll)
+            .pb(px(sizes.dialog_padding))
+            .child(list)
+            .child(follow(&self.scroll, 0.));
         div().size_full().flex().flex_col().child(div().flex_none().h(px(sizes.dialog_field)).child(self.field.clone())).child(
             // As wide as the dialog, so that the rows are cut only at its edge.
             div()

@@ -6,10 +6,11 @@ use crate::router::{Moved, Route, Router};
 use crate::search::Search;
 use crate::shared::{icons, texts};
 use crate::theme::{Layout, Theme, Typed, shadows};
+use crate::ui::follow::follow;
 use crate::ui::{Action, Icon, Link, ShadowAround, control, icon, mosaic};
 use gpui::{
-    AnyElement, App, Bounds, Context, Div, IntoElement, MouseButton, Pixels, Render, Role, SharedString, Stateful, StyleRefinement, Window, div,
-    prelude::*, px,
+    AnyElement, App, Bounds, Context, Div, IntoElement, MouseButton, Pixels, Render, Role, ScrollHandle, SharedString, Stateful, StyleRefinement,
+    Window, div, prelude::*, px,
 };
 use sotto::{CoverId, Event, Filter, Item, PlaylistId, Sort};
 use std::rc::Rc;
@@ -19,6 +20,7 @@ const NARROW_SEARCH: f32 = 40.;
 
 pub struct Sidebar {
     playlists: Vec<Playlist>,
+    scroll: ScrollHandle,
 }
 
 struct Playlist {
@@ -40,7 +42,7 @@ impl Sidebar {
         .detach();
         cx.subscribe(&Router::entity(cx), |_, _, _: &Moved, cx| cx.notify()).detach();
         cx.observe(&Health::entity(cx), |_, _, cx| cx.notify()).detach();
-        Self { playlists: read(cx) }
+        Self { playlists: read(cx), scroll: ScrollHandle::new() }
     }
 }
 
@@ -182,7 +184,21 @@ impl Render for Sidebar {
             let heading = div().flex_none().mt(px(22.)).mx(px(10.)).mb(px(6.)).typed(theme.types.nav_heading).text_color(theme.colours.text3);
             column = column
                 .child(heading.flex().child(Link::new("nav-playlists", texts::nav_playlists(), Some(open))))
-                .child(div().id("playlists").flex_1().min_h_0().overflow_y_scroll().flex().flex_col().children(rows));
+                // It cuts off what is outside of it, so it leaves room for the ring of the keyboard.
+                .child(
+                    div()
+                        .id("playlists")
+                        .flex_1()
+                        .min_h_0()
+                        .m(px(-4.))
+                        .p(px(4.))
+                        .overflow_y_scroll()
+                        .track_scroll(&self.scroll)
+                        .flex()
+                        .flex_col()
+                        .children(rows)
+                        .child(follow(&self.scroll, 0.)),
+                );
         } else {
             column = column.child(div().flex_1());
         }

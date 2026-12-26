@@ -1,6 +1,7 @@
 //! What all pages have in common: they scroll, and end above the player bar.
 use crate::router::Router;
 use crate::theme::{Theme, Typed};
+use crate::ui::follow::follow;
 use crate::ui::{Name, Scrollbar};
 use gpui::{AnyElement, App, Div, Role, ScrollHandle, SharedString, div, prelude::*, px};
 
@@ -29,7 +30,8 @@ pub fn named(scroll: &ScrollHandle, parts: impl IntoIterator<Item = AnyElement>,
         .overflow_y_scroll()
         .track_scroll(scroll)
         .pb(bottom)
-        .children(parts);
+        .children(parts)
+        .child(follow(scroll, covered(&theme)));
     let bar = Scrollbar::new("page-scrollbar", scroll).inset(8., covered(&theme)).name(name);
     div().tab_group().relative().size_full().child(page).child(bar)
 }
