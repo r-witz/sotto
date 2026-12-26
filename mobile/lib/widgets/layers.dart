@@ -69,7 +69,10 @@ class LayersState extends State<Layers> with SingleTickerProviderStateMixin impl
 
   Future<void> _show(_Layer layer) {
     final other = _layer;
-    if (other == null) _before = FocusManager.instance.primaryFocus;
+    if (other == null) {
+      stopTyping();
+      _before = FocusManager.instance.primaryFocus;
+    }
     setState(() => _layer = layer);
     _closing = false;
     other?.gone.complete();
@@ -176,7 +179,7 @@ class LayersState extends State<Layers> with SingleTickerProviderStateMixin impl
 
   Widget _sheet(_Layer layer) {
     final view = MediaQuery.of(context), palette = layer.tint.palette, dialog = layer.dialog;
-    final below = view.viewInsets.bottom > 0 ? view.viewInsets.bottom : view.padding.bottom, most = view.size.height - view.padding.top - 24;
+    final typing = view.viewInsets.bottom > 0, below = typing ? view.viewInsets.bottom : view.padding.bottom, most = view.size.height - view.padding.top - 24;
     return AnimatedBuilder(
       animation: _open,
       builder: (context, child) => Align(
@@ -198,7 +201,7 @@ class LayersState extends State<Layers> with SingleTickerProviderStateMixin impl
                 borderRadius: BorderRadius.vertical(top: Radius.circular(dialog ? sizes.dialogRadius : sizes.menuRadius)),
               ),
               child: ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: dialog ? math.min(most, view.size.height * .86) : most),
+                constraints: BoxConstraints(maxHeight: dialog && !typing ? math.min(most, view.size.height * .86) : most),
                 child: Padding(
                   padding: dialog
                       ? EdgeInsets.fromLTRB(0, 0, 0, below)

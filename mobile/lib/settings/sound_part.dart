@@ -21,13 +21,11 @@ class SoundPart extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Ask(
     when: const {EventType.outputs},
-    read: (sotto) => (outputs: sotto.outputs, output: sotto.output, streams: sotto.source.canChooseQuality),
+    read: (sotto) => (choice: outputChoice(sotto), output: sotto.output, streams: sotto.source.canChooseQuality),
     builder: (context, now) {
       final output = now.output,
-          choice = now.outputs.length > 1,
           parts = <Widget>[
-            // With one output there is nothing to choose.
-            if (choice) _PlayOn(outputs: now.outputs, output: output),
+            if (now.choice.isNotEmpty) _PlayOn(outputs: now.choice, output: output),
             if (output != null && output.canDirect) _Original(output),
             if (now.streams) const _Streaming(),
           ];
@@ -44,7 +42,7 @@ class SoundPart extends StatelessWidget {
             // Every output has an equaliser of its own.
             child: SettingsSection(
               title: Texts.settingsEqualiser,
-              detail: choice ? output?.name ?? '' : '',
+              detail: now.choice.isEmpty ? '' : output?.name ?? '',
               gap: 0,
               child: Equaliser(key: ValueKey(output?.id)),
             ),

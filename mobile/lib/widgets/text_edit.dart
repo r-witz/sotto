@@ -10,6 +10,14 @@ import '../shared/tokens.dart' show TypeStyle;
 import 'press.dart';
 import 'words.dart';
 
+/// Whether a field has the focus.
+bool get isTyping => FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() != null;
+
+/// Takes the focus from a field, and with it the keyboard from the screen. Call this whenever something else comes to lie over the field.
+void stopTyping() {
+  if (isTyping) FocusManager.instance.primaryFocus!.unfocus();
+}
+
 /// Where text is typed: one line, without a frame. A tap sets the cursor, a long press selects, and a small menu copies and pastes.
 class TextEdit extends StatefulWidget {
   const TextEdit({

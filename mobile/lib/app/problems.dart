@@ -7,6 +7,7 @@ import '../music/music.dart';
 import '../player/output_menu.dart';
 import '../shared/texts.dart';
 import '../sign_in/sign_in.dart';
+import '../widgets/output_words.dart';
 import '../widgets/server_gone.dart';
 import '../widgets/source_icon.dart';
 import '../widgets/toast.dart';
@@ -110,7 +111,7 @@ class _ProblemsState extends State<Problems> {
         _toasts.problem(
           name.isEmpty ? Texts.problemNoOutputAny : Texts.problemNoOutput(name),
           action: Texts.problemChooseAnother,
-          onAction: _sotto.outputs.length > 1 ? () => showOutputMenu(context) : null,
+          onAction: outputChoice(_sotto).isNotEmpty ? () => showOutputMenu(context) : null,
         );
       case Problem.inUse:
         _toasts.problem(Texts.problemOutputBusy(_outputName), action: Texts.problemTryAgain, onAction: () => _sotto.setPlaying(true));
@@ -157,7 +158,7 @@ class _ProblemsState extends State<Problems> {
     _toldFull = full;
   }
 
-  String get _outputName => _sotto.output?.name ?? '';
+  String get _outputName => outputChoice(_sotto).isEmpty ? '' : _sotto.output?.name ?? '';
 
   void _serverGone() {
     if (_toldGone) return;

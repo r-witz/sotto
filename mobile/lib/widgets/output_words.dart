@@ -1,8 +1,14 @@
-import 'package:sotto/sotto.dart' show Output, OutputType;
+import 'package:sotto/sotto.dart' show Output, OutputType, Sotto;
 
 import '../shared/format.dart';
 import '../shared/texts.dart';
 import 'glyph.dart';
+
+/// The outputs that the user can choose from. None when there is no choice: a single device is the same as that of the system.
+List<Output> outputChoice(Sotto sotto) {
+  final all = sotto.outputs;
+  return all.where((o) => o.id.isNotEmpty).length > 1 || (sotto.output?.id ?? '').isNotEmpty ? all : const [];
+}
 
 extension OutputWords on Output {
   String get title => id.isEmpty ? Texts.outputSystem : name;

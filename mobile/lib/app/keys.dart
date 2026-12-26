@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 
 import '../music/music.dart';
 import '../player/player_sheet.dart';
+import '../widgets/text_edit.dart';
 import 'nav.dart';
 import 'place.dart';
 
@@ -10,8 +11,6 @@ import 'place.dart';
 class Keys extends StatelessWidget {
   const Keys({required this.child, super.key});
   final Widget child;
-
-  static bool get _typing => FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() != null;
 
   KeyEventResult _press(BuildContext context, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
@@ -27,7 +26,7 @@ class Keys extends StatelessWidget {
       search();
       return KeyEventResult.handled;
     }
-    if (_typing) return KeyEventResult.ignored;
+    if (isTyping) return KeyEventResult.ignored;
     final playing = sotto.player.track != 0;
     switch (event.logicalKey) {
       case LogicalKeyboardKey.space:

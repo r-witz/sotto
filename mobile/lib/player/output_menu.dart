@@ -22,19 +22,19 @@ Future<void> showOutputMenu(BuildContext context) => showSheet(
   context,
   (context, close) => Ask(
     when: const {EventType.outputs, EventType.player, EventType.track},
-    read: (sotto) => (outputs: sotto.outputs, output: sotto.output, path: sotto.player.track == 0 ? null : sotto.path),
+    read: (sotto) => (choice: outputChoice(sotto), output: sotto.output, path: sotto.player.track == 0 ? null : sotto.path),
     builder: (context, now) => SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (now.path case final path?) _Path(path: path, output: now.output),
-          if (now.outputs.length > 1) ...[
+          if (now.path case final path?) _Path(path: path, output: now.output, name: now.choice.isEmpty ? Texts.outputYourPhone : now.output?.name ?? ''),
+          if (now.choice.isNotEmpty) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
               child: Heading(2, child: Words(Texts.outputThisPhone, types.menuHeading, color: context.palette.text2)),
             ),
-            for (final output in now.outputs)
+            for (final output in now.choice)
               _OutputRow(
                 output: output,
                 chosen: output.id == now.output?.id,
@@ -92,9 +92,12 @@ class _OutputRow extends StatelessWidget {
 
 /// What changes the sound, in the order in which it happens.
 class _Path extends StatelessWidget {
-  const _Path({required this.path, required this.output});
+  const _Path({required this.path, required this.output, required this.name});
   final SoundPath path;
   final Output? output;
+
+  /// What the output is called.
+  final String name;
 
   /// In one sentence: the title, and what it means.
   (String, String) get _verdict {
@@ -124,7 +127,7 @@ class _Path extends StatelessWidget {
   };
 
   List<(String, String)> _steps(Sotto sotto) {
-    final file = path.file, name = output?.name ?? '', way = Format.bitsAndRate(path.bits, path.rate);
+    final file = path.file, way = Format.bitsAndRate(path.bits, path.rate);
     return [
       (Texts.pathFrom(sotto.source.type.title), longQualityOf(file)),
       for (final step in const [

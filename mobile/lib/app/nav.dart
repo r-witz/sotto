@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../widgets/text_edit.dart';
 import 'page_route.dart';
 import 'place.dart';
 
@@ -56,6 +57,7 @@ final class Nav extends ChangeNotifier {
       if (step.ends) step.close();
     }
     if (tab != _tab) {
+      stopTyping();
       _tab = tab;
       notifyListeners();
     } else if (history.places.length > 1) {
@@ -141,6 +143,7 @@ final class History extends NavigatorObserver {
       _first = route;
       return;
     }
+    stopTyping();
     places.add(route.place);
     _routes.add(route);
     _nav._changed();
@@ -153,6 +156,7 @@ final class History extends NavigatorObserver {
 
   void _gone(Route<dynamic> route) {
     if (route is! PlaceRoute || !_routes.contains(route)) return;
+    stopTyping();
     places.removeAt(_routes.indexOf(route) + 1);
     _routes.remove(route);
     _nav._changed();

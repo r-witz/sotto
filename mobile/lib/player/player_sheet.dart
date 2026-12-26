@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../app/back.dart';
 import '../design/motion.dart';
+import '../widgets/text_edit.dart';
 
 /// What the middle of the full player shows.
 enum Middle { cover, lyrics, queue }
@@ -41,6 +42,7 @@ final class PlayerSheet extends ChangeNotifier implements BackTarget {
 
   void _go(bool open, {double speed = 0}) {
     _wanted = open;
+    if (open) stopTyping();
     final to = open ? 1.0 : 0.0, left = (to - _open.value).abs();
     if (left == 0) return notifyListeners();
     var time = duration() * left.clamp(.4, 1);
