@@ -129,7 +129,10 @@ pub struct Shell {
 impl Shell {
     pub fn new(route: Route, window: &mut Window, cx: &mut Context<Self>) -> Self {
         Theme::fit(window.viewport_size().width, px(0.), cx);
-        system::follow(window, cx);
+        // Tests ask nobody: they would reach the desktop of whoever runs them, and its answer comes from another thread.
+        if !cfg!(test) {
+            system::follow(window, cx);
+        }
         Stage::init(cx);
         let router = Router::init(route, window, cx);
         let focus = cx.focus_handle();
