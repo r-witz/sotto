@@ -21,8 +21,6 @@ pub fn run(options: Options) {
             data_folder: options.data.clone(),
             cache_folder: options.cache.clone(),
             silent: options.silent,
-            // The app keeps the pictures that are on screen itself.
-            cache_bytes: 16 << 20,
             ..Default::default()
         };
         if let Err(problem) = Music::open(config, cx) {
