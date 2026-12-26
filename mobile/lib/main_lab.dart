@@ -10,9 +10,11 @@ import 'music/device.dart';
 /// Starts the app in a window on Linux, for work on the interface without a phone: flutter run -d linux -t lib/main_lab.dart
 ///
 /// SOTTO_DATA is the data folder. SOTTO_MUSIC adds a folder of music, SOTTO_THEME is dark or light, and SOTTO_SAFE, such as "50,22", is the space that the
-/// clock and the gesture bar of a phone would take. SOTTO_TEXT makes the texts larger, SOTTO_CONTRAST=1 asks for more contrast. SOTTO_PICK is the folder that the picker gives.
+/// clock and the gesture bar of a phone would take. SOTTO_TEXT makes the texts larger, SOTTO_CONTRAST=1 asks for more contrast. SOTTO_PICK is the folder that
+/// the picker gives. LAB_CA is a certificate to trust, as that of a test server.
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  if (Platform.environment['LAB_CA'] case final certificate?) HttpOverrides.global = _Trusting(certificate);
   final env = Platform.environment, safe = (env['SOTTO_SAFE'] ?? '0,0').split(',').map(double.parse).toList();
   final padding = EdgeInsets.only(top: safe[0], bottom: safe[1]);
   runApp(
@@ -41,6 +43,14 @@ void main() {
       ),
     ),
   );
+}
+
+class _Trusting extends HttpOverrides {
+  _Trusting(this.certificate);
+  final String certificate;
+  @override
+  HttpClient createHttpClient(SecurityContext? context) =>
+      super.createHttpClient(context ?? (SecurityContext(withTrustedRoots: true)..setTrustedCertificates(certificate)));
 }
 
 /// Linux has no picker of a phone.
