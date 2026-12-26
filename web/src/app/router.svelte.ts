@@ -86,7 +86,7 @@ class Router {
     if (history.state.inside) history.back(); else history.replaceState(history.state, '', BASE + pathNow());
   }
 
-  #remember(): void { if (this.shown) this.#tops.set(this.shown.key, scroller.top); }
+  #remember(): void { if (this.shown) this.#tops.set(this.shown.key, scroller.read()); }
 
   async #show(top: number, from?: Element): Promise<void> {
     this.#remember();

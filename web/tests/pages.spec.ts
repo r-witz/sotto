@@ -5,11 +5,12 @@ import { music } from './music.ts';
 
 test('only the covers near the screen exist, and going back finds the place again', async ({ page }) => {
   await openLibrary(page);
+  const first = await albums(page).getByRole('link', { name: /./ }).first().getAttribute('href');
   await page.locator('.scroll').evaluate((scroll) => { scroll.scrollTop = 4000; });
   await expect.poll(() => top(page)).toBe(4000);
   expect(await albums(page).count()).toBeLessThan(ALBUMS / 2);
-  const tile = albums(page).filter({ has: page.locator(':visible') }).nth(12);
-  await tile.getByRole('link').first().focus(); // brings it into view
+  await expect(albums(page).getByRole('link', { name: /./ }).first()).not.toHaveAttribute('href', first!); // the rows there are drawn
+  await albums(page).nth(12).getByRole('link').first().focus(); // brings it into view
   const before = await top(page);
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/album\/\d+$/);

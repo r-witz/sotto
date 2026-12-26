@@ -23,13 +23,15 @@ export class Scroller {
   attach = (element: HTMLElement): (() => void) => {
     this.#element = element;
     const measure = () => { this.width = element.clientWidth; this.height = element.clientHeight; };
-    const read = () => { this.top = element.scrollTop; };
     measure();
     const sizes = new ResizeObserver(measure);
     sizes.observe(element);
-    element.addEventListener('scroll', read, { passive: true });
-    return () => { sizes.disconnect(); element.removeEventListener('scroll', read); };
+    element.addEventListener('scroll', this.read, { passive: true });
+    return () => { sizes.disconnect(); element.removeEventListener('scroll', this.read); };
   };
+
+  /** Where it is now. The browser tells it only with the next picture. */
+  read = (): number => (this.top = this.#element?.scrollTop ?? 0);
 
   /** For the element that holds the page. */
   attachContent = (element: HTMLElement): (() => void) => {
