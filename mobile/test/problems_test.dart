@@ -70,6 +70,11 @@ void main() {
     app.sotto.play(album);
     await app.until(() => words(gone).evaluate().isNotEmpty, what: 'The message');
     expect(app.sotto.player.playing, isFalse);
+    expect(app.sotto.player.track, app.sotto.tracks(of: album).first.id, reason: 'back at what the user wanted');
+
+    await app.until(() => words(gone).hitTestable().evaluate().isEmpty, what: 'The end of the message');
+    app.sotto.setPlaying(true);
+    await app.until(() => words(gone).hitTestable().evaluate().isNotEmpty, what: 'Another answer');
     await tester.runAsync(server.comeBack);
     await app.tap(again);
     await app.until(() => app.sotto.player.playing && !app.sotto.player.waiting, what: 'Playing');

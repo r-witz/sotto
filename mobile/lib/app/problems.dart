@@ -38,9 +38,6 @@ class _ProblemsState extends State<Problems> {
   /// The place in the queue of the first of them.
   int? _firstFailed;
 
-  /// Runs while a track waits for a server that is out of reach.
-  Timer? _stuck;
-
   /// Whether the user was told that downloads do not fit.
   bool _toldFull = false;
 
@@ -48,7 +45,6 @@ class _ProblemsState extends State<Problems> {
   void initState() {
     super.initState();
     _events = _sotto.events.listen(_hear);
-    _music.away.addListener(_look);
     _music.player.addListener(_look);
   }
 
@@ -68,10 +64,11 @@ class _ProblemsState extends State<Problems> {
 
   /// A track could not be played, and playback goes on with the next one.
   void _track(Problem problem, int id) {
+    // Then the library itself goes on with the next track that is on this device.
+    if (problem == Problem.noConnection) return _serverGone();
     final title = _sotto.track(id)?.title ?? '';
-    final ofServer = problem == Problem.noConnection || problem == Problem.server || problem == Problem.notTrusted;
     if (_failed == 0) _firstFailed = _entryBefore(id);
-    if (++_failed == (ofServer ? 2 : 10)) {
+    if (++_failed == (problem == Problem.server || problem == Problem.notTrusted ? 2 : 10)) {
       _failed = 0;
       if (_firstFailed case final entry?) _sotto.queueGo(entry);
       _sotto.setPlaying(false);
@@ -126,30 +123,9 @@ class _ProblemsState extends State<Problems> {
 
   void _look() {
     final PlayerState(:playing, :waiting) = _music.player.value;
-    if (_music.away.value && waiting) {
-      // The server may be back just now, which takes a moment to show.
-      _stuck ??= Timer(const Duration(seconds: 1), _playWhatIsHere);
-    } else {
-      _stuck?.cancel();
-      _stuck = null;
-      if (playing && !waiting) {
-        _failed = 0;
-        if (!_music.away.value) _toldGone = false;
-      }
-    }
-  }
-
-  /// Goes on with the next track of the queue that is on this device. Without one, playback pauses in its place.
-  void _playWhatIsHere() {
-    _stuck = null;
-    final queue = _sotto.queue;
-    for (var i = queue.current + 1; i < queue.tracks.length; i++) {
-      if (queue.tracks[i].here && !queue.tracks[i].gone) return _sotto.queueGo(queue.entries[i]);
-    }
-    _sotto.setPlaying(false);
-    // The user may have pressed something that cannot play, so this always answers.
-    _toldGone = false;
-    _serverGone();
+    if (!playing || waiting) return;
+    _failed = 0;
+    if (!_music.away.value) _toldGone = false;
   }
 
   void _download() {
@@ -161,7 +137,8 @@ class _ProblemsState extends State<Problems> {
   String get _outputName => outputChoice(_sotto).isEmpty ? '' : _sotto.output?.name ?? '';
 
   void _serverGone() {
-    if (_toldGone) return;
+    // When playback has stopped, somebody has just pressed something that cannot play, and gets an answer each time.
+    if (_toldGone && _sotto.player.playing) return;
     _toldGone = true;
     showServerGone(context, () => _sotto.setPlaying(true));
   }
@@ -178,8 +155,6 @@ class _ProblemsState extends State<Problems> {
 
   @override
   void dispose() {
-    _stuck?.cancel();
-    _music.away.removeListener(_look);
     _music.player.removeListener(_look);
     unawaited(_events.cancel());
     super.dispose();

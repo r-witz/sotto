@@ -4,7 +4,6 @@ import 'package:flutter/widgets.dart';
 import 'package:sotto/flutter.dart';
 
 import 'beat.dart';
-import 'connection.dart';
 import 'device.dart';
 import 'first_scan.dart';
 import 'looks.dart';
@@ -34,8 +33,12 @@ final class Music {
   /// Goes up when another source is in use. Every id and list from before is invalid then, so the whole interface starts again.
   final source = ValueNotifier<int>(0);
 
-  /// Whether the server has been out of reach for some time.
-  late final away = Connection(sotto, player, visible);
+  /// Whether the server is out of reach. The library says so only after some seconds, as a connection that is lost for a moment is nobody's concern.
+  late final away = ValueNotifier<bool>(_isAway);
+  bool get _isAway => switch (sotto.source) {
+    Source(type: SourceType.none || SourceType.local) => false,
+    Source(:final connected) => !connected,
+  };
 
   /// Whether a track can be played now. A page may have read [track] before it was downloaded, so this asks again.
   bool reaches(Track track) => !away.value || (sotto.track(track.id)?.here ?? false);
@@ -102,12 +105,12 @@ final class Music {
         looks.forget(e.id);
         track.value = _track();
       case EventType.scan:
-        away.look();
+        away.value = _isAway;
         stock.look();
       case EventType.source:
         // A source that was signed out leaves the others.
         if (sotto.source.type == SourceType.none) sotto.useKnown();
-        away.look();
+        away.value = _isAway;
         stock.startAgain();
         looks.forget(0);
         player.value = sotto.player;
