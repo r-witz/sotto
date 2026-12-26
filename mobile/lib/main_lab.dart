@@ -1,0 +1,37 @@
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
+import 'package:sotto/sotto.dart';
+
+import 'app/app.dart';
+import 'app/back.dart';
+
+/// Starts the app in a window on Linux, for work on the interface without a phone: flutter run -d linux -t lib/main_lab.dart
+///
+/// SOTTO_DATA is the data folder. SOTTO_MUSIC adds a folder of music, SOTTO_THEME is dark or light, and SOTTO_SAFE, such as "50,22", is the space that the
+/// clock and the gesture bar of a phone would take.
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  final env = Platform.environment, safe = (env['SOTTO_SAFE'] ?? '0,0').split(',').map(double.parse).toList();
+  final padding = EdgeInsets.only(top: safe[0], bottom: safe[1]);
+  runApp(
+    Builder(
+      builder: (context) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(padding: padding, viewPadding: padding),
+        child: SottoApp(
+          back: Back(),
+          open: () async {
+            final sotto = Sotto.open(dataFolder: env['SOTTO_DATA']!);
+            if (env['SOTTO_THEME'] case final theme?) sotto.setNote('theme', theme);
+            if (env['SOTTO_MUSIC'] case final folder?) {
+              sotto
+                ..use(SourceType.local)
+                ..addFolder(folder);
+            }
+            return sotto;
+          },
+        ),
+      ),
+    ),
+  );
+}
