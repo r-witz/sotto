@@ -323,6 +323,7 @@ export const problemNoOutput = (output: string) => `${output} isn’t available`
 export const problemNoOutputAny = 'No speakers found';
 export const problemOutputBusy = (output: string) => `Another app is using ${output}`;
 export const problemNoOutputDetail = 'Choose another output.';
+export const problemChooseAnother = 'Choose another';
 export const problemFolderMissing = 'A folder can’t be found';
 export const problemFolderNotAllowed = 'Sotto can’t open this folder';
 export const problemBadFile = (name: string) => `“${name}” is damaged or in an unknown format`;
