@@ -85,13 +85,15 @@ pub struct Message {
     /// What the user can do about it: the word, and what it does.
     action: Option<(SharedString, Press)>,
     undo: bool,
+    /// Something went wrong, so there is more time to read it.
+    problem: bool,
     gone: Option<Box<dyn FnOnce(&mut App)>>,
     time: Task<()>,
 }
 
 impl Message {
     pub fn new(text: impl Into<SharedString>) -> Self {
-        Self { text: text.into(), action: None, undo: false, gone: None, time: Task::ready(()) }
+        Self { text: text.into(), action: None, undo: false, problem: false, gone: None, time: Task::ready(()) }
     }
     pub fn action(mut self, word: impl Into<SharedString>, press: Press) -> Self {
         (self.action, self.undo) = (Some((word.into(), press)), false);
@@ -200,10 +202,15 @@ impl Overlays {
         Self::tell(if let Some(undo) = undo { message.undo(undo) } else { message }, cx);
     }
 
-    /// Shows a message. A longer one, or one with something to do, stays longer.
+    /// Says what went wrong, when there is nothing to do about it.
+    pub fn warn(text: impl Into<SharedString>, cx: &mut App) {
+        Self::tell(Message { problem: true, ..Message::new(text) }, cx);
+    }
+
+    /// Shows a message. One about a problem, or with something to do, stays longer.
     pub fn tell(mut message: Message, cx: &mut App) {
         cx.global::<Handle>().0.clone().update(cx, |overlays, cx| {
-            let time = if message.action.is_some() { durations::TOAST_LONG } else { durations::TOAST_SHORT };
+            let time = if message.problem || message.action.is_some() { durations::TOAST_LONG } else { durations::TOAST_SHORT };
             message.time = cx.spawn(async move |this, cx| {
                 cx.background_executor().timer(Duration::from_millis(time)).await;
                 // Hearing a message and finding its button takes longer than reading it.

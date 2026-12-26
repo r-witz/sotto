@@ -76,12 +76,12 @@ impl Trouble {
             Problem::SIGN_IN => self.sign_in(source, cx),
             _ => match item.and_then(|item| title(item, cx)) {
                 Some(name) if matches!(problem, Problem::NOT_FOUND | Problem::NOT_ALLOWED) => {
-                    Overlays::say(texts::problem_file_missing(&name), None, cx);
+                    Overlays::warn(texts::problem_file_missing(&name), cx);
                 }
                 Some(name) if matches!(problem, Problem::BAD_FILE | Problem::NOT_SUPPORTED) => {
-                    Overlays::say(texts::problem_bad_file(&name), None, cx);
+                    Overlays::warn(texts::problem_bad_file(&name), cx);
                 }
-                _ => Overlays::say(words(problem), None, cx),
+                _ => Overlays::warn(words(problem), cx),
             },
         }
     }
@@ -126,7 +126,7 @@ impl Trouble {
     fn download(&mut self, item: Option<Item>, cx: &mut Context<Self>) {
         let Some(item) = item else { return };
         if Music::library(cx).download_state(item).problem == Some(Problem::NO_SPACE) {
-            Overlays::say(texts::download_no_space(), None, cx);
+            Overlays::warn(texts::download_no_space(), cx);
         }
     }
 }

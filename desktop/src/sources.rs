@@ -64,7 +64,7 @@ pub fn choose(source: Source, window: &mut Window, cx: &mut App) {
     match done {
         Ok(()) => {}
         Err(Problem::SIGN_IN) => SignInDialog::open(source, window, cx),
-        Err(problem) => Overlays::say(trouble::words(problem), None, cx),
+        Err(problem) => Overlays::warn(trouble::words(problem), cx),
     }
 }
 
@@ -75,7 +75,7 @@ pub fn pick_folders(cx: &mut App) {
         Ok(Ok(Some(folders))) => cx.update(|cx| add_folders(&folders, cx)),
         Ok(Ok(None)) | Err(_) => {}
         // The desktop has nothing to choose folders with. They can still be dropped on the window.
-        Ok(Err(_)) => cx.update(|cx| Overlays::say(texts::problem_not_supported(), None, cx)),
+        Ok(Err(_)) => cx.update(|cx| Overlays::warn(texts::problem_not_supported(), cx)),
     })
     .detach();
 }
@@ -94,7 +94,7 @@ pub fn add_folders(paths: &[PathBuf], cx: &mut App) {
             continue;
         }
         if let Err(problem) = sotto.add_folder(path) {
-            Overlays::say(trouble::words(problem), None, cx);
+            Overlays::warn(trouble::words(problem), cx);
         }
     }
     cx.refresh_windows();
@@ -126,7 +126,7 @@ pub fn remove_folder(folder: PathBuf, cx: &mut App) {
         if hidden {
             cx.update_global::<Leaving, _>(|leaving, _| leaving.0.retain(|path| *path != back));
         } else if let Err(problem) = Music::library(cx).add_folder(&back) {
-            Overlays::say(trouble::words(problem), None, cx);
+            Overlays::warn(trouble::words(problem), cx);
         }
         cx.refresh_windows();
     };
