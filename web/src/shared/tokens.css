@@ -427,6 +427,10 @@
   --tracking-tile-title: -.01em;
   --type-wide-tile-title: 750 18px/22px var(--font);
   --tracking-wide-tile-title: -.02em;
+  --type-add-tile: 600 13.5px/20px var(--font);
+  --tracking-add-tile: 0;
+  --type-shuffle-tile: 700 15px/20px var(--font);
+  --tracking-shuffle-tile: 0;
   --type-decade-title: 750 18px/22px var(--font);
   --tracking-decade-title: -.02em;
   --type-tile-detail: 400 13px/17px var(--font);
@@ -750,6 +754,10 @@
     --tracking-tile-title: -.01em;
     --type-wide-tile-title: 750 17px/20px var(--font);
     --tracking-wide-tile-title: -.02em;
+    --type-add-tile: 600 12.5px/20px var(--font);
+    --tracking-add-tile: 0;
+    --type-shuffle-tile: 700 13px/20px var(--font);
+    --tracking-shuffle-tile: 0;
     --type-decade-title: 750 15.5px/18px var(--font);
     --tracking-decade-title: -.02em;
     --type-decade-detail: 400 12px/17px var(--font);
