@@ -1374,6 +1374,16 @@ pub fn sign_in_jellyfin_code_detail() -> &'static str {
     "Enter it in Jellyfin, under Quick Connect"
 }
 
+/// signIn.quickConnectOff
+pub fn sign_in_quick_connect_off() -> &'static str {
+    "Quick Connect is switched off on this server"
+}
+
+/// signIn.refused
+pub fn sign_in_refused() -> &'static str {
+    "This account isn’t allowed to sign in"
+}
+
 /// signIn.withoutPassword
 pub fn sign_in_without_password() -> &'static str {
     "Sign in without a password"
@@ -2207,6 +2217,71 @@ pub fn web_stopped_detail() -> &'static str {
 /// web.startAgain
 pub fn web_start_again() -> &'static str {
     "Start again"
+}
+
+/// web.newVersion
+pub fn web_new_version() -> &'static str {
+    "A new version is ready"
+}
+
+/// web.installDetail
+pub fn web_install_detail() -> &'static str {
+    "Its own window, and it starts without a network"
+}
+
+/// web.serverRefuses
+pub fn web_server_refuses() -> &'static str {
+    "The server doesn’t let this website in"
+}
+
+/// web.onlyHttps
+pub fn web_only_https() -> &'static str {
+    "This website can only reach servers with https"
+}
+
+/// web.noAnswer
+pub fn web_no_answer() -> &'static str {
+    "No answer, or its certificate isn’t trusted"
+}
+
+/// web.folderForgotten
+pub fn web_folder_forgotten(name: &str) -> String {
+    format!("This browser has forgotten “{}”", name)
+}
+
+/// web.folderChoose
+pub fn web_folder_choose() -> &'static str {
+    "Choose again"
+}
+
+/// web.folderAsks
+pub fn web_folder_asks(name: &str) -> String {
+    format!("The browser asks before it opens “{}”", name)
+}
+
+/// web.folderAllow
+pub fn web_folder_allow() -> &'static str {
+    "Allow"
+}
+
+/// web.mayDelete
+pub fn web_may_delete() -> &'static str {
+    "The browser may delete this library"
+}
+
+/// web.mayDeleteDetail
+pub fn web_may_delete_detail() -> &'static str {
+    "When the device runs out of space"
+}
+
+/// web.keep
+pub fn web_keep() -> &'static str {
+    "Keep it"
+}
+
+/// web.keepRefused
+pub fn web_keep_refused() -> &'static str {
+    "The browser didn’t agree. It does once Sotto is installed."
 }
 
 /// dialog.cancel
