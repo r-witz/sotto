@@ -387,6 +387,7 @@ abstract final class Texts {
   static const outputThisComputer = 'On this computer';
   static const outputThisPhone = 'On this phone';
   static const outputThisBrowser = 'In this browser';
+  static const outputYourPhone = 'your phone';
   static const outputSystem = 'Same as system';
   static String outputSystemNow(String name) => 'Now $name';
   static const outputMissing = 'Not connected';
