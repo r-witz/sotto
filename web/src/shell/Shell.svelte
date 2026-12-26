@@ -6,7 +6,6 @@ import { scroller } from '$/app/scroller.svelte';
 import { more } from '$/app/more.svelte';
 import PlayerBar from '$/player/PlayerBar.svelte';
 import { view } from '$/player/view.svelte';
-import FolderNotice from './FolderNotice.svelte';
 import ScrollBar from './ScrollBar.svelte';
 import Sidebar from './Sidebar.svelte';
 import Tabs from './Tabs.svelte';
@@ -21,10 +20,10 @@ const long = $derived(scroller.content > 3 * scroller.height);
   {#if !layout.phone}<Sidebar />{/if}
   <main>
     <div class={['scroll', { long }]} tabindex="-1" {@attach scroller.attach}>
-      <div class="page" {@attach scroller.attachContent}>{#key shown.key}<Page data={shown.data} />{/key}</div>
+      <div class="page" {@attach scroller.attachContent}>{#if scroller.width}{#key shown.key}<Page data={shown.data} />{/key}{/if}</div>
     </div>
     {#if long}<ScrollBar />{/if}
-    <FolderNotice />
+    {#if more.now}<more.now.FolderNotice />{/if}
     {#if !layout.phone}<PlayerBar />{/if}
   </main>
   {#if layout.phone}<Tabs />{:else if more.now}<more.now.Panel />{/if}

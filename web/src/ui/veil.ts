@@ -3,9 +3,12 @@
 import { layout } from '$/app/layout.svelte';
 import { token } from '$/app/token';
 import { tileBlurMask, tileShadeMask, wideTileBlurMask } from '$/shared/tokens';
+import { moreShade, type Box } from './readable';
 
 /** The width of the small picture, in pixels. */
 const SMALL = 56;
+/** The additional shade of a pale cover begins so far above the name, as a share of the height. */
+const RISE = 0.2;
 
 const canvasOf = () => document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
 let small: CanvasRenderingContext2D | undefined, layer: CanvasRenderingContext2D | undefined;
@@ -36,9 +39,9 @@ function blur(from: Float32Array, to: Float32Array, count: number, lines: number
   }
 }
 
-/** width, height: in CSS pixels. */
-export function veil(canvas: HTMLCanvasElement, covers: readonly ImageBitmap[], width: number, height: number): void {
-  const context = canvas.getContext('2d')!, { density } = layout, wide = width > height * 1.2;
+/** width, height: in CSS pixels. texts: where the name stands, and the small line under it. */
+export function veil(canvas: HTMLCanvasElement, covers: readonly ImageBitmap[], width: number, height: number, texts: Box[]): void {
+  const context = canvas.getContext('2d', { willReadFrequently: true })!, { density } = layout, wide = width > height * 1.2;
   const [w, h] = [canvas.width = Math.round(width * density), canvas.height = Math.round(height * density)];
   context.imageSmoothingQuality = 'high';
   put(context, covers, 0, 0, w, h);
@@ -80,4 +83,10 @@ export function veil(canvas: HTMLCanvasElement, covers: readonly ImageBitmap[], 
   layer.fillStyle = gradient(layer, wide ? wideTileBlurMask : tileBlurMask, h, '0 0 0');
   layer.fillRect(0, 0, w, h);
   context.drawImage(layer.canvas, 0, 0);
+
+  const finished = context.getImageData(0, 0, w, h).data;
+  const more = moreShade((across, down) => finished.subarray((Math.floor(down * h) * w + Math.floor(across * w)) * 4), texts);
+  if (!more) return;
+  context.fillStyle = gradient(context, [[Math.max(0, texts[0]!.top - RISE), 0], [texts[0]!.top, more]], h, '8 8 10');
+  context.fillRect(0, 0, w, h);
 }

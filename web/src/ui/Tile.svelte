@@ -1,8 +1,7 @@
 <script lang="ts">
-// A cover with a name under it, in a grid.
+// A cover with a name under it, in a grid. For a screen reader it is one stop, the cover, and the menu has what else it can do.
 import type { Snippet } from 'svelte';
 import type { Id } from 'sotto';
-import { playerPlayThing } from '$/shared/texts';
 import Bars from './Bars.svelte';
 import Cover from './Cover.svelte';
 import Icon from './Icon.svelte';
@@ -34,7 +33,7 @@ let { cover = 0, art, title, spoken, detail, href, detailHref, width, round = fa
 <div class={['tile', { round }]} data-tile oncontextmenu={onmenu && ((event) => { event.preventDefault(); onmenu(event); })} role="presentation">
   <div class="art">
     <a {href} tabindex={reach ? 0 : -1} aria-label={spoken}>{#if art}{@render art()}{:else}<Cover {cover} size={width} {round} />{/if}</a>
-    {#if onplay}<button type="button" class="go" tabindex="-1" aria-label={playerPlayThing(title)} onclick={onplay}><Icon name="play" /></button>{/if}
+    {#if onplay}<button type="button" class="go" tabindex="-1" aria-hidden="true" onclick={onplay}><Icon name="play" /></button>{/if}
     {#if current && !round}<span class="badge"><Bars /></span>{/if}
   </div>
   <div class="name" aria-hidden="true"><span class="cut">{title}</span>{#if current && round}<Bars />{/if}</div>

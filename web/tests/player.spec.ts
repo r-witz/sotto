@@ -42,6 +42,12 @@ test.describe('on a wide window', () => {
     await page.keyboard.press('Delete');
     await expect(rows(page)).toHaveText([b!, c!, ...rest]);
 
+    await rows(page).nth(1).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Remove from queue' }).click();
+    await expect(rows(page)).toHaveText([b!, ...rest]);
+    await page.keyboard.press('Control+z');
+    await expect(rows(page)).toHaveText([b!, c!, ...rest]);
+
     await panel(page).getByRole('button', { name: 'Clear' }).click();
     await expect(panel(page).getByText('Nothing up next')).toBeVisible();
     await page.keyboard.press('Control+z');

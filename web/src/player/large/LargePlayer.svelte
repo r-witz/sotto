@@ -122,11 +122,11 @@ function pull(event: PointerEvent) {
   .tools { display: flex; justify-content: flex-end; gap: 8px; }
 
   .body {
-    --cover: min(42vw, 100vh - 420px, var(--now-cover-most)); flex: 1; min-height: 0; display: grid; grid-template-columns: var(--cover); justify-content: center; align-content: center; padding: 8px 48px 24px;
+    --cover: max(96px, min(42vw, 100vh - 420px, var(--now-cover-most))); flex: 1; min-height: 0; display: grid; grid-template-columns: max(300px, var(--cover)); justify-content: center; align-content: center; padding: 8px 48px 24px;
   }
-  .beside .body { --cover: min(36vw, 100vh - 440px, var(--now-cover-most)); grid-template-columns: var(--cover) minmax(0, 480px); column-gap: min(7vw, 110px); }
+  .beside .body { --cover: max(96px, min(36vw, 100vh - 440px, var(--now-cover-most))); grid-template-columns: max(300px, var(--cover)) minmax(0, 480px); column-gap: min(7vw, 110px); }
   .side { height: calc(100vh - 150px); align-self: center; }
-  .cover { width: var(--cover); height: var(--cover); border-radius: var(--now-cover-radius); box-shadow: var(--shadow-cover-now); }
+  .cover { width: var(--cover); height: var(--cover); margin: 0 auto; border-radius: var(--now-cover-radius); box-shadow: var(--shadow-cover-now); }
 
   .title { display: flex; align-items: center; gap: 12px; margin-top: 26px; }
   .words { flex: 1; min-width: 0; text-align: center; }

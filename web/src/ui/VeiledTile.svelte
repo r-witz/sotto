@@ -11,6 +11,8 @@ interface Props {
   pictures: readonly Id[];
   title: string;
   detail?: string;
+  /** All of it for a screen reader. */
+  spoken?: string;
   /** Without one it is not a link: while Home is edited. */
   href?: string;
   /** In px. */
@@ -20,7 +22,7 @@ interface Props {
   liked?: boolean;
   onmenu?(event: MouseEvent): void;
 }
-let { pictures, title, detail, href, width, height = width, liked = false, onmenu }: Props = $props();
+let { pictures, title, detail, spoken = detail ? title + ', ' + detail : title, href, width, height = width, liked = false, onmenu }: Props = $props();
 let none = $state.raw(false);
 /** Before that the name stands on the ground of the tile, which is pale in the light theme. */
 let drawn = $state.raw(false);
@@ -28,11 +30,13 @@ let drawn = $state.raw(false);
 function draw(canvas: HTMLCanvasElement) {
   const shown = pictures.length < 4 ? pictures.slice(0, 1) : pictures.slice(0, 4), gone = new AbortController(), wide = width, high = height;
   const side = Math.ceil(Math.max(width, height) / (shown.length < 4 ? 1 : 2) * layout.density);
-  void covers.version;
+  const words = canvas.nextElementSibling as HTMLElement;
+  void [covers.version, title, detail];
   const paint = (found: (ImageBitmap | null | undefined)[]) => {
     const there = found.filter((picture) => picture !== null && picture !== undefined);
     none = !liked && !there.length;
-    veil(canvas, there, wide, high);
+    const texts = Array.from(words.children as HTMLCollectionOf<HTMLElement>, ({ offsetTop, offsetHeight }) => ({ top: (words.offsetTop + offsetTop) / high, bottom: (words.offsetTop + offsetTop + offsetHeight) / high }));
+    veil(canvas, there, wide, high, texts);
     drawn = true;
   };
   if (shown.every((id) => id && covers.has(id, side))) paint(shown.map((id) => covers.now(id, side)));
@@ -42,7 +46,7 @@ function draw(canvas: HTMLCanvasElement) {
 </script>
 
 <a
-  {href} class={['veiled', { liked, drawn, large: detail }]} aria-label={detail ? title + ', ' + detail : title} role={href ? undefined : 'img'} style:height="{height}px"
+  {href} class={['veiled', { liked, drawn, large: detail }]} aria-label={spoken} role={href ? undefined : 'img'} style:height="{height}px"
   oncontextmenu={onmenu && ((event: MouseEvent) => { event.preventDefault(); onmenu(event); })}
 >
   {#if liked}<Icon name="heart-fill" size={width * 0.42} />{:else if none}<Icon name="album" size={width * 0.34} />{/if}

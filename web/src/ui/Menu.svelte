@@ -62,6 +62,7 @@ function key(event: KeyboardEvent) {
         {#if entry.playlist}<span class="cover" style:width="{covers}px" style:height="{covers}px"><PlaylistCover playlist={entry.playlist} size={covers} /></span>
         {:else if entry.icon}<Icon name={entry.icon} />{/if}
         <span class="words">{entry.text}{#if entry.detail}<small class="cut">{entry.detail}</small>{/if}</span>
+        {#if entry.key}<kbd>{entry.key}</kbd>{/if}
         {#if entry.on}<span class="tick"><Icon name="check" /></span>{/if}
       </button>
     {:else if 'line' in entry}<hr>
@@ -94,6 +95,7 @@ function key(event: KeyboardEvent) {
   .danger, .danger :global(svg) { color: var(--danger); }
   .words { flex: 1; min-width: 0; }
   small { display: block; font: var(--type-menu-item-detail); color: var(--text2); }
+  kbd { font: var(--type-menu-item-detail); color: var(--text3); }
   .cover { flex: none; border-radius: var(--nav-playlist-cover-radius); overflow: hidden; }
   hr { border: 0; border-top: 1px solid var(--line); margin: 6px 10px; }
   h4 { font: var(--type-menu-heading); color: var(--text2); padding: 8px 10px 4px; }
@@ -108,5 +110,6 @@ function key(event: KeyboardEvent) {
     @keyframes up { from { transform: translateY(100%); } }
     .large { padding: 2px 4px 10px; gap: 8px; }
     .item { padding: 8px 12px; gap: 16px; }
+    kbd { display: none; }
   }
 </style>

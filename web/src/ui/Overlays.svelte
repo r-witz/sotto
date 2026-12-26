@@ -16,11 +16,9 @@ function press(event: PointerEvent) {
   {#if overlay.dialog && more.now}{#key overlay.dialog}<more.now.Dialog dialog={overlay.dialog} />{/key}{/if}
 </div>
 
-<div class={['message', { shown: overlay.message !== null, low: overlay.dialog !== null }]} role="status">
-  {#if overlay.message}
-    <span class="cut">{overlay.message.text}</span>
-    {#if overlay.message.run}<button type="button" onclick={overlay.message.run}>{overlay.message.action}</button>{/if}
-  {/if}
+<div class={['message', { shown: overlay.telling, low: overlay.dialog !== null }]} role="status">
+  {#if overlay.message}{#key overlay.message}<span class="cut">{overlay.message.text}</span>{/key}
+    {#if overlay.message.run}<button type="button" onclick={overlay.message.run}>{overlay.message.action}</button>{/if}{/if}
 </div>
 
 <style>
@@ -30,9 +28,9 @@ function press(event: PointerEvent) {
   .message {
     position: fixed; z-index: 60; left: 50%; bottom: calc(var(--toast-bottom) + var(--safe-bottom)); height: var(--toast); padding: 0 var(--toast-padding); border-radius: var(--toast-radius);
     max-width: calc(100vw - 32px); display: flex; align-items: center; gap: 16px; white-space: nowrap; font: var(--type-toast); background: var(--text); color: var(--page);
-    opacity: 0; transform: translate(-50%, 16px); pointer-events: none; transition: opacity var(--time-toast-fade), transform var(--time-toast-in) var(--curve-standard);
+    visibility: hidden; opacity: 0; transform: translate(-50%, 16px); transition: opacity var(--time-toast-fade), transform var(--time-toast-in) var(--curve-standard), visibility 0s var(--time-toast-fade);
   }
-  .shown { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .shown { visibility: visible; opacity: 1; transform: translate(-50%, 0); transition-delay: 0s; }
   .low { bottom: var(--toast-bottom-dialog); }
   button { font: var(--type-toast-action); padding: 10px 0; }
   @media (max-width: 760px) {

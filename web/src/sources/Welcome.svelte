@@ -4,7 +4,7 @@ import { Source } from 'sotto';
 import { layout } from '$/app/layout.svelte';
 import { sourceName } from '$/app/names';
 import * as text from '$/shared/texts';
-import { arrows } from '$/ui/arrows';
+import { choose as chooseWithKeys } from '$/ui/arrows';
 import Button from '$/ui/Button.svelte';
 import Row from '$/ui/Row.svelte';
 import { choose } from './folders.svelte';
@@ -12,16 +12,12 @@ import { openSignIn, places } from './places';
 
 let type = $state.raw<Source>(Source.LOCAL);
 const local = $derived(type === Source.LOCAL);
-function key(event: KeyboardEvent) {
-  const next = arrows(event);
-  if (next >= 0) type = places[next]!.type;
-}
 </script>
 
 <main>
   <svg class="logo" role="img" aria-label={text.appName}><use href="#i-wordmark" /></svg>
   <h1>{text.welcomeTitle}</h1>
-  <div class="places" role="radiogroup" tabindex="-1" aria-label={text.settingsYourMusic} onkeydown={key}>
+  <div class="places" role="radiogroup" tabindex="-1" aria-label={text.settingsYourMusic} onkeydown={chooseWithKeys}>
     {#each places as place (place.type)}
       <Row
         icon={place.icon} title={sourceName(place.type)} detail={place.type !== Source.LOCAL ? text.sourceYourOwnServer : layout.phone ? text.outputThisPhone : text.outputThisComputer}

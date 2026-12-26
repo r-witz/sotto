@@ -24,6 +24,7 @@ library.onOpen(() => {
   router.start();
   more.fetch();
   void keepApp();
+  library.api.on('problem', async (problem) => (await more.load()).tell(problem));
 });
 
 const ready = $derived(library.status === 'ready');
@@ -46,7 +47,7 @@ $effect(() => paint(document.documentElement, cover));
 /** The colours of the large player are ready before it opens. */
 $effect(() => { if (player.track) void looks.load(player.track.cover, theme.light); });
 /** Nothing of this has to be said in the first second. */
-$effect(() => { if (ready) more.now?.watchProblems(); });
+$effect(() => { if (ready) more.now?.watch(); });
 $effect(() => { if (view.large || view.panel) void more.load(); });
 const showsLarge = lasting(() => view.large, nowPlayingTime);
 </script>

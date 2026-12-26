@@ -4,6 +4,8 @@ import { defineConfig } from '@playwright/test';
 /** Everybody who works on a copy of their own gets another port. */
 const port = 4200 + [...import.meta.dirname].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 700, 0);
 
+const WITHOUT_BROWSER = ['build.spec.ts', 'readable.spec.ts'];
+
 export default defineConfig({
   testDir: 'tests',
   globalSetup: './tests/music.ts',
@@ -18,7 +20,7 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${port}` },
   webServer: { command: `node ${path.join(import.meta.dirname, 'tools/serve.ts')} ${port}`, port, reuseExistingServer: false },
   projects: [
-    { name: 'build', testMatch: 'build.spec.ts' },
-    ...(['chromium', 'firefox', 'webkit'] as const).map((browserName) => ({ name: browserName, testIgnore: 'build.spec.ts', use: { browserName } })),
+    { name: 'build', testMatch: WITHOUT_BROWSER },
+    ...(['chromium', 'firefox', 'webkit'] as const).map((browserName) => ({ name: browserName, testIgnore: WITHOUT_BROWSER, use: { browserName } })),
   ],
 });

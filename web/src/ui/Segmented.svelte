@@ -2,19 +2,14 @@
 // One of a few choices, side by side. The arrow keys change it.
 //   small  as wide as its words, for a row in Settings
 //   chips  each on a ground of its own
-import { arrows } from './arrows';
+import { choose } from './arrows';
 
 interface Props { label: string; choices: readonly { value: Value; text: string }[]; value: Value; look?: 'small' | 'chips'; onchange(value: Value): void }
 let { label, choices, value, look, onchange }: Props = $props();
 const at = $derived(choices.findIndex((choice) => choice.value === value));
-
-function key(event: KeyboardEvent) {
-  const next = arrows(event);
-  if (next >= 0) onchange(choices[next]!.value);
-}
 </script>
 
-<div class={['segments', look]} role="radiogroup" tabindex="-1" aria-label={label} style:--n={choices.length} style:--at-n={at} onkeydown={key}>
+<div class={['segments', look]} role="radiogroup" tabindex="-1" aria-label={label} style:--n={choices.length} style:--at-n={at} onkeydown={choose}>
   {#each choices as { value: choice, text }, i (choice)}
     <button type="button" role="radio" aria-checked={choice === value} tabindex={i === Math.max(at, 0) ? 0 : -1} onclick={() => onchange(choice)}>{text}</button>
   {/each}

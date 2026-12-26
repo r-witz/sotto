@@ -66,6 +66,12 @@ class Queue {
     if (this.#next) await this.#fetch(this.#next.tracks);
   }
 
+  /** Gives the place of this row, which changes when the next track begins. -1: it is not there any more. */
+  watch(index: number): () => number {
+    const entry = this.#next!.entries[index]!;
+    return () => this.#next!.entries.indexOf(entry);
+  }
+
   go(index: number): void { void library.api.queueGo(this.#next!.entries[index]!); }
 
   move(from: number, to: number): void {

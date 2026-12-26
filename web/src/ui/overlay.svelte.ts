@@ -19,6 +19,8 @@ export interface MenuItem {
   large?: boolean;
   /** Removes something. */
   danger?: boolean;
+  /** The key that does the same. Shown where there is a keyboard. */
+  key?: string;
   run(): void;
 }
 /** A line of text above some items: small, or as the title of the menu. */
@@ -42,14 +44,14 @@ export interface DialogOptions {
   small?: boolean;
   /** What the component gets as its property `data`. */
   data?: unknown;
-  /** Runs when it closes, for whatever reason. */
-  onclose?(): void;
 }
 type Dialog = DialogOptions & { component: Component<{ data: any }>; label: string };
 
 let menu = $state.raw<{ place: Place; content: MenuContent } | null>(null);
 let dialog = $state.raw<Dialog | null>(null);
 let message = $state.raw<{ text: string; action: string; run?: () => void } | null>(null);
+/** Its text stays while it fades. */
+let telling = $state.raw(false);
 let timer = 0;
 /** Takes back the last change, also when its message has gone. */
 let undoLast: (() => void) | null = null;
@@ -60,31 +62,23 @@ export const overlay = {
   get menu() { return menu; },
   get dialog() { return dialog; },
   get message() { return message; },
+  get telling() { return telling; },
 };
 
 const opens = () => { if (!menu && !dialog) before = document.activeElement as HTMLElement | null; };
 
-/** Takes away the dialog that is open. */
-function drop(): void {
-  const was = dialog;
-  dialog = null;
-  was?.onclose?.();
-}
-
 export function openMenu(place: Place, content: MenuContent): void {
   opens();
-  more.load().then(() => { drop(); menu = { place, content }; }, () => say(problemNoConnection)); // what draws it is not in the first file
+  more.load().then(() => { dialog = null; menu = { place, content }; }, () => say(problemNoConnection)); // what draws it is not in the first file
 }
-export function openDialog(component: Component<{ data: any }>, label: string, { small, data, onclose }: DialogOptions = {}): void {
+export function openDialog(component: Component<{ data: any }>, label: string, { small, data }: DialogOptions = {}): void {
   opens();
-  drop();
   menu = null;
-  dialog = { component, label, small, data, onclose };
+  dialog = { component, label, small, data };
 }
 export function closeOverlay(): void {
   if (!menu && !dialog) return;
-  menu = null;
-  drop();
+  menu = dialog = null;
   before?.focus({ preventScroll: true });
   before = null;
 }
@@ -94,9 +88,10 @@ export function say(text: string, run?: () => void, action?: string): void {
   clearTimeout(timer);
   if (run && !action) undoLast = run;
   message = { text, action: action ?? messageUndo, run: run && (action ? () => { hush(); run(); } : undo) };
+  telling = true;
   timer = window.setTimeout(hush, run ? toastLongTime : toastShortTime);
 }
-function hush(): void { clearTimeout(timer); message = null; }
+function hush(): void { clearTimeout(timer); telling = false; }
 
 export function undo(): void {
   const run = undoLast;

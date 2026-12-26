@@ -1,5 +1,6 @@
 <script lang="ts">
 // The tracks that come next. They can be moved and taken out.
+import type { Track } from 'sotto';
 import type { Scroller } from '$/app/scroller.svelte';
 import { openTrackMenu } from '$/menus/track';
 import { length } from '$/shared/format';
@@ -14,18 +15,25 @@ import { queue } from '../queue.svelte';
 
 let { scroller, large }: { scroller: Scroller; large?: boolean } = $props();
 const next = $derived(queue.next);
+let list = $state.raw<MovableList>();
+
+function openMenu(event: MouseEvent, track: Track, index: number) {
+  event.preventDefault();
+  const place = queue.watch(index), run = () => { if (place() >= 0) list?.remove(place()); };
+  void openTrackMenu({ x: event.clientX, y: event.clientY }, track, [{ icon: 'close', text: text.menuRemoveFromQueue, key: text.menuKeyDelete, run }]);
+}
 </script>
 
 {#if next?.tracks.length}
   <header><span class="num">{text.countTracks(next.tracks.length)}, {length(next.length)}</span><button type="button" onclick={() => queue.clear()}>{text.playerClearQueue}</button></header>
   <MovableList
-    count={next.tracks.length} height={rowQueue} label={text.playerUpNext} {scroller}
+    bind:this={list} count={next.tracks.length} height={rowQueue} label={text.playerUpNext} {scroller}
     onnear={(from, to) => queue.ahead(from, to)} onmove={(from, to) => queue.move(from, to)} onremove={(index) => queue.remove(index)}
   >
     {#snippet row(index, reach, remove)}
       {const track = $derived(queue.row(index))}
       {const tabindex = $derived(reach ? 0 : -1)}
-      <div class={['row', { large }]} role="presentation" oncontextmenu={(event) => { event.preventDefault(); if (track) void openTrackMenu({ x: event.clientX, y: event.clientY }, track); }}>
+      <div class={['row', { large }]} role="presentation" oncontextmenu={track && ((event) => openMenu(event, track, index))}>
         {#if track}
           <button type="button" class="play" {tabindex} aria-label={text.playerPlayTrack(track.title)} onclick={() => queue.go(index)}>
             <span class="art"><Cover cover={track.cover} size={rowQueueCover} /></span>

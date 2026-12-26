@@ -25,7 +25,8 @@ const tabs: { path: string; icon: IconName; name: string; holds: string[] }[] = 
 
 <style>
   .dock { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; }
-  .dock::before { content: ""; position: absolute; inset: -26px 0 0; background: var(--page); -webkit-mask: var(--mask-dock); mask: var(--mask-dock); pointer-events: none; }
+  /* As high as with the small player, so that the tabs can be read without it too. */
+  .dock::before { content: ""; position: absolute; inset: auto 0 0; height: calc(26px + var(--bar) + var(--bar-bottom) + var(--tab-bar) + var(--safe-bottom)); background: var(--page); -webkit-mask: var(--mask-dock); mask: var(--mask-dock); pointer-events: none; }
   nav { position: relative; display: flex; height: calc(var(--tab-bar) + var(--safe-bottom)); padding: 0 12px var(--safe-bottom); }
   a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: var(--type-nav-item); color: var(--text3); }
   a :global(svg) { width: var(--nav-icon); height: var(--nav-icon); }

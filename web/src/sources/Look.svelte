@@ -2,20 +2,16 @@
 // Settings, Look: light, dark, or what the device says.
 import { theme, type Choice } from '$/app/theme.svelte';
 import * as text from '$/shared/texts';
-import { arrows } from '$/ui/arrows';
+import { choose } from '$/ui/arrows';
 
 const themes: { value: Choice; name: string }[] = [
   { value: 'light', name: text.settingsThemeLight }, { value: 'dark', name: text.settingsThemeDark }, { value: 'system', name: text.settingsThemeSystem },
 ];
-function key(event: KeyboardEvent) {
-  const next = arrows(event);
-  if (next >= 0) theme.choice = themes[next]!.value;
-}
 </script>
 
 <section>
   <h2>{text.settingsTheme}</h2>
-  <div class="themes" role="radiogroup" tabindex="-1" aria-label={text.settingsTheme} onkeydown={key}>
+  <div class="themes" role="radiogroup" tabindex="-1" aria-label={text.settingsTheme} onkeydown={choose}>
     {#each themes as { value, name } (value)}
       <button type="button" role="radio" aria-checked={theme.choice === value} tabindex={theme.choice === value ? 0 : -1} onclick={() => { theme.choice = value; }}>
         <!-- A small picture of the window: places, covers and the player. The device's own choice shows both, cut across. -->

@@ -15,8 +15,8 @@ type Listener = { types: ReadonlySet<keyof Events>; run: () => void };
 
 /** Changes that arrive within this time count as one. During a scan there are many. */
 const TOGETHER = 60;
-/** So often the server is asked for what is new while somebody looks, and while it does not answer, in ms. */
-const NEWS = 300_000, AGAIN = 15_000;
+/** A server is asked for what is new when the app comes to the front, but not more often than this, in ms. */
+const NEWS = 60_000;
 /** The first scan has the page for itself until there are so many albums. */
 const ENOUGH = 12;
 
@@ -36,8 +36,8 @@ class Library {
   #api: Sotto | undefined;
   /** Takes the music out of the media panel of the system. */
   #hidePlaying = () => {};
-  /** Asks the server for what is new, and so whether it is there. */
-  ask = () => {};
+  /** When the server was asked for what is new. */
+  #asked = 0;
   readonly #listeners = new Set<Listener>();
   readonly #early: (() => void)[] = [];
   /** Opens the library if the other tab gives no answer. */
@@ -76,7 +76,7 @@ class Library {
       this.source = api.source;
       for (const run of this.#early.splice(0)) run();
       this.status = 'ready';
-      this.ask();
+      this.#ask();
     } catch (error) {
       const problem = error instanceof SottoError ? error.problem : undefined;
       this.status = problem === Problem.IN_USE ? 'in-use' : problem === Problem.NOT_ALLOWED ? 'no-storage' : 'broken';
@@ -111,6 +111,13 @@ class Library {
     return () => { clearTimeout(timer); this.#listeners.delete(listener); };
   }
 
+  /** Asks the server for what is new. Local folders are read by themselves when they are opened. */
+  #ask(): void {
+    if (this.status !== 'ready' || this.source.type <= Source.LOCAL) return;
+    this.#asked = Date.now();
+    void this.api.scan(false);
+  }
+
   #follow(api: Sotto): void {
     const read = () => { this.source = api.source; this.scan = api.scanState; this.signIn = api.signInState; };
     read();
@@ -118,22 +125,12 @@ class Library {
     api.on('scan', async () => {
       this.scan = api.scanState;
       const { type } = this.source;
-      if (this.scan.running || type <= Source.LOCAL) return;
-      // Only this call says whether the server answered. A sync gives up after about 5 s, so there is no need to wait any longer.
+      if (type <= Source.LOCAL) return;
+      // api.source does not say yet whether the server still answers.
       const now = await api.known(type);
       if (now && api.source.type === type) this.source = { ...api.source, connected: now.connected };
     });
-    // Local folders are read by themselves when they are opened. A server has to be asked.
-    let asked = 0;
-    const ask = (after: number) => {
-      if (this.status !== 'ready' || this.source.type <= Source.LOCAL || this.scan.running || document.hidden || Date.now() - asked < after) return;
-      asked = Date.now();
-      void api.scan(false);
-    };
-    addEventListener('online', () => ask(0));
-    document.addEventListener('visibilitychange', () => ask(NEWS / 5));
-    setInterval(() => ask(this.source.connected ? NEWS : AGAIN), AGAIN);
-    this.ask = () => ask(0);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - this.#asked > NEWS) this.#ask(); });
     let empty = false, before = false;
     const count = async () => {
       const { running } = this.scan, begins = running && !before;

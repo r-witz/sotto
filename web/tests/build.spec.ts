@@ -23,7 +23,7 @@ test('the first file is less than 50 KB of compressed JavaScript', () => {
 });
 
 /** What was reached, in KB with Brotli. It may only go down. Whoever has to raise it says why in README.md, under "Small code". */
-const CEILING = 65;
+const CEILING = 65.5;
 
 test('the app does not grow', () => {
   // Everything together, also src/more.ts and the service worker (worker.js).

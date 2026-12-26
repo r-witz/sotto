@@ -3,7 +3,7 @@
 import type { Track } from 'sotto';
 import { layout } from '$/app/layout.svelte';
 import type { Rows } from '$/backend/rows.svelte';
-import { menuRemoveFromPlaylist } from '$/shared/texts';
+import { menuKeyDelete, menuRemoveFromPlaylist } from '$/shared/texts';
 import { rowTrack } from '$/shared/tokens';
 import MovableList from './MovableList.svelte';
 import TrackRow from './TrackRow.svelte';
@@ -32,7 +32,7 @@ let selected = $state.raw(-1);
     {#snippet row(index, reach, remove)}
       <TrackRow
         {reach} {query} track={tracks.at(order?.[index] ?? index)} number={index + 1} selected={selected === index} onselect={() => { selected = index; }} onplay={() => onplay(index)}
-        extra={onremove && [{ icon: 'trash', text: menuRemoveFromPlaylist, run: remove }]} onremove={editing ? remove : undefined} movable={editing && onmove !== undefined}
+        extra={onremove && [{ icon: 'close', text: menuRemoveFromPlaylist, key: menuKeyDelete, run: remove }]} onremove={editing ? remove : undefined} movable={editing && onmove !== undefined}
       />
     {/snippet}
   </MovableList>

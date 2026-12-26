@@ -56,7 +56,7 @@ function press(event: PointerEvent) {
   function end() { stop(); held = place = -1; }
 }
 
-function remove(index: number) {
+export function remove(index: number): void {
   const focus = box.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
   flushSync(() => onremove!(index));
   for (const line of lines()) if (indexOf(line) >= index) arrive(line.firstElementChild!, `translateY(${height}px)`);

@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { music } from './music.ts';
 import { expect, openLibrary, player, test as base } from './app.ts';
 import { Navidrome, PASSWORD } from './navidrome.ts';
 import type { Page } from '@playwright/test';
@@ -112,8 +115,80 @@ test('a folder that is removed can be taken back', async ({ page }) => {
   await expect(folder).toBeVisible();
   await folder.click();
   await expect(message(page)).toHaveText(/removed/);
+  // The app is closed before the message has gone.
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Add folder' })).toBeVisible();
+  await expect(folder).toBeHidden();
   await page.getByRole('link', { name: 'Albums' }).click();
   await expect(page.getByRole('heading', { name: 'No music found' })).toBeVisible({ timeout: 20_000 });
+});
+
+test('after a reload the folder is chosen again, and what was to be played plays', async ({ page }) => {
+  await openLibrary(page);
+  await page.getByRole('link', { name: /, Autumn River/ }).first().click();
+  await expect(play(page)).toBeVisible();
+  await page.reload();
+  const choose = page.getByRole('button', { name: 'Choose again' });
+  await expect(choose).toBeVisible();
+  // Put off, it comes back when it is needed.
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(choose).toBeHidden();
+  await play(page).click();
+  await expect(choose).toBeVisible();
+  const chooser = page.waitForEvent('filechooser');
+  await choose.click();
+  await (await chooser).setFiles(music);
+  await expect(choose).toBeHidden({ timeout: 20_000 });
+  await expect(player(page).getByText(/^0:0\d$/).first()).toBeVisible();
+  await expect(page).not.toHaveTitle(/^Sotto$/);
+  await expect(player(page).getByRole('button', { name: 'Pause' })).toBeVisible();
+});
+
+test('a browser that remembers the folder asks once, and then plays', async ({ page, browserName, context }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium remembers folders');
+  // A folder in the private storage of the browser takes the place of one that a person would choose.
+  await context.addInitScript(() => {
+    Object.assign(window, { showDirectoryPicker: async () => (await navigator.storage.getDirectory()).getDirectoryHandle('My music', { create: true }) });
+    const answer = () => Promise.resolve(sessionStorage.getItem('answer') ?? 'prompt');
+    Object.assign(FileSystemDirectoryHandle.prototype, {
+      queryPermission: answer,
+      requestPermission: () => { sessionStorage.setItem('asked', String(Number(sessionStorage.getItem('asked')) + 1)); return answer(); },
+    });
+  });
+  const album = path.join(music, readdirSync(music)[0]!, readdirSync(path.join(music, readdirSync(music)[0]!))[0]!);
+  const files = readdirSync(album).map((name) => [name, readFileSync(path.join(album, name)).toString('base64')] as const);
+  const answer = (says: string) => page.evaluate((says) => sessionStorage.setItem('answer', says), says);
+  await page.goto('/');
+  await page.evaluate(async (files) => {
+    const folder = await (await navigator.storage.getDirectory()).getDirectoryHandle('My music', { create: true });
+    for (const [name, data] of files) {
+      const file = await (await folder.getFileHandle(name, { create: true })).createWritable();
+      await file.write(Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0)));
+      await file.close();
+    }
+  }, files);
+  await answer('granted');
+  await page.getByRole('button', { name: 'Choose a folder' }).click();
+  await page.getByRole('link', { name: 'Albums' }).click();
+  await page.getByRole('list', { name: 'Albums' }).getByRole('link').first().click();
+  await expect(play(page)).toBeEnabled();
+  // Allowed for good: nothing is asked.
+  await page.reload();
+  await expect(play(page)).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Allow' })).toBeHidden();
+  await answer('prompt');
+  await page.reload();
+  const allow = page.getByRole('button', { name: 'Allow' });
+  await expect(allow).toBeVisible();
+  // The user closes the question of the browser: one question for one press, whatever is in the queue.
+  await play(page).click();
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('asked'))).toBe('1');
+  await page.waitForTimeout(1200);
+  expect(await page.evaluate(() => sessionStorage.getItem('asked'))).toBe('1');
+  await answer('granted');
+  await play(page).click();
+  await expect(allow).toBeHidden();
+  await expect(player(page).getByRole('button', { name: 'Pause' })).toBeVisible();
 });
 
 test('the equaliser and the look stay as they were set', async ({ page }) => {

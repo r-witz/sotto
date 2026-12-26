@@ -85,6 +85,7 @@ The first file, with all that is needed to start and to use the library, has to 
 `tests/build.spec.ts` guards the first file, and a ceiling for all of it that may only go down. Whoever raises it adds a line here that says why.
 
 - 61 to 65 KB: the search, with recent searches, the best match, hits in lyrics, and the pages of genres and decades.
+- 65 to 65.5 KB: more shade behind names on pale covers, so that they can be read, and taking a track out of the queue with its menu.
 
 So:
 

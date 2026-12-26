@@ -4,7 +4,7 @@ import { Kind, MOST_PINS } from 'sotto';
 import { href, router } from '$/app/router.svelte';
 import { library } from '$/backend/library.svelte';
 import { player } from '$/backend/player.svelte';
-import { albumTitle } from '$/app/names';
+import { albumArtist, albumTitle } from '$/app/names';
 import * as text from '$/shared/texts';
 import AddTile from '$/ui/AddTile.svelte';
 import ItemTile from '$/ui/ItemTile.svelte';
@@ -33,7 +33,7 @@ const choose = async () => (await more.load()).choosePins();
         <div role="listitem"><AddTile icon="shuffle" text={text.homeShuffleAll} main onclick={() => player.shuffle(Kind.EVERYTHING, 0)} /></div>
         {#each data.first as album (album.id)}
           <div role="listitem">
-            <VeiledTile pictures={[album.cover]} title={albumTitle(album)} {width} href={href('/album/' + album.id)} onmenu={(event) => void openAlbumMenu({ x: event.clientX, y: event.clientY }, album)} />
+            <VeiledTile pictures={[album.cover]} title={albumTitle(album)} spoken={text.spokenAlbum(albumTitle(album), albumArtist(album))} {width} href={href('/album/' + album.id)} onmenu={(event) => void openAlbumMenu({ x: event.clientX, y: event.clientY }, album)} />
           </div>
         {/each}
       {/if}

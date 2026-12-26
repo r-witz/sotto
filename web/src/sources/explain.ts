@@ -24,13 +24,18 @@ function answers(url: string): Promise<boolean> {
   });
 }
 
+/** Whether the page may read what it answers. Then it only has trouble of its own, such as a proxy whose server is not running. */
+const letsIn = (url: string, type: Source): Promise<boolean> =>
+  fetch(url.replace(/\/*$/, type === Source.JELLYFIN ? '/System/Ping' : '/rest/ping'), { cache: 'no-store', signal: AbortSignal.timeout(PATIENCE) }).then(() => true, () => false);
+
 async function unreachable(type: Source, address: string): Promise<string> {
   if (!navigator.onLine) return text.problemNoConnection;
   if (type === Source.PLEX) return text.problemServerGone(sourceName(type));
   const scheme = /^https?:/.exec(address)?.[0], host = short(address), port = type === Source.JELLYFIN ? ':8096' : ':4533';
   // The same addresses that the backend tries.
   const tried = scheme ? [scheme + '//' + host] : ['https://' + host, 'http://' + host, ...(/:\d+/.test(host) ? [] : ['http://' + host.replace(/\/|$/, port + '$&')])];
-  if ((await Promise.all(tried.map(answers))).includes(true)) return text.webServerRefuses;
+  const there = tried[(await Promise.all(tried.map(answers))).indexOf(true)];
+  if (there) return (await letsIn(there, type)) ? text.problemServerGone(sourceName(type)) : text.webServerRefuses;
   if (location.protocol === 'https:' && scheme !== 'https:' && !HERE.test(host)) return text.webOnlyHttps;
   return scheme === 'https:' ? text.webNoAnswer : text.problemServerGone(sourceName(type));
 }

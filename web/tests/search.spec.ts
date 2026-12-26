@@ -59,7 +59,7 @@ test('the genres are one stop for the Tab key, and Escape leads out of the searc
   await openLibrary(page);
   await page.keyboard.press('Control+k');
   const genres = page.getByRole('main').getByRole('list').first().getByRole('link');
-  await expect(genres.first()).toBeVisible();
+  await expect(genres.first()).toHaveAttribute('href', /genre/); // the page before has links too
   await page.keyboard.press('ArrowDown');
   await expect(genres.first()).toBeFocused();
   await page.keyboard.press('ArrowRight');

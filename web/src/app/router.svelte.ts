@@ -109,7 +109,7 @@ class Router {
       scroller.to(top);
       flushSync();
     });
-    if (!from?.matches(':focus-visible')) scroller.focus();
+    scroller.focus();
     this.#stop = library.onChange(page.refresh, () => this.reload());
   }
 

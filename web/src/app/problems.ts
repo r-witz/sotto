@@ -1,8 +1,9 @@
 // Says what went wrong while nobody was looking at a dialog: a track that cannot be played, a server that asks to sign in again, a full disk.
-import { Kind, Problem } from 'sotto';
+import { Kind, Problem, type Events } from 'sotto';
 import { library } from '$/backend/library.svelte';
 import * as text from '$/shared/texts';
 import { more } from './more.svelte';
+import { miss } from '$/sources/closed.svelte';
 import { say } from '$/ui/overlay.svelte';
 import { sourceName } from './names';
 
@@ -10,12 +11,9 @@ import { sourceName } from './names';
 let asked = false;
 
 async function track(problem: Problem, id: number): Promise<void> {
-  const { api } = library;
-  // The notice about the folder is on the screen already. If one more press is enough for the browser, ask at once.
-  const folder = library.folders.find(({ state }) => state === 'waits' || state === 'choose');
-  if (folder) return folder.state === 'waits' ? api.allowFolder(folder.name) : undefined;
   if (problem === Problem.NO_CONNECTION) return gone();
-  const [row] = await api.rows(Kind.TRACK, Uint32Array.of(id));
+  if (problem === Problem.NOT_FOUND && miss(id)) return;
+  const [row] = await library.api.rows(Kind.TRACK, Uint32Array.of(id));
   const name = row?.title ?? '';
   say(problem === Problem.NOT_FOUND ? text.problemFileMissing(name) : text.problemBadFile(name));
 }
@@ -27,28 +25,24 @@ function signedOut(): void {
   asked = true;
 }
 
-/** So long may a track wait for its server before the app looks whether that is still there, in ms. */
-const WAITS = 2000;
+const gone = () => say(text.problemServerGone(sourceName(library.source.type)), () => void library.api.setPlaying(true), text.problemTryAgain);
 
-/** A track that waits for a server is no problem to the backend: it asks again until there is an answer. */
-function watchServer(): void {
-  let timer = 0, told = false;
-  const look = () => {
-    const { playing, waiting } = library.api.player, waits = playing && waiting;
-    if (!waits) { clearTimeout(timer); timer = 0; } else timer ||= window.setTimeout(library.ask, WAITS);
-    if (library.scan.problem === Problem.SIGN_IN) signedOut();
-    if (!library.offline) told = false; else if (waits && !told) { told = true; gone(); }
-  };
-  library.onChange(['player', 'track', 'scan', 'source'], look);
-  look(); // something may have gone wrong already
-}
-const gone = () => say(text.problemServerGone(sourceName(library.source.type)), () => { library.ask(); void library.api.setPlaying(true); }, text.problemTryAgain);
-
-export function watchProblems(): void {
-  watchServer();
-  library.api.on('problem', ({ problem, kind, id }) => {
-    if (problem === Problem.SIGN_IN) signedOut();
-    else if (problem === Problem.NO_SPACE) say(kind === Kind.TRACK ? text.downloadNoSpace : text.problemDiskFull);
-    else if (kind === Kind.TRACK) void track(problem, id);
+/** What no event says. Runs once the app is there. */
+export function watch(): void {
+  const look = () => { if (library.scan.problem === Problem.SIGN_IN) signedOut(); };
+  library.onChange(['scan'], look);
+  look(); // it may have happened already
+  let full = false;
+  library.onChange(['downloads'], async () => {
+    const before = full;
+    full = (await library.api.downloadState(Kind.EVERYTHING, 0)).problem === Problem.NO_SPACE;
+    if (full && !before) say(text.downloadNoSpace);
   });
+}
+
+/** For each problem that the backend tells. */
+export function tell({ problem, kind, id }: Events['problem']): void {
+  if (problem === Problem.SIGN_IN) signedOut();
+  else if (problem === Problem.NO_SPACE) say(kind === Kind.TRACK ? text.downloadNoSpace : text.problemDiskFull);
+  else if (kind === Kind.TRACK) void track(problem, id);
 }

@@ -16,7 +16,7 @@ export function smallSvelte(): Plugin[] {
     name: 'small-svelte',
     apply: 'build',
     transform: {
-      filter: { id: /svelte\/src\/internal\/(flags\/index|client\/dom\/hydration|client\/reactivity\/(sources|props))\.js$/ },
+      filter: { id: /svelte\/src\/(utils|internal\/(flags\/index|client\/dom\/hydration|client\/reactivity\/(sources|props)))\.js$/ },
       handler(code, id) {
         const change = (was: string, now: string) => {
           if (!code.includes(was)) this.error(`Svelte has changed: there is no "${was}" in ${id}. Look at build/svelte.ts again.`);
@@ -27,6 +27,11 @@ export function smallSvelte(): Plugin[] {
           code = code.replaceAll(new RegExp(`^\\t${name} = .*;$`, 'gm'), '');
         }
         if (/(sources|props)\.js$/.test(id)) change('? proxy(value) : value', '? value : value');
+        // Nothing uses this list of attributes, but the bundler does not dare to drop one list that is spread into another.
+        if (/src\/utils\.js$/.test(id)) {
+          change('const DOM_PROPERTIES = [', 'const DOM_PROPERTIES = /* @__PURE__ */ (() => [');
+          code = code.replace(/(const DOM_PROPERTIES = [^\]]*\]);/, '$1)();');
+        }
         return { code, map: null };
       },
     },
