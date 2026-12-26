@@ -1,6 +1,8 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:sotto/sotto.dart' show Sotto;
+
 import '../design/styles.dart';
 import '../shared/tokens.dart';
 
@@ -9,10 +11,11 @@ import '../shared/tokens.dart';
 /// The letters stand on whole points, as in the browser in which the design was drawn. Flutter centres them exactly in their line, which makes them up
 /// to one point lower or higher, and blurred on simple screens.
 class Words extends StatelessWidget {
-  const Words(this.text, this.type, {required this.color, this.lines, this.align = TextAlign.start, this.largest = double.infinity, super.key});
+  const Words(this.text, this.type, {required this.color, this.lines, this.align = TextAlign.start, this.largest = double.infinity, super.key}) : find = '';
 
   /// One line, cut off with "…" where the room ends.
-  const Words.line(this.text, this.type, {required this.color, this.align = TextAlign.start, this.largest = double.infinity, super.key}) : lines = 1;
+  const Words.line(this.text, this.type, {required this.color, this.align = TextAlign.start, this.largest = double.infinity, this.find = '', super.key})
+    : lines = 1;
 
   final String text;
   final TypeStyle type;
@@ -20,17 +23,18 @@ class Words extends StatelessWidget {
   final int? lines;
   final TextAlign align;
 
+  /// What was searched for. The parts that match are bold.
+  final String find;
+
   /// How much larger it gets at most when the user has chosen larger text. Only for places that cannot grow.
   final double largest;
 
   @override
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: largest), bold = MediaQuery.boldTextOf(context);
+    final style = type.inColor(color, bold: bold), found = find.isEmpty ? const <(int, int)>[] : Sotto.highlight(text, find);
     return _Paragraph(
-      text: TextSpan(
-        text: text,
-        style: type.inColor(color, bold: bold),
-      ),
+      text: found.isEmpty ? TextSpan(text: text, style: style) : TextSpan(style: style, children: _marked(found)),
       textAlign: align,
       textDirection: Directionality.of(context),
       maxLines: lines,
@@ -38,6 +42,18 @@ class Words extends StatelessWidget {
       textScaler: scaler,
       shift: _shift(scaler.scale(type.size), type.lineHeight / type.size),
     );
+  }
+
+  List<TextSpan> _marked(List<(int, int)> found) {
+    final strong = TextStyle(fontVariations: [const FontVariation('wght', 700), FontVariation('opsz', type.size.clamp(14, 32))]);
+    var at = 0;
+    return [
+      for (final (start, end) in found) ...[
+        if (start > at) TextSpan(text: text.substring(at, start)),
+        TextSpan(text: text.substring(start, at = end), style: strong),
+      ],
+      if (at < text.length) TextSpan(text: text.substring(at)),
+    ];
   }
 
   /// From where Flutter puts the baseline to where a browser does.

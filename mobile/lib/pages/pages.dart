@@ -14,10 +14,10 @@ Widget pageOf(Place place) => switch (place) {
   TabPlace(tab: Tab.home) => const HomePage(),
   TabPlace(tab: Tab.library) => const LibraryPage(),
   TabPlace(tab: Tab.search) => const SearchPage(),
-  ItemPlace(:final item) => switch (item.kind) {
+  ItemPlace(:final item, :final editing) => switch (item.kind) {
     Kind.album => AlbumPage(item.id),
     Kind.artist => ArtistPage(item.id),
-    Kind.playlist => PlaylistPage(item.id),
+    Kind.playlist => PlaylistPage(item.id, editing: editing),
     _ => throw ArgumentError('${item.kind} has no page'),
   },
 };

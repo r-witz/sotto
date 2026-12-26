@@ -8,32 +8,42 @@ import '../shared/texts.dart';
 import 'buttons.dart';
 import 'glyph.dart';
 import 'scale.dart';
-import 'words.dart';
+import 'text_edit.dart';
+
+/// The sizes of a search field at the places where there is one.
+enum FieldLook { page, tools, round, dialog }
 
 /// The field for searching, with a cross that empties it.
 class SearchField extends StatefulWidget {
-  const SearchField({required this.hint, required this.onChanged, this.small = false, super.key});
+  const SearchField({required this.hint, required this.onChanged, this.text, this.look = FieldLook.page, this.autofocus = false, this.onClose, super.key});
   final String hint;
-
-  /// For a dialog.
-  final bool small;
   final ValueChanged<String> onChanged;
+
+  /// Given when the page changes the text itself.
+  final TextEditingController? text;
+  final FieldLook look;
+  final bool autofocus;
+
+  /// The cross closes the field instead of only emptying it, and is always there.
+  final VoidCallback? onClose;
 
   @override
   State<SearchField> createState() => _SearchFieldState();
 }
 
 class _SearchFieldState extends State<SearchField> {
-  final _text = TextEditingController(), _focus = FocusNode();
+  late final _text = widget.text ?? TextEditingController();
+  final _focus = FocusNode();
 
   @override
   void dispose() {
-    _text.dispose();
+    if (widget.text == null) _text.dispose();
     _focus.dispose();
     super.dispose();
   }
 
   void _clear() {
+    if (widget.onClose case final close?) return close();
     _text.clear();
     widget.onChanged('');
     _focus.requestFocus();
@@ -41,57 +51,56 @@ class _SearchFieldState extends State<SearchField> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette, small = widget.small;
+    final palette = context.palette;
+    final (high, radius, icon, before, after, type) = switch (widget.look) {
+      FieldLook.page => (sizes.field, sizes.fieldRadius, sizes.fieldIcon, 14.0, 12.0, types.finder),
+      FieldLook.tools => (sizes.toolButton, sizes.toolButton / 2, 17.0, 12.0, 9.0, types.finder),
+      FieldLook.round => (sizes.roundButton, sizes.roundButton / 2, 17.0, 15.0, 10.0, types.finder),
+      FieldLook.dialog => (sizes.dialogField, sizes.dialogFieldRadius, 17.0, 10.0, 11.0, types.body),
+    };
+    final height = scaled(context, high, texts: 20),
+        still = switch (widget.look) {
+          FieldLook.round => palette.shadowRound,
+          FieldLook.tools => palette.shadowCard,
+          _ => palette.shadowField,
+        };
     return ListenableBuilder(
       listenable: Listenable.merge([_text, _focus]),
-      builder: (context, _) => GestureDetector(
+      builder: (context, field) => GestureDetector(
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
         onTap: _focus.requestFocus,
         child: Panel(
-          color: palette.card,
-          radius: BorderRadius.circular(small ? sizes.dialogFieldRadius : sizes.fieldRadius),
-          shadows: _focus.hasFocus ? palette.shadowFieldFocus : palette.shadowField,
+          color: widget.look == FieldLook.round ? palette.round : palette.card,
+          radius: BorderRadius.circular(radius),
+          shadows: _focus.hasFocus ? palette.shadowFieldFocus : still,
           child: SizedBox(
-            height: scaled(context, small ? sizes.dialogField : sizes.field, texts: 22),
+            height: height,
             child: Row(
               children: [
-                SizedBox(width: small ? 10 : 15),
-                Glyph(SottoIcons.search, size: small ? 17 : sizes.fieldIcon, color: palette.text2),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Stack(
-                    alignment: Alignment.centerLeft,
-                    children: [
-                      if (_text.text.isEmpty) ExcludeSemantics(child: Words.line(widget.hint, small ? types.body : types.field, color: palette.text3)),
-                      Semantics(
-                        label: widget.hint,
-                        child: EditableText(
-                          controller: _text,
-                          focusNode: _focus,
-                          style: (small ? types.body : types.field).inColor(palette.text),
-                          cursorColor: palette.text,
-                          backgroundCursorColor: palette.text3,
-                          selectionColor: palette.fill2,
-                          keyboardAppearance: palette.isLight ? Brightness.light : Brightness.dark,
-                          textInputAction: TextInputAction.search,
-                          autocorrect: false,
-                          rendererIgnoresPointer: true,
-                          onChanged: widget.onChanged,
-                          onTapOutside: (_) => _focus.unfocus(),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (_text.text.isEmpty)
-                  SizedBox(width: small ? 10 : 15)
+                SizedBox(width: before),
+                Glyph(SottoIcons.search, size: icon, color: widget.look == FieldLook.page ? palette.text3 : palette.text2),
+                SizedBox(width: after),
+                Expanded(child: field!),
+                if (_text.text.isEmpty && widget.onClose == null)
+                  SizedBox(width: before)
                 else
-                  IconPress(SottoIcons.close, label: Texts.searchClear, iconSize: 18, onTap: _clear),
+                  IconPress(SottoIcons.close, label: Texts.searchClear, iconSize: 18, size: high < 44 ? high : 44, onTap: _clear),
               ],
             ),
           ),
         ),
+      ),
+      child: TextEdit(
+        text: _text,
+        focus: _focus,
+        style: type,
+        label: widget.hint,
+        hint: widget.hint,
+        action: TextInputAction.search,
+        autofocus: widget.autofocus,
+        onChanged: widget.onChanged,
+        onDone: _focus.unfocus,
       ),
     );
   }

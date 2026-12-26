@@ -21,7 +21,7 @@ import 'pins.dart';
 
 void openRow(BuildContext context, Row row, CoverSource from) => Nav.of(context).open(ItemPlace(row), from: from);
 
-void showRowMenu(BuildContext context, Row row) => showItemMenu(context, row, cover: row.cover, title: row.name, subtitle: row.about);
+void showRowMenu(BuildContext context, Row row) => showItemMenu(context, row);
 
 /// What was played last, with its time.
 class Recent extends StatelessWidget {

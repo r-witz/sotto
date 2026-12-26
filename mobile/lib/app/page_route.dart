@@ -7,6 +7,9 @@ import '../design/palette.dart' show Times;
 import '../pages/pages.dart';
 import 'place.dart';
 
+/// Something that Back closes before it leaves a page. [ends]: it is also closed when the user goes to another tab.
+typedef Step = ({VoidCallback close, bool ends});
+
 /// The route of a [Place].
 ///
 /// Pages have no background of their own, because one backdrop lies behind all of them. So they cannot slide over each other: one fades out while the
@@ -18,6 +21,13 @@ final class PlaceRoute extends PageRoute<void> {
 
   /// The tag of the page's own cover, for [CoverHero].
   final cover = Object();
+
+  /// What Back closes before it leaves this page, the last one first: see BackStep.
+  final steps = <Step>[];
+
+  /// While there is something to close, a finger cannot pull the page away.
+  @override
+  bool get popGestureEnabled => steps.isEmpty && super.popGestureEnabled;
 
   static PlaceRoute? of(BuildContext context) => ModalRoute.of(context) as PlaceRoute?;
 

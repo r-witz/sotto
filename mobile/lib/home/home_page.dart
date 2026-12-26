@@ -1,9 +1,8 @@
-import 'dart:async';
-
 import 'package:flutter/widgets.dart' hide Row;
 import 'package:flutter/widgets.dart' as w show Row;
 import 'package:sotto/sotto.dart';
 
+import '../app/back_step.dart';
 import '../app/nav.dart';
 import '../app/place.dart';
 import '../design/palette.dart';
@@ -46,7 +45,6 @@ class _HomePageState extends State<HomePage> {
       _music.sotto.homeOrder = [...order.where((s) => s.$2), ...order.where((s) => !s.$2)];
     }
     setState(() => _editing = on);
-    scheduleMicrotask(() => _nav.leaveWith(on ? () => _edit(false) : null));
   }
 
   _Shown _read(Sotto sotto) {
@@ -78,35 +76,40 @@ class _HomePageState extends State<HomePage> {
       read: _read,
       builder: (context, shown) {
         final editing = _editing && !shown.firstDay;
-        return PageFrame(
-          title: Texts.homeTitle,
-          above: editing ? DoneButton(text: Texts.homeDone, onTap: () => _edit(false)) : null,
-          slivers: [
-            SliverToBoxAdapter(
-              child: PageHead(
-                actions: [if (!editing && !shown.firstDay) RoundButton.quiet(SottoIcons.pencil, label: Texts.homeEdit, onTap: () => _edit(true))],
-                child: Semantics(
-                  label: Texts.appName,
-                  image: true,
-                  child: Glyph(SottoIcons.wordmark, size: sizes.logoHeight, color: context.palette.text),
+        return BackStep(
+          open: _editing,
+          ends: true,
+          onBack: () => _edit(false),
+          child: PageFrame(
+            title: Texts.homeTitle,
+            above: editing ? DoneButton(text: Texts.homeDone, onTap: () => _edit(false)) : null,
+            slivers: [
+              SliverToBoxAdapter(
+                child: PageHead(
+                  actions: [if (!editing && !shown.firstDay) RoundButton.quiet(SottoIcons.pencil, label: Texts.homeEdit, onTap: () => _edit(true))],
+                  child: Semantics(
+                    label: Texts.appName,
+                    image: true,
+                    child: Glyph(SottoIcons.wordmark, size: sizes.logoHeight, color: context.palette.text),
+                  ),
                 ),
               ),
-            ),
-            SliverToBoxAdapter(child: _Find(onTap: () => _nav.choose(Tab.search))),
-            SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (shown.pins.isNotEmpty) ...[
-                    Pins(shown.pins, editing: editing),
-                    if (shown.recent.isNotEmpty) Recent(shown.recent),
-                  ] else
-                    RecentTiles(shown.recent, firstDay: shown.firstDay),
-                ],
+              SliverToBoxAdapter(child: _Find(onTap: () => _nav.choose(Tab.search))),
+              SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (shown.pins.isNotEmpty) ...[
+                      Pins(shown.pins, editing: editing),
+                      if (shown.recent.isNotEmpty) Recent(shown.recent),
+                    ] else
+                      RecentTiles(shown.recent, firstDay: shown.firstDay),
+                  ],
+                ),
               ),
-            ),
-            SliverToBoxAdapter(child: Sections(shown.sections, editing: editing)),
-          ],
+              SliverToBoxAdapter(child: Sections(shown.sections, editing: editing)),
+            ],
+          ),
         );
       },
     ),

@@ -108,6 +108,8 @@ class LayersState extends State<Layers> with SingleTickerProviderStateMixin impl
     speed > 1.2 || _open.value < .6 ? close(speed) : unawaited(_open.animateTo(1, duration: Motion.of(context, Times.segment), curve: Motion.ease));
   }
 
+  bool get isOpen => _layer != null;
+
   @override
   bool get canGoBack => _layer != null && !_closing;
   @override

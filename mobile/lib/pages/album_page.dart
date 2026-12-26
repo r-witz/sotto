@@ -1,11 +1,7 @@
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart' hide Row;
-import 'package:flutter/widgets.dart' as w show Row;
 import 'package:sotto/sotto.dart';
 
 import '../app/nav.dart';
-import '../app/page_route.dart';
 import '../app/place.dart';
 import '../design/palette.dart';
 import '../design/styles.dart';
@@ -14,17 +10,18 @@ import '../menus/track_menu.dart';
 import '../music/music.dart';
 import '../music/words.dart';
 import '../shared/texts.dart';
-import '../widgets/album_grid.dart';
+import '../widgets/grids.dart';
 import '../widgets/artwork.dart';
 import '../widgets/buttons.dart';
-import '../widgets/cover_hero.dart';
 import '../widgets/empty.dart';
 import '../widgets/glyph.dart';
 import '../widgets/press.dart';
 import '../widgets/scale.dart';
+import '../widgets/track_list.dart';
 import '../widgets/track_row.dart';
-import 'page_frame.dart';
 import '../widgets/words.dart';
+import 'item_head.dart';
+import 'page_frame.dart';
 
 /// An album: its cover, what it is, and its tracks.
 class AlbumPage extends StatelessWidget {
@@ -43,7 +40,7 @@ class AlbumPage extends StatelessWidget {
           slivers: const [SliverToBoxAdapter(child: Empty(title: Texts.albumGone))],
         );
       }
-      void menu() => showItemMenu(context, album, cover: album.cover, title: album.title, subtitle: album.by);
+      void menu() => showItemMenu(context, album);
       return PageFrame(
         title: album.title,
         titleLeaves: 250,
@@ -65,53 +62,27 @@ class _Head extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette, sotto = Music.of(context).sotto, quality = qualityOf(album.format);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(sizes.pageMargin, 50 + sizes.heroTop, sizes.pageMargin, 14),
-      child: Column(
-        children: [
-          SizedBox.square(
-            dimension: math.min(MediaQuery.sizeOf(context).width * sizes.albumCoverShare, sizes.albumCoverMost),
-            child: CoverHero(
-              tag: PlaceRoute.of(context)?.cover ?? this,
-              picture: Art(album.cover),
-              radius: sizes.albumCoverRadius,
-              shadows: palette.shadowCoverAlbum,
+    final sotto = Music.of(context).sotto, by = Words(album.by, types.albumArtist, color: context.palette.text, align: TextAlign.center);
+    return ItemHead(
+      picture: Art(album.cover),
+      title: HeadTitle(album.title),
+      // "Various artists" lead nowhere.
+      link: album.artist == 0
+          ? Padding(padding: _linkPadding, child: by)
+          : Press(
+              onTap: () => Nav.of(context).open(ItemPlace(Item(Kind.artist, album.artist))),
+              shrink: Effects.buttonPressScale,
+              child: Padding(padding: _linkPadding, child: by),
             ),
-          ),
-          SizedBox(height: sizes.heroGap),
-          Semantics(
-            header: true,
-            headingLevel: 1,
-            child: Words(album.title, types.albumTitle, color: palette.text, align: TextAlign.center),
-          ),
-          Press(
-            onTap: album.artist == 0 ? null : () => Nav.of(context).open(ItemPlace(Item(Kind.artist, album.artist))),
-            shrink: Effects.buttonPressScale,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 7),
-              child: Words(album.by, types.albumArtist, color: palette.text, align: TextAlign.center),
-            ),
-          ),
-          Words(album.facts, types.body, color: palette.text2, align: TextAlign.center),
-          if (quality.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 5),
-              child: Words(quality, types.body, color: palette.text2, align: TextAlign.center),
-            ),
-          const SizedBox(height: 20),
-          w.Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            spacing: sizes.actionsGap,
-            children: [
-              MainButton(icon: SottoIcons.play, text: Texts.albumPlay, onTap: () => sotto.play(album)),
-              RoundButton(SottoIcons.shuffle, label: Texts.albumShuffle, size: sizes.roundButton, onTap: () => sotto.play(album, start: null, shuffle: true)),
-            ],
-          ),
-        ],
-      ),
+      facts: [album.facts, qualityOf(album.format)],
+      actions: HeadActions([
+        MainButton(icon: SottoIcons.play, text: Texts.albumPlay, onTap: () => sotto.play(album)),
+        RoundButton(SottoIcons.shuffle, label: Texts.albumShuffle, size: sizes.roundButton, onTap: () => sotto.play(album, start: null, shuffle: true)),
+      ]),
     );
   }
+
+  static const _linkPadding = EdgeInsets.fromLTRB(12, 8, 12, 7);
 }
 
 class _Tracks extends StatelessWidget {
@@ -157,10 +128,7 @@ class _Tracks extends StatelessWidget {
                 track: track,
                 number: track.number,
                 artist: track.artistName == album.artistName ? null : track.artistName,
-                onTap: () {
-                  final player = sotto.player;
-                  player.track == track.id ? sotto.setPlaying(!player.playing) : sotto.play(album, start: i);
-                },
+                onTap: () => playOrPause(context, track, () => sotto.play(album, start: i)),
                 onMenu: () => showTrackMenu(context, track),
               );
             },

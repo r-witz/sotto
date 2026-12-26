@@ -9,6 +9,7 @@ import '../design/palette.dart';
 import '../design/shadow.dart';
 import '../music/music.dart';
 import 'glyph.dart';
+import 'rush.dart';
 
 /// A cover, loaded at exactly the size at which it is drawn.
 ///
@@ -59,6 +60,8 @@ class _CoverState extends State<Cover> with SingleTickerProviderStateMixin {
 
   late final Sotto _sotto = Music.of(context).sotto;
   late final StreamSubscription<Event> _events;
+  late final ValueNotifier<bool>? _rush = Rush.of(context);
+  bool _waits = false;
   int _side = 0;
   ImageStream? _stream;
   ImageInfo? _image;
@@ -77,6 +80,11 @@ class _CoverState extends State<Cover> with SingleTickerProviderStateMixin {
     _events = _sotto.events.listen((e) {
       if (e.type == EventType.covers && e.isAbout(widget.cover)) _load();
     });
+    _rush?.addListener(_rests);
+  }
+
+  void _rests() {
+    if (_waits && !_rush!.value) _load();
   }
 
   /// Called while laying out, when the size is known.
@@ -91,7 +99,10 @@ class _CoverState extends State<Cover> with SingleTickerProviderStateMixin {
     if (_side == 0) return;
     _none = widget.cover == 0;
     if (_none) return _loaded(null, true);
-    final stream = CoverImage(_sotto, widget.cover, _side).resolve(ImageConfiguration.empty);
+    final image = CoverImage(_sotto, widget.cover, _side);
+    _waits = (_rush?.value ?? false) && !PaintingBinding.instance.imageCache.containsKey(image);
+    if (_waits) return;
+    final stream = image.resolve(ImageConfiguration.empty);
     if (stream.key == _stream?.key) return;
     final before = _stream;
     _stream = stream;
@@ -137,6 +148,7 @@ class _CoverState extends State<Cover> with SingleTickerProviderStateMixin {
   @override
   void dispose() {
     unawaited(_events.cancel());
+    _rush?.removeListener(_rests);
     _fade?.dispose();
     _leave(widget.cover);
     _stream?.removeListener(_listener);

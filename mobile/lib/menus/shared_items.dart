@@ -1,12 +1,14 @@
 import 'package:flutter/widgets.dart';
-import 'package:sotto/sotto.dart' show Item, Sotto;
+import 'package:sotto/sotto.dart' show Item;
 
 import '../music/music.dart';
 import '../music/words.dart';
 import '../shared/texts.dart';
+import '../widgets/artwork.dart';
 import '../widgets/glyph.dart';
 import '../widgets/menu.dart';
 import '../widgets/toast.dart';
+import 'playlist_items.dart';
 
 /// What every menu offers for a track, an album, an artist or a playlist.
 List<MenuItem> sharedItems(BuildContext context, Item item, String title) {
@@ -29,6 +31,10 @@ List<MenuItem> sharedItems(BuildContext context, Item item, String title) {
 Future<void> showAddToPlaylist(BuildContext context, Item item) {
   final sotto = Music.of(context).sotto, toast = Toasts.of(context);
   void addTo(int playlist, String name) => toast.show(Texts.messageAddedToPlaylist(name), undo: sotto.addToPlaylist(playlist, item));
+  final others = [
+    for (final p in sotto.playlists())
+      if (p.canEdit && p != item) p,
+  ];
   return showMenu(
     context,
     heading: Texts.playlistAddTo,
@@ -37,18 +43,8 @@ Future<void> showAddToPlaylist(BuildContext context, Item item) {
         final name = freeName(sotto);
         addTo(sotto.newPlaylist(name), name);
       }),
-      for (final p in sotto.playlists())
-        if (p.canEdit) MenuItem(SottoIcons.music, p.name, () => addTo(p.id, p.name), detail: Texts.countTracks(p.tracks)),
+      if (others.isNotEmpty) MenuItem.line,
+      for (final p in others) MenuItem.thing(Art.playlist(p), p.name, () => addTo(p.id, p.name), detail: Texts.countTracks(p.tracks)),
     ],
   );
-}
-
-/// A name for a new playlist that no other has.
-String freeName(Sotto sotto) {
-  final taken = {for (final p in sotto.playlists()) p.title};
-  if (!taken.contains(Texts.playlistNewName)) return Texts.playlistNewName;
-  for (var i = 2; ; i++) {
-    final name = Texts.playlistNewNameNumbered(i);
-    if (!taken.contains(name)) return name;
-  }
 }

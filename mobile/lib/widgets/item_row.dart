@@ -5,6 +5,7 @@ import '../app/nav.dart';
 import '../design/palette.dart';
 import '../design/styles.dart';
 import 'artwork.dart';
+import 'buttons.dart';
 import 'cover_hero.dart';
 import 'press.dart';
 import 'scale.dart';
@@ -65,7 +66,8 @@ class _ItemRowState extends State<ItemRow> implements CoverSource {
       child: SizedBox(
         height: ItemRow.height(context),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: ItemRow.inset),
+          // A button has its own room around it.
+          padding: EdgeInsets.only(left: ItemRow.inset, right: widget.end is IconPress ? 0 : ItemRow.inset),
           child: w.Row(
             spacing: 14,
             children: [

@@ -27,8 +27,11 @@ final class TabPlace extends Place {
 
 /// The page of an album, an artist or a playlist.
 final class ItemPlace extends Place {
-  const ItemPlace(this.item);
+  const ItemPlace(this.item, {this.editing = false});
   final Item item;
+
+  /// Whether a playlist opens ready to be named and put in order.
+  final bool editing;
 
   @override
   int? cover(Sotto sotto) => switch (item.kind) {

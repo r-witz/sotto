@@ -56,7 +56,7 @@ class _ChoosePinState extends State<_ChoosePin> {
         padding: EdgeInsets.fromLTRB(sizes.dialogPadding, 0, sizes.dialogPadding, 10),
         child: SearchField(
           hint: Texts.pinFind,
-          small: true,
+          look: FieldLook.dialog,
           onChanged: (text) => setState(() {
             _find = text.trim();
             _rows = _read();

@@ -1,3 +1,5 @@
+import 'package:flutter/rendering.dart' show RenderSliver;
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../app/nav.dart';
@@ -9,14 +11,42 @@ import '../design/palette.dart';
 import '../design/styles.dart';
 import '../shared/texts.dart';
 import '../widgets/buttons.dart';
+import '../widgets/fast_scroll.dart';
 import '../widgets/glyph.dart';
+import '../widgets/layers.dart';
+import '../widgets/rush.dart';
 import '../widgets/words.dart';
 
 /// What every page has: it scrolls below the clock and behind the small player, and its title appears in a bar at the top once it has scrolled away.
+///
+/// A long page has a scroll bar to pull, and goes where the keys Home, End, Page Up and Page Down say.
 class PageFrame extends StatefulWidget {
-  const PageFrame({required this.title, required this.slivers, this.actions = const [], this.titleLeaves = 12, this.above, super.key});
+  const PageFrame({
+    required this.title,
+    required this.slivers,
+    this.head = const [],
+    this.tools,
+    this.places,
+    this.order,
+    this.actions = const [],
+    this.titleLeaves = 12,
+    this.above,
+    super.key,
+  });
   final String title;
   final List<Widget> slivers;
+
+  /// What stands above [tools] and scrolls away.
+  final List<Widget> head;
+
+  /// A row that stays below the clock, on glass, when the page scrolls on. It takes the place of the bar.
+  final Widget? tools;
+
+  /// What stands where in the list below [tools], for the scroll bar.
+  final Places? places;
+
+  /// What the page is made up of. When this changes, the page goes to its beginning, and when it becomes null again back to where it was before.
+  final Object? order;
 
   /// Round buttons at the right of the bar.
   final List<Widget> actions;
@@ -36,20 +66,48 @@ class PageFrame extends StatefulWidget {
 
 class _PageFrameState extends State<PageFrame> {
   final _scroll = ScrollController();
+
+  /// Whether the title has gone, or the tools stand still.
   final _scrolled = ValueNotifier<bool>(false);
+  final _rush = ValueNotifier<bool>(false);
+  final _tools = GlobalKey();
   ValueNotifier<int>? _again;
+  bool _live = true;
+
+  /// How far the page was scrolled before it had an order.
+  double _before = 0;
 
   @override
   void initState() {
     super.initState();
-    _scroll.addListener(() => _scrolled.value = _scroll.offset > widget.titleLeaves);
+    _scroll.addListener(() => _scrolled.value = _scroll.offset > (widget.tools == null ? widget.titleLeaves : _begin));
+    HardwareKeyboard.instance.addHandler(_key);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _live = TickerMode.valuesOf(context).enabled;
     if (_again != null) return;
     if (PlaceRoute.of(context)?.place case TabPlace(:final tab)) _again = Nav.of(context).histories[tab]!.again..addListener(_toTop);
+  }
+
+  @override
+  void didUpdateWidget(PageFrame old) {
+    super.didUpdateWidget(old);
+    if (old.order == widget.order || !_scroll.hasClients) return;
+    if (old.order == null) _before = _scroll.offset;
+    if (widget.order == null) {
+      _scroll.jumpTo(_before);
+    } else if (_scroll.offset > _begin) {
+      _scroll.jumpTo(_begin);
+    }
+  }
+
+  /// How far the page has scrolled when the list begins right below the bar or the tools.
+  double get _begin {
+    final tools = _tools.currentContext?.findRenderObject();
+    return tools is RenderSliver ? tools.constraints.precedingScrollExtent - MediaQuery.paddingOf(context).top : 0;
   }
 
   void _toTop() {
@@ -57,35 +115,104 @@ class _PageFrameState extends State<PageFrame> {
     // From far down in a big library, scrolling through all of it would only flicker.
     final near = MediaQuery.sizeOf(context).height * 2;
     if (_scroll.offset > near) _scroll.jumpTo(near);
-    final time = Motion.of(context, Times.coverMove);
-    time == Duration.zero ? _scroll.jumpTo(0) : _scroll.animateTo(0, duration: time, curve: Motion.ease);
+    _go(0);
+  }
+
+  void _go(double to) {
+    final place = _scroll.position, at = to.clamp(place.minScrollExtent, place.maxScrollExtent), time = Motion.of(context, Times.coverMove);
+    time == Duration.zero || (at - place.pixels).abs() > place.viewportDimension * 2
+        ? _scroll.jumpTo(at)
+        : _scroll.animateTo(at, duration: time, curve: Motion.ease);
+  }
+
+  /// The keys of a list, while this page is what lies on top and no text is being typed.
+  bool _key(KeyEvent key) {
+    if (key is KeyUpEvent || !_live || !mounted || !_scroll.hasClients) return false;
+    final focus = FocusManager.instance.primaryFocus?.context, keys = HardwareKeyboard.instance;
+    if (keys.isControlPressed || keys.isAltPressed || keys.isMetaPressed) return false;
+    if (!(PlaceRoute.of(context)?.isCurrent ?? false) || Layers.of(context).isOpen) return false;
+    if (key.logicalKey == LogicalKeyboardKey.escape) return key is KeyDownEvent && Nav.of(context).back();
+    if (focus?.widget is EditableText || focus?.findAncestorWidgetOfExactType<EditableText>() != null) return false;
+    final page = _scroll.position, step = page.viewportDimension - sizes.pageBottom - PageFrame.bar - MediaQuery.paddingOf(context).top;
+    switch (key.logicalKey) {
+      case LogicalKeyboardKey.home:
+        _go(0);
+      case LogicalKeyboardKey.end:
+        _go(page.maxScrollExtent);
+      case LogicalKeyboardKey.pageUp:
+        _go(page.pixels - step);
+      case LogicalKeyboardKey.pageDown:
+        _go(page.pixels + step);
+      default:
+        final places = widget.places, index = places?.letters[key.character?.toUpperCase()];
+        if (index == null) return false;
+        _go(_begin + places!.top + index ~/ places.columns * places.step);
+    }
+    return true;
+  }
+
+  /// The name of what stands below the bar or the tools now.
+  String? _placeName() {
+    final places = widget.places;
+    if (places == null || places.count == 0) return null;
+    final row = ((_scroll.offset - _begin - places.top) / places.step).round();
+    return places.nameOf((row < 0 ? 0 : row * places.columns).clamp(0, places.count - 1));
   }
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_key);
     _again?.removeListener(_toTop);
     _scroll.dispose();
     _scrolled.dispose();
+    _rush.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final safe = MediaQuery.paddingOf(context), first = PlaceRoute.of(context)?.place is TabPlace;
+    final safe = MediaQuery.paddingOf(context), first = PlaceRoute.of(context)?.place is TabPlace, tools = widget.tools;
     return Stack(
       fit: StackFit.expand,
       children: [
-        CustomScrollView(
-          controller: _scroll,
-          slivers: [
-            SliverPadding(padding: EdgeInsets.only(top: safe.top)),
-            ...widget.slivers,
-            SliverPadding(padding: EdgeInsets.only(bottom: sizes.pageBottom + safe.bottom)),
-          ],
+        Rush(
+          on: _rush,
+          child: CustomScrollView(
+            controller: _scroll,
+            slivers: [
+              // The tools stop where another thing that stays ends, so an empty one stands below the clock.
+              if (tools == null) SliverPadding(padding: EdgeInsets.only(top: safe.top)) else PinnedHeaderSliver(child: SizedBox(height: safe.top)),
+              ...widget.head,
+              if (tools != null)
+                PinnedHeaderSliver(
+                  key: _tools,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: -safe.top,
+                        bottom: 0,
+                        child: _Glass(on: _scrolled),
+                      ),
+                      tools,
+                    ],
+                  ),
+                ),
+              ...widget.slivers,
+              SliverPadding(padding: EdgeInsets.only(bottom: sizes.pageBottom + safe.bottom)),
+            ],
+          ),
+        ),
+        Positioned.fill(
+          top: safe.top + PageFrame.bar + 8,
+          bottom: sizes.pageBottom + safe.bottom - 8,
+          child: FastScroll(scroll: _scroll, rush: _rush, name: _placeName),
         ),
         if (widget.above case final above?)
           Positioned(top: safe.top + sizes.pageTop, right: 16, child: above)
-        else
+        else if (tools == null)
           Positioned(
             left: 0,
             top: 0,
@@ -96,6 +223,32 @@ class _PageFrameState extends State<PageFrame> {
       ],
     );
   }
+}
+
+/// The glass behind the bar or the tools, there only while something passes below it.
+class _Glass extends StatelessWidget {
+  const _Glass({required this.on});
+  final ValueNotifier<bool> on;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: on,
+    child: Frost(
+      color: context.palette.glass,
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: SizedBox(
+          height: 1,
+          width: double.infinity,
+          child: ColoredBox(color: context.palette.line),
+        ),
+      ),
+    ),
+    builder: (context, on, glass) => IgnorePointer(
+      ignoring: !on,
+      child: AnimatedOpacity(opacity: on ? 1 : 0, duration: Motion.fadeOf(context, Times.topBar), child: glass),
+    ),
+  );
 }
 
 class _BackButton extends StatelessWidget {
@@ -117,24 +270,7 @@ class _Bar extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        ValueListenableBuilder(
-          valueListenable: scrolled,
-          child: Frost(
-            color: palette.glass,
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: SizedBox(
-                height: 1,
-                width: double.infinity,
-                child: ColoredBox(color: palette.line),
-              ),
-            ),
-          ),
-          builder: (context, on, glass) => IgnorePointer(
-            ignoring: !on,
-            child: AnimatedOpacity(opacity: on ? 1 : 0, duration: Motion.fadeOf(context, Times.topBar), child: glass),
-          ),
-        ),
+        _Glass(on: scrolled),
         Positioned(
           left: 16,
           right: 16,
@@ -164,9 +300,10 @@ class _Bar extends StatelessWidget {
 
 /// The large title of the first page of a tab, with buttons beside it.
 class PageHead extends StatelessWidget {
-  const PageHead({required this.child, this.actions = const [], super.key});
-  PageHead.text(BuildContext context, String title, {List<Widget> actions = const [], Key? key})
+  const PageHead({required this.child, this.actions = const [], this.height = 42, super.key});
+  PageHead.text(BuildContext context, String title, {List<Widget> actions = const [], double height = 42, Key? key})
     : this(
+        height: height,
         actions: actions,
         key: key,
         child: Semantics(header: true, child: Words(title, types.pageTitle, color: context.palette.text)),
@@ -174,11 +311,14 @@ class PageHead extends StatelessWidget {
   final Widget child;
   final List<Widget> actions;
 
+  /// At least. The room of a round button.
+  final double height;
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(sizes.pageMargin, sizes.pageTop, 16, 0),
     child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 42),
+      constraints: BoxConstraints(minHeight: height),
       child: Row(
         spacing: 10,
         children: [

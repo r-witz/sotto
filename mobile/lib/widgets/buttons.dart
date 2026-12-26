@@ -53,15 +53,15 @@ class IconPress extends StatelessWidget {
 
 /// A round button of light glass that lies on the backdrop.
 class RoundButton extends StatelessWidget {
-  const RoundButton(this.icon, {required this.label, required this.onTap, this.size = 42, super.key}) : quiet = false;
+  const RoundButton(this.icon, {required this.label, required this.onTap, this.size = 42, super.key}) : quiet = false, on = false;
 
-  /// For the head of a page, beside its title.
-  const RoundButton.quiet(this.icon, {required this.label, required this.onTap, this.size = 42, super.key}) : quiet = true;
+  /// For the head of a page, beside its title or a field. It has the accent colour while what it stands for is [on].
+  const RoundButton.quiet(this.icon, {required this.label, required this.onTap, this.size = 42, this.on = false, super.key}) : quiet = true;
   final IconShape icon;
   final String label;
   final VoidCallback? onTap;
   final double size;
-  final bool quiet;
+  final bool quiet, on;
 
   @override
   Widget build(BuildContext context) => Press(
@@ -69,13 +69,16 @@ class RoundButton extends StatelessWidget {
     label: label,
     shrink: .92,
     radius: Panel.round,
-    child: Panel(
-      color: quiet ? context.palette.card : context.palette.round,
-      radius: Panel.round,
-      shadows: quiet ? context.palette.shadowCard : context.palette.shadowRound,
-      child: SizedBox.square(
-        dimension: size,
-        child: Center(child: Glyph(icon, size: 22, color: quiet ? context.palette.text2 : context.palette.text)),
+    child: Opacity(
+      opacity: onTap == null ? Effects.offOpacity : 1,
+      child: Panel(
+        color: on ? context.accent.fill : (quiet ? context.palette.card : context.palette.round),
+        radius: Panel.round,
+        shadows: on ? const [] : (quiet ? context.palette.shadowCard : context.palette.shadowRound),
+        child: SizedBox.square(
+          dimension: size,
+          child: Center(child: Glyph(icon, size: 22, color: on ? context.accent.onFill : (quiet ? context.palette.text2 : context.palette.text))),
+        ),
       ),
     ),
   );
@@ -140,21 +143,24 @@ class MainButton extends StatelessWidget {
       label: text,
       shrink: .98,
       radius: Panel.round,
-      child: Panel(
-        color: accent.fill,
-        radius: Panel.round,
-        shadows: context.palette.shadowMainButton,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: sizes.mainButtonHeight),
-          child: Padding(
-            padding: const EdgeInsets.only(left: 24, right: 28),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 9,
-              children: [
-                Glyph(icon, size: 20, color: accent.onFill),
-                Words(text, types.mainButton, color: accent.onFill),
-              ],
+      child: Opacity(
+        opacity: onTap == null ? Effects.offOpacity : 1,
+        child: Panel(
+          color: accent.fill,
+          radius: Panel.round,
+          shadows: context.palette.shadowMainButton,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: sizes.mainButtonHeight),
+            child: Padding(
+              padding: const EdgeInsets.only(left: 24, right: 28),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 9,
+                children: [
+                  Glyph(icon, size: 20, color: accent.onFill),
+                  Words(text, types.mainButton, color: accent.onFill),
+                ],
+              ),
             ),
           ),
         ),

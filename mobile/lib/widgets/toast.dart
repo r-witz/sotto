@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../design/motion.dart';
@@ -22,13 +23,46 @@ class Toasts extends StatefulWidget {
 }
 
 class ToastsState extends State<Toasts> {
+  /// The changes that Ctrl+Z takes back, the last one first. The library knows no more than these.
+  final _changes = <int>[];
+  static const _most = 32;
+
   String _text = '';
   int _undo = 0;
   bool _shown = false;
   Timer? _end;
 
+  /// Lets Ctrl+Z take back a change that needs no message.
+  void remember(int change) {
+    if (change == 0) return;
+    _changes.add(change);
+    if (_changes.length > _most) _changes.removeAt(0);
+  }
+
+  void _undoChange(int change) {
+    _changes.remove(change);
+    if (!Music.of(context).sotto.undo(change)) show(Texts.messageCannotUndo);
+  }
+
+  bool _key(KeyEvent key) {
+    final keys = HardwareKeyboard.instance;
+    if (key is! KeyDownEvent || key.logicalKey != LogicalKeyboardKey.keyZ || !(keys.isControlPressed || keys.isMetaPressed)) return false;
+    // A text field takes back what was typed.
+    if (_changes.isEmpty || keys.isShiftPressed || FocusManager.instance.primaryFocus?.context?.widget is EditableText) return false;
+    setState(() => _shown = false);
+    _undoChange(_changes.last);
+    return true;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_key);
+  }
+
   /// Says for a moment what has just happened. With [undo], the number that the library gave for a change, it can be taken back.
   void show(String text, {int undo = 0}) {
+    remember(undo);
     setState(() {
       _text = text;
       _undo = undo;
@@ -43,12 +77,13 @@ class ToastsState extends State<Toasts> {
 
   void _takeBack() {
     _end?.cancel();
-    Music.of(context).sotto.undo(_undo);
     setState(() => _shown = false);
+    _undoChange(_undo);
   }
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_key);
     _end?.cancel();
     super.dispose();
   }

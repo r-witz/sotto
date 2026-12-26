@@ -42,7 +42,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin imple
   /// The pages are what lies at the bottom.
   @override
   bool get canGoBack => _nav.canGoBack;
-  PlaceRoute? get _route => _nav.history.top;
+  PlaceRoute? get _route => _nav.steps.isEmpty ? _nav.history.top : null;
   @override
   void backStarted() => _route?.handleStartBackGesture(progress: 1);
   @override

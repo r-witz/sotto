@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/widgets.dart';
 import 'package:sotto/sotto.dart' show Track;
 
@@ -61,9 +62,12 @@ class AlbumTrackRow extends StatelessWidget {
 
 /// A track in any other list: cover, title, artist.
 class CoverTrackRow extends StatelessWidget {
-  const CoverTrackRow({required this.track, required this.onTap, required this.onMenu, super.key});
+  const CoverTrackRow({required this.track, required this.onTap, required this.onMenu, this.find = '', super.key});
   final Track track;
   final VoidCallback onTap, onMenu;
+
+  /// See [Words.find].
+  final String find;
 
   static double height(BuildContext context) => scaled(context, sizes.rowTrack, texts: 37);
 
@@ -85,29 +89,78 @@ class CoverTrackRow extends StatelessWidget {
           child: Cover(track.cover, radius: sizes.rowCoverRadius, ring: false),
         ),
         const SizedBox(width: 12),
-        Expanded(child: _Titles(track.title, track.artistName, current: current)),
+        Expanded(
+          child: _Titles(track.title, track.artistName, current: current, find: find),
+        ),
         const SizedBox(width: 4),
       ],
     ),
   );
 }
 
+/// A track in a playlist that is being edited: it is not played but moved and removed. For a screen reader the row is one thing that offers both.
+class EditTrackRow extends StatelessWidget {
+  const EditTrackRow({required this.track, required this.onRemove, this.handle, this.moves = const {}, super.key});
+  final Track track;
+  final VoidCallback onRemove;
+
+  /// null: the order cannot be changed.
+  final Widget? handle;
+  final Map<CustomSemanticsAction, VoidCallback> moves;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: '${track.title}, ${track.artistName}',
+    customSemanticsActions: {
+      CustomSemanticsAction(label: Texts.playlistRemoveTrack(track.title)): onRemove,
+      ...moves,
+    },
+    child: ExcludeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.only(left: 24, right: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Opacity(
+                opacity: track.gone ? Effects.offOpacity : 1,
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    SizedBox.square(
+                      dimension: sizes.rowCover,
+                      child: Cover(track.cover, radius: sizes.rowCoverRadius, ring: false),
+                    ),
+                    Expanded(child: _Titles(track.title, track.artistName, current: false)),
+                  ],
+                ),
+              ),
+            ),
+            IconPress(SottoIcons.close, label: Texts.playlistRemoveTrack(track.title), iconSize: 20, onTap: onRemove),
+            ?handle,
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class _Titles extends StatelessWidget {
-  const _Titles(this.title, this.artist, {required this.current});
-  final String title;
+  const _Titles(this.title, this.artist, {required this.current, this.find = ''});
+  final String title, find;
   final String? artist;
   final bool current;
 
   @override
   Widget build(BuildContext context) {
-    final name = Words.line(title, types.trackTitle, color: current ? context.accent.text : context.palette.text);
+    final name = Words.line(title, types.trackTitle, color: current ? context.accent.text : context.palette.text, find: find);
     if (artist == null) return name;
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         name,
-        Words.line(artist!, types.trackDetail, color: context.palette.text2),
+        Words.line(artist!, types.trackDetail, color: context.palette.text2, find: find),
       ],
     );
   }
