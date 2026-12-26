@@ -175,6 +175,8 @@
   --people-title-gap: 11px;
   --wide-tile-ratio: 1.62;
   --album-cover: 252px;
+  --album-cover-share: .6px;
+  --album-cover-most: 236px;
   --album-cover-radius: 28px;
   --stack-radius: 18px;
   --stack-radius-large: 26px;

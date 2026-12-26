@@ -1,5 +1,5 @@
 // The library of the backend: opens it, and tells what state it is in. Everything else in the app goes through here.
-import { Problem, Sotto, SottoError, type Events, type FolderState, type ScanState, type SignInState, type SourceState } from 'sotto';
+import { Problem, Sotto, SottoError, showPlaying, type Events, type FolderState, type ScanState, type SignInState, type SourceState } from 'sotto';
 
 export type Status =
   | 'opening'
@@ -28,8 +28,12 @@ class Library {
   blocked = $state(false);
 
   #api: Sotto | undefined;
+  /** Takes the music out of the media panel of the system. */
+  #hidePlaying = () => {};
   readonly #listeners = new Set<Listener>();
   readonly #early: (() => void)[] = [];
+  /** Opens the library if the other tab gives no answer. */
+  #waiting = 0;
   /** How tabs ask each other for the library. */
   readonly #tabs = new BroadcastChannel('sotto');
 
@@ -37,9 +41,10 @@ class Library {
     this.#tabs.onmessage = async ({ data }) => {
       if (data === 'give' && this.status === 'ready') {
         this.status = 'in-use';
+        this.#hidePlaying();
         await this.#api?.close();
         this.#tabs.postMessage('given');
-      } else if (data === 'given' && this.status === 'opening') void this.open();
+      } else if (data === 'given' && this.status === 'opening') this.#openHere();
     };
   }
 
@@ -55,6 +60,7 @@ class Library {
       const api = await Sotto.open();
       this.#api = api;
       this.#follow(api);
+      this.#hidePlaying = showPlaying(api);
       await sourceKnown(api);
       this.source = api.source;
       for (const run of this.#early.splice(0)) run();
@@ -71,7 +77,13 @@ class Library {
     this.status = 'opening';
     this.#tabs.postMessage('give');
     // A tab that was closed or has crashed gives no answer.
-    setTimeout(() => { if (this.status === 'opening') void this.open(); }, 1500);
+    this.#waiting = window.setTimeout(() => this.#openHere(), 1500);
+  }
+
+  #openHere(): void {
+    clearTimeout(this.#waiting);
+    // This tab had it before, and everything on the screen still belongs to the library that was closed then.
+    if (this.#api) location.reload(); else void this.open();
   }
 
   /** Runs once the library is open: at once if it is already. */

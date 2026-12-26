@@ -40,7 +40,8 @@ class Player {
 
   /** The position in ms. Whoever reads it in a component is drawn again as it moves. */
   get position(): number { this.#clock(); return library.api.position(); }
-  get playing(): boolean { return this.state.playing; }
+  /** Not while the browser holds the sound back until the first click: a press on the button then has to start it. */
+  get playing(): boolean { return this.state.playing && !library.blocked; }
   /** As the slider shows it: 0 while the sound is off. */
   get volume(): number { return this.state.muted ? 0 : this.state.volume; }
 
@@ -53,7 +54,7 @@ class Player {
   #show(change: Partial<PlayerState>): void { this.state = { ...this.state, ...change }; }
 
   setPlaying(playing: boolean): void { this.#show({ playing }); void library.api.setPlaying(playing); }
-  toggle(): void { this.setPlaying(!this.state.playing); }
+  toggle(): void { this.setPlaying(!this.playing); }
   next(): void { void library.api.next(); }
   previous(): void { void library.api.previous(); }
   seek(position: number): void { void library.api.seek(position); }

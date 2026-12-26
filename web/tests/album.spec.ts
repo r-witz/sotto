@@ -11,6 +11,7 @@ test('plays an album and shows where it is', async ({ page }) => {
   await expect(player(page).getByRole('button', { name: 'Pause' })).toBeVisible();
   await expect(player(page).getByRole('slider', { name: 'Position' })).not.toHaveAttribute('aria-valuenow', '0');
   const title = await player(page).locator('.title').textContent();
+  await expect.poll(() => page.evaluate(() => navigator.mediaSession.metadata?.title)).toBe(title);
   await player(page).getByRole('button', { name: 'Next' }).click();
   await expect(player(page).locator('.title')).not.toHaveText(title!);
   await player(page).getByRole('button', { name: 'Pause' }).click();

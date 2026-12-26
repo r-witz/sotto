@@ -1,4 +1,7 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { ALBUMS, albums, expect, openLibrary, player, test, top } from './app.ts';
+import { music } from './music.ts';
 
 test('only the covers near the screen exist, and going back finds the place again', async ({ page }) => {
   await openLibrary(page);
@@ -50,6 +53,11 @@ test('a second tab says so and can take over', async ({ page, context }) => {
   await other.getByRole('button', { name: 'Use it here' }).click();
   await expect(albums(other).first()).toBeVisible();
   await expect(page.getByRole('heading')).toHaveText('Sotto is already open in another tab');
+  // And back again, with a library that works.
+  await page.getByRole('button', { name: 'Use it here' }).click();
+  await albums(page).first().getByRole('link').first().click();
+  await expect(page).toHaveURL(/\/album\/\d+$/);
+  await expect(other.getByRole('heading')).toHaveText('Sotto is already open in another tab');
 });
 
 test('the library is there after a reload', async ({ page }) => {
@@ -62,6 +70,33 @@ test('the library is there after a reload', async ({ page }) => {
   await expect(heading).toHaveText(title!);
   // The browser has forgotten the folder, because it was chosen in an ordinary field.
   await expect(page.getByRole('button', { name: 'Choose folders' })).toBeVisible();
+});
+
+test('a folder that the browser remembers plays again after a reload', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium remembers folders');
+  // The window of the system for choosing a folder cannot be used in a test. A folder in the private storage of the page has the same kind of handle.
+  const album = path.join(music, readdirSync(music)[0]!, readdirSync(path.join(music, readdirSync(music)[0]!))[0]!);
+  const files = readdirSync(album).map((name) => [name, readFileSync(path.join(album, name)).toString('base64')] as const);
+  await page.addInitScript(() => {
+    Object.assign(window, { showDirectoryPicker: async () => (await navigator.storage.getDirectory()).getDirectoryHandle('My music', { create: true }) });
+  });
+  await page.goto('/albums');
+  await page.evaluate(async (all) => {
+    const folder = await (await navigator.storage.getDirectory()).getDirectoryHandle('My music', { create: true });
+    for (const [name, data] of all) {
+      const out = await (await folder.getFileHandle(name, { create: true })).createWritable();
+      await out.write(await (await fetch('data:application/octet-stream;base64,' + data)).blob());
+      await out.close();
+    }
+  }, files);
+  await page.getByRole('button', { name: 'Choose a folder' }).click();
+  await expect(albums(page)).toHaveCount(1);
+  await page.reload();
+  await albums(page).first().getByRole('link').first().click();
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Albums');
+  await page.getByRole('button', { name: 'Play', exact: true }).first().click();
+  await expect(player(page).getByRole('slider', { name: 'Position' })).not.toHaveAttribute('aria-valuenow', '0');
+  await expect(page.getByRole('button', { name: 'Choose folders' })).toHaveCount(0);
 });
 
 test.describe('in a narrow window', () => {

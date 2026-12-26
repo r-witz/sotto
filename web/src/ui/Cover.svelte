@@ -16,6 +16,8 @@ interface Props {
 let { cover, size, round = false }: Props = $props();
 
 const side = $derived(Math.max(1, Math.ceil(size * layout.density - 0.01)));
+/** Within this many ms a cover is there before its row has scrolled into view, and a fade would only be work that nobody sees. */
+const QUICK = 60;
 /** There is no picture. */
 let none = $state(false);
 
@@ -28,13 +30,13 @@ function draw(canvas: HTMLCanvasElement) {
   if (now) paint(now); else context.clearRect(0, 0, pixels, pixels);
   none = !id;
   if (!id || covers.has(id, pixels)) return;
-  const gone = new AbortController();
+  const gone = new AbortController(), asked = performance.now();
   covers.load(id, pixels, gone.signal).then(
     (picture) => {
       if (gone.signal.aborted) return;
       if (!picture) { none = !now; return; }
       paint(picture);
-      if (!now) canvas.animate([{ opacity: 0 }, { opacity: 1 }], coverFadeTime);
+      if (!now && performance.now() - asked > QUICK) canvas.animate([{ opacity: 0 }, { opacity: 1 }], coverFadeTime);
     },
     () => {}, // scrolled away
   );

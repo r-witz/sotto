@@ -22,6 +22,8 @@ export const test = base.extend<{ size: { width: number; height: number }; error
     const context = await playwright[browserName].launchPersistentContext(profile, {
       baseURL, viewport: size, hasTouch: phone, colorScheme: 'dark',
       args: browserName === 'chromium' ? ['--mute-audio', '--autoplay-policy=document-user-activation-required'] : [],
+      // The browsers must not show up as players in the media panel of whoever runs the tests.
+      env: { ...(process.env as Record<string, string>), DBUS_SESSION_BUS_ADDRESS: 'disabled:' },
       firefoxUserPrefs: { 'media.volume_scale': '0.0' },
     });
     // Without this function the app uses an ordinary field for files, which a test can fill in.
