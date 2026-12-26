@@ -31,6 +31,9 @@ const _presets = {
   Texts.equaliserBright: [-1, -1, 0, 0, 0, 1, 2, 4, 5, 6],
 };
 
+/// How far a band goes up and down, in decibels.
+const _most = 12;
+
 /// The gains in whole decibels, as the app shows them.
 List<int> gainsOf(Sotto sotto) => [for (final gain in sotto.equaliser) gain.round()];
 
@@ -42,7 +45,6 @@ String equaliserName(Sotto sotto) {
 
 class _EqualiserState extends State<Equaliser> {
   static const _hertz = ['31', '62', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
-  static const _most = 12;
 
   /// How far a finger may be from a knob to take it. Everywhere else it scrolls the page.
   static const _reach = 26.0;
@@ -197,15 +199,15 @@ class _KnobState extends State<_Knob> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette, held = widget.held;
+    final palette = context.palette, held = widget.held, most = widget.gain == _most, least = widget.gain == -_most;
     return Semantics(
       slider: true,
       label: widget.name,
       value: Format.decibels(widget.gain),
-      increasedValue: Format.decibels(widget.gain + 1),
-      decreasedValue: Format.decibels(widget.gain - 1),
-      onIncrease: () => widget.onChange(widget.gain + 1),
-      onDecrease: () => widget.onChange(widget.gain - 1),
+      increasedValue: most ? null : Format.decibels(widget.gain + 1),
+      decreasedValue: least ? null : Format.decibels(widget.gain - 1),
+      onIncrease: most ? null : () => widget.onChange(widget.gain + 1),
+      onDecrease: least ? null : () => widget.onChange(widget.gain - 1),
       excludeSemantics: true,
       child: Focus(
         onFocusChange: (focused) => setState(() => _focused = focused),
@@ -322,12 +324,15 @@ class _BandRecognizer extends OneSequenceGestureRecognizer {
   late void Function(Offset at, PointerDeviceKind kind) onStart;
   late ValueChanged<Offset> onMove;
   late VoidCallback onEnd;
+  bool _follows = false;
 
+  /// A second finger does nothing here, as one knob is held at a time.
   @override
-  bool isPointerAllowed(PointerDownEvent event) => super.isPointerAllowed(event) && takes(event.localPosition, event.kind);
+  bool isPointerAllowed(PointerDownEvent event) => !_follows && super.isPointerAllowed(event) && takes(event.localPosition, event.kind);
 
   @override
   void addAllowedPointer(PointerDownEvent event) {
+    _follows = true;
     startTrackingPointer(event.pointer, event.transform);
     resolve(GestureDisposition.accepted);
     onStart(event.localPosition, event.kind);
@@ -345,5 +350,5 @@ class _BandRecognizer extends OneSequenceGestureRecognizer {
   @override
   String get debugDescription => 'band';
   @override
-  void didStopTrackingLastPointer(int pointer) {}
+  void didStopTrackingLastPointer(int pointer) => _follows = false;
 }

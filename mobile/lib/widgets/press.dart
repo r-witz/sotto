@@ -74,16 +74,7 @@ class _PressState extends State<Press> {
         child: child,
       );
     }
-    child = DecoratedBox(
-      position: DecorationPosition.foreground,
-      decoration: _focused
-          ? BoxDecoration(
-              border: Border.all(color: context.palette.text, width: sizes.focusWidth, strokeAlign: BorderSide.strokeAlignOutside),
-              borderRadius: widget.radius,
-            )
-          : const BoxDecoration(),
-      child: child,
-    );
+    child = CustomPaint(foregroundPainter: _focused ? _Ring(widget.radius, context.palette.text) : null, child: child);
     if (widget.shrink != 1) child = AnimatedScale(scale: _down ? widget.shrink : 1, duration: Motion.of(context, Times.press), child: child);
     return Semantics(
       container: true,
@@ -144,4 +135,23 @@ class _PressState extends State<Press> {
       ),
     );
   }
+}
+
+/// Shows where the focus of the keyboard is. The gap makes it visible around something of the same colour, too.
+class _Ring extends CustomPainter {
+  const _Ring(this.radius, this.color);
+  final BorderRadius radius;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRRect(
+    radius.toRRect(Offset.zero & size).inflate(sizes.focusOffset + sizes.focusWidth / 2),
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = sizes.focusWidth
+      ..color = color,
+  );
+
+  @override
+  bool shouldRepaint(_Ring old) => old.radius != radius || old.color != color;
 }
