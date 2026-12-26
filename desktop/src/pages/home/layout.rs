@@ -147,7 +147,7 @@ mod tests {
     fn layout(page: f32) -> Layout {
         let white = DARK.text;
         let accent = Accent { fill: white, line: white, text: white, on_fill: white };
-        Layout::new(&Theme { light: false, layout: Width::Wide, page, colours: &DARK, sizes: &WIDE_SIZES, types: &WIDE_TYPES, accent })
+        Layout::new(&Theme { light: false, strong: false, layout: Width::Wide, page, colours: &DARK, sizes: &WIDE_SIZES, types: &WIDE_TYPES, accent })
     }
 
     #[test]

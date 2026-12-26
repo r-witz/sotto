@@ -48,7 +48,7 @@ pub enum Layout {
 pub struct Theme {
     pub light: bool,
     /// The system asks for more contrast.
-    strong: bool,
+    pub strong: bool,
     pub layout: Layout,
     /// The width of the page: that of the window without the sidebar and an open panel.
     pub page: f32,

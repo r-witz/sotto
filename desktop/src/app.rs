@@ -17,12 +17,8 @@ pub fn run(options: Options) {
     gpui_platform::application().with_assets(Assets).run(move |cx| {
         load_fonts(cx);
         Theme::init(options.theme.unwrap_or(Choice::System), cx);
-        let config = sotto::Config {
-            data_folder: options.data.clone(),
-            cache_folder: options.cache.clone(),
-            silent: options.silent,
-            ..Default::default()
-        };
+        let config =
+            sotto::Config { data_folder: options.data.clone(), cache_folder: options.cache.clone(), silent: options.silent, ..Default::default() };
         if let Err(problem) = Music::open(config, cx) {
             eprintln!("sotto: the library could not be opened: {problem}");
             // Nothing is open yet that would have to be closed.
