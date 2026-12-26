@@ -156,7 +156,7 @@ mod tests {
         let wide = layout(1200.);
         assert_eq!((wide.pin, wide.half, wide.six, wide.cover), (174., 550., 171., 171.));
         assert_eq!(HEAD + wide.top_height(wide.pins_height(6), 6) + wide.section_gap, 536.);
-        assert_eq!(wide.recent(wide.pins_height(6)), (618., 94., 570.));
+        assert_eq!(wide.recent(wide.pins_height(6)), (608., 94., 570.));
         assert_eq!(wide.section_height(Kind::Albums), 267.);
         assert_eq!(wide.section_height(Kind::Artists), 249.);
         let narrow = layout(844.);

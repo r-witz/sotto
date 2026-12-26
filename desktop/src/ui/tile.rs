@@ -194,6 +194,7 @@ impl RenderOnce for Tile {
                 .shadow(shadows(theme.colours.shadow_badge))
                 .child(bars(playing, theme.accent.line, cx))
         });
+        let has_detail = !self.detail.is_empty();
         let mut root = div().id(id("cover")).size(self.size).role(if self.place.is_some() { Role::ListItem } else { Role::Button }).aria_label(label);
         if let Some(place) = self.place {
             root = root.aria_position_in_set(place.index + 1).aria_size_of_set(place.count);
@@ -247,6 +248,6 @@ impl RenderOnce for Tile {
             })
             .child(div().relative().size(self.size).children(self.behind).child(picture).children(badge).children(play_button))
             .child(title)
-            .child(detail)
+            .when(has_detail, |tile| tile.child(detail))
     }
 }

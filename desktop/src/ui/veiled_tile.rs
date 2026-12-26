@@ -154,7 +154,7 @@ impl RenderOnce for VeiledTile {
             .right(px(14.))
             .bottom(px(12.))
             .text_color(theme.colours.tile_text)
-            .child(div().typed(title).line_clamp(2).child(self.title))
+            .child(div().typed(title).line_clamp(2).text_ellipsis().child(self.title))
             .children(detail);
         tile.child(picture).child(label).child(state.ring(px(theme.sizes.pin_radius) - px(2.), cx))
     }
