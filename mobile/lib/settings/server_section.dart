@@ -64,8 +64,9 @@ class ServerSection extends StatelessWidget {
                       title: Texts.downloadTitle,
                       detail: switch (now.downloads.problem) {
                         Problem.noSpace => Texts.downloadNoSpace,
+                        _ when now.downloads.waiting => Texts.downloadWaiting,
+                        Problem.ok => Texts.downloadProgress(now.downloads.done, now.downloads.tracks),
                         _ when now.downloads.running => Texts.downloadProgress(now.downloads.done, now.downloads.tracks),
-                        Problem.ok => Texts.downloadWaiting,
                         _ => Texts.downloadFailed,
                       },
                       danger: now.downloads.problem != Problem.ok,

@@ -33,6 +33,8 @@ List<MenuItem> sharedItems(BuildContext context, Item item, String title) {
 /// What the button says: what it does, or how far it is.
 String _downloadText(DownloadState state, {required bool kept}) => kept
     ? Texts.menuDownloaded
+    : state.waiting
+    ? Texts.downloadWaiting
     : state.running
     ? Texts.downloadProgress(state.done, state.tracks)
     : Texts.menuDownload;
