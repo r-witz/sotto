@@ -10,8 +10,9 @@ use crate::router::{Place, Router};
 use crate::shared::{format, texts};
 use crate::theme::{Theme, shadows};
 use crate::ui::{Field, FieldEvent, Finder, FinderKind, Look as ButtonLook, TextButton, large_mosaic, stack};
-use gpui::{AnyElement, App, AppContext, Context, Entity, IntoElement, Render, Subscription, Window, div, prelude::*, px};
+use gpui::{AnyElement, App, AppContext, Context, Entity, IntoElement, Render, SharedString, Subscription, Window, div, prelude::*, px};
 use sotto::{CoverId, Event, Filter, PlaylistId, Sort, TrackId};
+use std::cell::RefCell;
 
 pub struct PlaylistPage {
     playlist: PlaylistId,
@@ -25,13 +26,18 @@ pub struct PlaylistPage {
 struct Edit {
     /// Its name. The liked tracks have none to change.
     name: Option<Entity<Field>>,
+    /// The name that the field and the library last agreed on.
+    known: RefCell<SharedString>,
     _watch: Vec<Subscription>,
 }
 
 impl PlaylistPage {
     pub fn new(playlist: PlaylistId, place: Place, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        cx.subscribe(&Music::entity(cx), |this, _, event, cx| match event {
-            Event::Library | Event::Source | Event::Playlists(_) | Event::Likes(_) => this.read(cx),
+        cx.subscribe_in(&Music::entity(cx), window, |this, _, event, window, cx| match event {
+            Event::Library | Event::Source | Event::Playlists(_) | Event::Likes(_) => {
+                this.follow_name(window, cx);
+                this.read(cx);
+            }
             Event::Player | Event::Track(_) | Event::Downloads(_) => cx.notify(),
             _ => {}
         })
@@ -51,6 +57,12 @@ impl PlaylistPage {
         .detach();
         cx.observe_global_in::<Editing>(window, |this, window, cx| this.edit_when_meant(window, cx)).detach();
         cx.on_release(|this, cx| this.save_name(cx)).detach();
+        // The page outlives the window when the app ends.
+        cx.on_app_quit(|this, cx| {
+            this.save_name(cx);
+            async {}
+        })
+        .detach();
         let mut page = Self { playlist, place, tracks, finder, edit: None };
         page.read(cx);
         page.edit_when_meant(window, cx);
@@ -79,9 +91,9 @@ impl PlaylistPage {
         }
         let named = self.playlist != PlaylistId::LIKED;
         let mut watch = Vec::new();
+        let title = playlists::title(self.playlist, cx);
         let name = named.then(|| {
             let style = hero::title_style(&Theme::get(cx));
-            let title = playlists::title(self.playlist, cx);
             let field = cx.new(|cx| Field::new(texts::playlist_name(), cx).inline(style));
             field.update(cx, |field, cx| {
                 field.set_text(&title, window, cx);
@@ -98,7 +110,7 @@ impl PlaylistPage {
             }));
             field
         });
-        self.edit = Some(Edit { name, _watch: watch });
+        self.edit = Some(Edit { name, known: RefCell::new(title), _watch: watch });
         self.tracks.update(cx, |list, cx| list.edit(true, named, cx));
         let this = cx.weak_entity();
         let end = move |window: &mut Window, cx: &mut App| {
@@ -120,11 +132,22 @@ impl PlaylistPage {
         cx.notify();
     }
 
+    /// The name was changed somewhere else, for example by taking the change back: the field shows it, unless there is something new in it.
+    fn follow_name(&self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some((field, edit)) = self.edit.as_ref().and_then(|edit| Some((edit.name.as_ref()?, edit))) else { return };
+        let title = playlists::title(self.playlist, cx);
+        if title != *edit.known.borrow() && field.read(cx).text().trim() == edit.known.borrow().as_ref() {
+            field.update(cx, |field, cx| field.set_text(&title, window, cx));
+            edit.known.replace(title);
+        }
+    }
+
     /// Keeps the name that is in the field. An empty one changes nothing.
     fn save_name(&self, cx: &mut App) {
-        let Some(field) = self.edit.as_ref().and_then(|edit| edit.name.as_ref()) else { return };
-        let name = field.read(cx).text().trim().to_owned();
-        if !name.is_empty() && name != playlists::title(self.playlist, cx) {
+        let Some((field, edit)) = self.edit.as_ref().and_then(|edit| Some((edit.name.as_ref()?, edit))) else { return };
+        let name: SharedString = field.read(cx).text().trim().to_owned().into();
+        if !name.is_empty() && name != *edit.known.borrow() {
+            edit.known.replace(name.clone());
             let change = Music::library(cx).rename_playlist(self.playlist, &name);
             menus::keep(change, cx);
         }
@@ -222,6 +245,7 @@ mod tests {
     use super::*;
     use crate::router::Route;
     use crate::testing::{Folder, app, double_click, music, wait};
+    use crate::ui::Overlays;
     use gpui::{Modifiers, MouseButton, Pixels, Point, VisualTestContext, point, size};
     use sotto::TrackId;
 
@@ -263,6 +287,31 @@ mod tests {
         cx.run_until_parked();
         double_click(point(px(400.), artist(0).y), cx);
         wait(cx, |cx| Music::playing(cx).is_some_and(|playing| playing.title == "Track 7"));
+    }
+
+    #[test]
+    fn a_name_is_kept_when_the_app_ends_and_stays_as_it_was_after_undo() {
+        let folder = Folder::new("name-kept");
+        let (mut cx, playlist, _) = open(1, &folder);
+        let cx = &mut cx;
+        let title = |cx: &App| playlists::title(playlist, cx);
+        cx.update(|window, cx| playlists::edit(playlist, window, cx));
+        cx.run_until_parked();
+        cx.simulate_input("Yours");
+        cx.simulate_keystrokes("enter");
+        wait(cx, |cx| title(cx) == "Yours");
+        cx.update(|window, cx| Overlays::undo(window, cx));
+        wait(cx, |cx| title(cx) == "Mine");
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        assert_eq!(cx.update(|_, cx| title(cx)), "Mine");
+
+        cx.update(|window, cx| playlists::edit(playlist, window, cx));
+        cx.run_until_parked();
+        cx.simulate_input("Ours");
+        cx.cx.update(|cx| cx.shutdown());
+        // The window is gone, the library not yet.
+        assert_eq!(cx.cx.update(|cx| title(cx)), "Ours");
     }
 
     fn drag(places: impl IntoIterator<Item = usize>, cx: &mut VisualTestContext) {
