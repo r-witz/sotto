@@ -1,6 +1,8 @@
 //! The pages. Each has a file of its own, and [`open`] is the only place that knows them all.
 mod album;
-mod library;
+mod albums;
+mod blocks;
+mod frame;
 mod playlist;
 mod shelf;
 mod title;
@@ -11,32 +13,42 @@ use crate::music::Music;
 use crate::router::{Route, Router};
 use crate::shared::texts;
 use crate::ui::Tile;
-use gpui::{AnyElement, AnyView, App, AppContext, IntoElement, Pixels, ScrollHandle, Window};
+use gpui::{AnyElement, AnyView, App, AppContext, IntoElement, Pixels, ScrollHandle, SharedString, Window};
 use sotto::{AlbumId, Filter, Item, Sort};
 
 /// Makes the view of a page. `scroll` holds the place where the user left it.
 pub fn open(route: Route, scroll: ScrollHandle, window: &mut Window, cx: &mut App) -> AnyView {
     match route {
-        Route::Home => cx.new(|_| title::TitlePage(texts::home_title())).into(),
-        Route::Library => cx.new(|cx| library::LibraryPage::new(scroll, window, cx)).into(),
+        Route::Home => cx.new(|_| title::TitlePage(texts::home_title().into())).into(),
+        Route::Albums => cx.new(|cx| albums::AlbumsPage::new(scroll, window, cx)).into(),
+        Route::Artists => cx.new(|_| title::TitlePage(texts::nav_artists().into())).into(),
+        Route::Search => cx.new(|_| title::TitlePage(texts::nav_search().into())).into(),
         Route::Album(album) => cx.new(|cx| album::AlbumPage::new(album, scroll, window, cx)).into(),
+        Route::Artist(artist) => {
+            let name = Music::library(cx).row(artist).map_or(texts::artist_gone().into(), |row| SharedString::from(row.name().to_owned()));
+            cx.new(|_| title::TitlePage(name)).into()
+        }
         Route::Playlist(playlist) => cx.new(|cx| playlist::PlaylistPage::new(playlist, scroll, window, cx)).into(),
-        Route::Settings => cx.new(|_| title::TitlePage(texts::settings_title())).into(),
+        Route::Blocks => cx.new(|cx| blocks::BlocksPage::new(scroll, window, cx)).into(),
+        Route::Settings => cx.new(|_| title::TitlePage(texts::settings_title().into())).into(),
     }
 }
 
-/// The page that a test asks for: `library`, `settings`, or `album/` and the start of a title.
+/// The page that a test asks for: `home`, `albums`, `artists`, `search`, `liked`, `settings`, or `album/` and the start of a title.
 pub fn find(page: Option<&str>, cx: &App) -> Route {
-    let page = page.unwrap_or("library");
+    let page = page.unwrap_or("albums");
     if let Some(title) = page.strip_prefix("album/") {
         let found = Music::library(cx).list(Item::Everything, Sort::NAME, Filter::NONE, title).first().copied();
-        return found.map_or(Route::Library, Route::Album);
+        return found.map_or(Route::Albums, Route::Album);
     }
     match page {
         "home" => Route::Home,
+        "blocks" => Route::Blocks,
+        "artists" => Route::Artists,
+        "search" => Route::Search,
         "settings" => Route::Settings,
         "liked" => Route::Playlist(sotto::PlaylistId::LIKED),
-        _ => Route::Library,
+        _ => Route::Albums,
     }
 }
 
@@ -56,5 +68,10 @@ fn album_tile(album: AlbumId, side: Pixels, _: &mut Window, cx: &mut App) -> Opt
     let artist = menus::artist_or_various(row.artist_name());
     let open = move |window: &mut Window, cx: &mut App| Router::go(Route::Album(album), window, cx);
     let tile = Tile::new(format!("album-{}", album.get()), row.cover(), side, row.title().to_owned(), artist, open, play);
-    Some(tile.playing(from_here.then_some(player.playing)).into_any_element())
+    let tile = tile.playing(from_here.then_some(player.playing));
+    let tile = match row.artist() {
+        Some(artist) => tile.on_detail(move |window, cx| Router::go(Route::Artist(artist), window, cx)),
+        None => tile,
+    };
+    Some(tile.into_any_element())
 }

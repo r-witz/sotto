@@ -9,9 +9,12 @@ pub const CHEVRON_DOWN: &str = "shared/icons/chevron-down.svg";
 pub const CHEVRON_LEFT: &str = "shared/icons/chevron-left.svg";
 pub const CHEVRON_RIGHT: &str = "shared/icons/chevron-right.svg";
 pub const CLOSE: &str = "shared/icons/close.svg";
+pub const CLOUD_OFF: &str = "shared/icons/cloud-off.svg";
 pub const CLOUD: &str = "shared/icons/cloud.svg";
 pub const DOWNLOAD: &str = "shared/icons/download.svg";
 pub const DOWNLOADED: &str = "shared/icons/downloaded.svg";
+pub const EYE_OFF: &str = "shared/icons/eye-off.svg";
+pub const EYE: &str = "shared/icons/eye.svg";
 pub const FILTER: &str = "shared/icons/filter.svg";
 pub const FOLDER: &str = "shared/icons/folder.svg";
 pub const GRID: &str = "shared/icons/grid.svg";
@@ -56,4 +59,4 @@ pub const WORDMARK: &str = "shared/icons/wordmark.svg";
 
 pub const WORDMARK_RATIO: f32 = 3.8353;
 
-pub const ALL: &[&str] = &[ALBUM, ARTIST, CHECK, CHEVRON_DOWN, CHEVRON_LEFT, CHEVRON_RIGHT, CLOSE, CLOUD, DOWNLOAD, DOWNLOADED, FILTER, FOLDER, GRID, GRIP, HEART_FILL, HEART, HOME, JELLYFIN, LAPTOP, LIBRARY, LIST, LYRICS, MORE, MUSIC, MUTE, NAVIDROME, NEXT, PAUSE, PENCIL, PHONE, PIN, PLAY, PLEX, PLUS, PREVIOUS, QUEUE, REFRESH, REPEAT_ONE, REPEAT, SEARCH, SERVER, SETTINGS, SHUFFLE, SORT, SPEAKER, TRASH, UP, USB, VOLUME_LOW, VOLUME, WORDMARK];
+pub const ALL: &[&str] = &[ALBUM, ARTIST, CHECK, CHEVRON_DOWN, CHEVRON_LEFT, CHEVRON_RIGHT, CLOSE, CLOUD_OFF, CLOUD, DOWNLOAD, DOWNLOADED, EYE_OFF, EYE, FILTER, FOLDER, GRID, GRIP, HEART_FILL, HEART, HOME, JELLYFIN, LAPTOP, LIBRARY, LIST, LYRICS, MORE, MUSIC, MUTE, NAVIDROME, NEXT, PAUSE, PENCIL, PHONE, PIN, PLAY, PLEX, PLUS, PREVIOUS, QUEUE, REFRESH, REPEAT_ONE, REPEAT, SEARCH, SERVER, SETTINGS, SHUFFLE, SORT, SPEAKER, TRASH, UP, USB, VOLUME_LOW, VOLUME, WORDMARK];

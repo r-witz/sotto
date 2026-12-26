@@ -1,14 +1,16 @@
 //! The sidebar: the pages, and the playlists.
 use crate::music::Music;
 use crate::router::{Moved, Route, Router};
+use crate::search::Search;
 use crate::shared::{icons, texts};
 use crate::theme::{Layout, Theme, Typed, shadows};
-use crate::ui::{Icon, control, icon, mosaic};
-use gpui::{AnyElement, Bounds, Context, IntoElement, Pixels, Render, Role, SharedString, Window, div, prelude::*, px};
+use crate::ui::{Field, FieldEvent, Icon, control, icon, mosaic};
+use gpui::{AnyElement, Bounds, Context, Entity, IntoElement, StyleRefinement, Pixels, Render, Role, SharedString, Window, div, prelude::*, px};
 use sotto::{CoverId, Event, Filter, Item, PlaylistId, Sort};
 use std::rc::Rc;
 
 pub struct Sidebar {
+    search: Entity<Field>,
     playlists: Vec<Playlist>,
 }
 
@@ -20,7 +22,14 @@ struct Playlist {
 }
 
 impl Sidebar {
-    pub fn new(cx: &mut Context<Self>) -> Self {
+    pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let search = Search::field(cx);
+        cx.subscribe_in(&search, window, |_, field, event, window, cx| {
+            if matches!(event, FieldEvent::Changed) && !field.read(cx).text().is_empty() && Router::route(cx) != Route::Search {
+                Router::go(Route::Search, window, cx);
+            }
+        })
+        .detach();
         cx.subscribe(&Music::entity(cx), |this, _, event, cx| {
             if matches!(event, Event::Playlists(_) | Event::Source | Event::Library) {
                 this.playlists = read(cx);
@@ -29,7 +38,7 @@ impl Sidebar {
         })
         .detach();
         cx.subscribe(&Router::entity(cx), |_, _, _: &Moved, cx| cx.notify()).detach();
-        Self { playlists: read(cx) }
+        Self { search, playlists: read(cx) }
     }
 }
 
@@ -99,8 +108,15 @@ impl Render for Sidebar {
             column = column.child(div().ml(px(8.)).mb(px(22.)).flex_none().child(logo));
         }
         let home = page("nav-home", texts::nav_home(), icons::HOME, Route::Home, window, cx);
-        let library = page("nav-library", texts::nav_library(), icons::LIBRARY, Route::Library, window, cx);
-        column = column.child(home).child(library);
+        let albums = page("nav-albums", texts::nav_albums(), icons::ALBUM, Route::Albums, window, cx);
+        let artists = page("nav-artists", texts::nav_artists(), icons::ARTIST, Route::Artists, window, cx);
+        column = if wide {
+            let size = StyleRefinement::default().w_full().h(px(theme.sizes.field)).flex_none();
+            column.child(div().flex_none().mb(px(14.)).child(self.search.clone().cached(size)))
+        } else {
+            column.child(page("nav-search", texts::nav_search(), icons::SEARCH, Route::Search, window, cx)).child(div().flex_none().h(px(14.)))
+        };
+        column = column.child(home).child(albums).child(artists);
         if wide && !self.playlists.is_empty() {
             let here = Router::route(cx);
             let rows: Vec<_> = self

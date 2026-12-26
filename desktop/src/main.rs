@@ -6,6 +6,7 @@ mod music;
 mod options;
 mod pages;
 mod router;
+mod search;
 mod shared;
 mod shell;
 mod theme;

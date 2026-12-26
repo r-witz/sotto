@@ -1,24 +1,25 @@
 //! All albums, as a grid. Only the rows near the window exist.
 use super::album_tile;
+use super::frame::{frame, title};
 use crate::music::Music;
 use crate::shared::tokens::columns;
 use crate::shared::{icons, texts};
 use crate::theme::{Theme, Typed};
 use crate::ui::{MainButton, TILE_TEXT, VirtualRows, device_pixels};
-use gpui::{Context, IntoElement, PathPromptOptions, Pixels, Render, Role, ScrollHandle, Window, div, prelude::*, px};
+use gpui::{Context, IntoElement, PathPromptOptions, Pixels, Render, ScrollHandle, Window, div, prelude::*, px};
 use sotto::{AlbumId, Event, Filter, Item, List, Sort};
 
 /// Rows of covers above and below the window that are asked for early.
 const AHEAD: usize = 6;
 
-pub struct LibraryPage {
+pub struct AlbumsPage {
     scroll: ScrollHandle,
     albums: List<AlbumId>,
     /// Where the page was in the last frame, to know the direction.
     before: Pixels,
 }
 
-impl LibraryPage {
+impl AlbumsPage {
     pub fn new(scroll: ScrollHandle, _: &mut Window, cx: &mut Context<Self>) -> Self {
         cx.subscribe(&Music::entity(cx), |this, _, event, cx| match event {
             Event::Library | Event::Source => {
@@ -53,17 +54,16 @@ impl LibraryPage {
     }
 }
 
-fn read(cx: &Context<LibraryPage>) -> List<AlbumId> {
+fn read(cx: &Context<AlbumsPage>) -> List<AlbumId> {
     Music::library(cx).list(Item::Everything, Sort::ADDED, Filter::NONE, "")
 }
 
-impl Render for LibraryPage {
+impl Render for AlbumsPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::get(cx);
         let sizes = theme.sizes;
-        let frame = div().id("page").role(Role::Main).size_full();
         if self.albums.is_empty() {
-            return frame.child(self.empty(&theme));
+            return div().size_full().child(self.empty(&theme));
         }
         let page = f32::from(window.viewport_size().width) - sizes.sidebar;
         let columns = columns::covers(page);
@@ -92,15 +92,8 @@ impl Render for LibraryPage {
             let tiles: Vec<_> = albums.iter().filter_map(|&album| album_tile(album, side, window, cx)).collect();
             div().flex().gap(px(gap)).children(tiles).into_any_element()
         });
-        frame
-            .overflow_y_scroll()
-            .track_scroll(&self.scroll)
-            .pb(px(sizes.page_bottom))
-            .child(
-                div().h(px(head)).px(px(sizes.page_margin)).pt(px(58.)).child(
-                    div().id("title").role(Role::Heading).aria_level(1).aria_label(texts::nav_library()).typed(theme.types.page_title).child(texts::nav_library()),
-                ),
-            )
-            .child(div().px(px(sizes.page_margin)).child(grid))
+        let title = div().h(px(head)).pt(px(58.)).child(title(texts::nav_albums(), cx));
+        let grid = div().px(px(sizes.page_margin)).child(grid);
+        frame(&self.scroll, [title, grid].map(IntoElement::into_any_element), cx)
     }
 }

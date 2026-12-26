@@ -1,4 +1,6 @@
 //! A playlist, or the liked tracks.
+use super::album::DESCENT;
+use super::frame::{frame, only};
 use super::track_list::{Line, TrackList};
 use crate::music::Music;
 use crate::shared::tokens::{TypeStyle, effects};
@@ -43,9 +45,8 @@ impl Render for PlaylistPage {
         let sizes = theme.sizes;
         let page = f32::from(window.viewport_size().width) - sizes.sidebar;
         let playlist = self.playlist;
-        let frame = div().id("page").role(Role::Main).size_full().overflow_y_scroll().track_scroll(&self.scroll).pb(px(sizes.page_bottom));
         let Some(row) = Music::library(cx).row(playlist) else {
-            return frame.flex().items_center().justify_center().typed(theme.types.body).text_color(theme.colours.text2).child(texts::playlist_gone());
+            return only(texts::playlist_gone(), cx);
         };
         let liked = playlist == PlaylistId::LIKED;
         let title: SharedString = if liked { texts::playlist_liked().into() } else { row.title().to_owned().into() };
@@ -66,7 +67,7 @@ impl Render for PlaylistPage {
                 div()
                     .flex_1()
                     .min_w_0()
-                    .child(div().id("title").role(Role::Heading).aria_level(1).aria_label(title.clone()).typed(style).line_clamp(3).child(title))
+                    .child(div().id("title").role(Role::Heading).aria_level(1).aria_label(title.clone()).mb(px(-size * DESCENT)).pb(px(size * DESCENT)).typed(style).line_clamp(3).child(title))
                     .child(div().mt(px(12.)).typed(theme.types.body).text_color(theme.colours.text2).child(info)),
             );
         let actions = div()
@@ -91,6 +92,7 @@ impl Render for PlaylistPage {
                 cx.notify();
             })
         };
-        frame.child(head).child(actions).child(self.tracks.draw(top, &self.scroll, select, window, cx))
+        let tracks = self.tracks.draw(top, &self.scroll, select, window, cx);
+        frame(&self.scroll, [head, actions, tracks].map(IntoElement::into_any_element), cx)
     }
 }

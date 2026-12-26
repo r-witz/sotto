@@ -27,10 +27,11 @@ pub fn run(options: Options) {
         };
         if let Err(problem) = Music::open(config, cx) {
             eprintln!("sotto: the library could not be opened: {problem}");
-            cx.quit();
-            return;
+            // Nothing is open yet that would have to be closed.
+            std::process::exit(1);
         }
         shell::bind_keys(cx);
+        crate::search::Search::init(cx);
         Overlays::init(cx);
         open_window(&options, start, cx);
         cx.on_window_closed(|cx, _| cx.quit()).detach();

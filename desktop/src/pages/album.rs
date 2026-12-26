@@ -1,14 +1,19 @@
 //! An album: its cover, its tracks, and others like it.
+use super::frame::{frame, only};
 use super::shelf;
 use super::track_list::{Line, TrackList};
 use crate::menus;
 use crate::music::Music;
+use crate::router::{Route, Router};
 use crate::shared::tokens::effects;
 use crate::shared::{format, icons, texts};
 use crate::theme::{Theme, Typed};
-use crate::ui::{Ground, IconButton, MainButton, cover};
-use gpui::{Context, IntoElement, Render, Role, ScrollHandle, SharedString, Window, div, prelude::*, px};
+use crate::ui::{Ground, IconButton, Link, MainButton, cover};
+use gpui::{App, Context, IntoElement, Render, Role, ScrollHandle, SharedString, Window, div, prelude::*, px};
 use sotto::{AlbumId, Event, Filter, Item, Sort, TrackId};
+
+/// The lines of a title are as high as its size, and its letters go this much below them. Cutting off a fourth line must not cut them.
+pub const DESCENT: f32 = 0.2;
 
 pub struct AlbumPage {
     album: AlbumId,
@@ -57,6 +62,7 @@ impl AlbumPage {
         let row = Music::library(cx).row(self.album)?;
         let title = SharedString::from(row.title().to_owned());
         let artist = menus::artist_or_various(row.artist_name());
+        let open = row.artist().map(|artist| move |window: &mut Window, cx: &mut App| Router::go(Route::Artist(artist), window, cx));
         let info: Vec<String> = [
             (row.year() > 0).then(|| row.year().to_string()),
             (!row.genre().is_empty()).then(|| row.genre().to_owned()),
@@ -73,8 +79,8 @@ impl AlbumPage {
         let words = div()
             .flex_1()
             .min_w_0()
-            .child(div().id("title").role(Role::Heading).aria_level(1).aria_label(title.clone()).mb(px(12.)).typed(style).line_clamp(3).child(title))
-            .child(div().truncate().typed(theme.types.album_artist).child(artist))
+            .child(div().id("title").role(Role::Heading).aria_level(1).aria_label(title.clone()).mb(px(12. - size * DESCENT)).pb(px(size * DESCENT)).typed(style).line_clamp(3).child(title))
+            .child(div().flex().typed(theme.types.album_artist).child(Link::new("artist", artist, open)))
             .child(quiet(info.join(", ")))
             .child(quiet(crate::music::quality(&row.format())));
         // A narrow page leaves less room for the cover, so that the title keeps its own.
@@ -92,24 +98,16 @@ impl AlbumPage {
         )
     }
 
-    fn actions(&self, theme: &Theme, cx: &mut Context<Self>) -> gpui::Div {
+    fn actions(&self, theme: &Theme) -> gpui::Div {
         let album = self.album;
-        let player = Music::player(cx);
-        let playing = player.playing && player.from == Some(Item::Album(album));
-        let label = if playing { texts::player_pause() } else { texts::album_play() };
         div()
             .flex()
             .items_center()
             .gap(px(theme.sizes.actions_gap))
             .px(px(theme.sizes.page_margin))
             .pb(px(20.))
-            .child(div().mr(px(2.)).child(MainButton::new("play", label).icon(if playing { icons::PAUSE } else { icons::PLAY }).action(move |_, _, cx| {
-                let player = Music::player(cx);
-                if player.from == Some(Item::Album(album)) && player.track.is_some() {
-                    Music::toggle(cx);
-                } else {
-                    let _ = Music::library(cx).play(album, None, false);
-                }
+            .child(div().mr(px(2.)).child(MainButton::new("play", texts::album_play()).icon(icons::PLAY).action(move |_, _, cx| {
+                let _ = Music::library(cx).play(album, None, false);
             })))
             .child(IconButton::new("shuffle", icons::SHUFFLE, texts::album_shuffle()).size(theme.sizes.round_button, 20.).ground(Ground::Frosted).action(
                 move |_, _, cx| {
@@ -130,24 +128,33 @@ impl Render for AlbumPage {
         let theme = Theme::get(cx);
         let sizes = theme.sizes;
         let page = f32::from(window.viewport_size().width) - sizes.sidebar;
-        let frame = div().id("page").role(Role::Main).size_full().overflow_y_scroll().track_scroll(&self.scroll).pb(px(sizes.page_bottom));
         let Some(head) = self.head(&theme, page, cx) else {
-            return frame.flex().items_center().justify_center().typed(theme.types.body).text_color(theme.colours.text2).child(texts::album_gone());
+            return only(texts::album_gone(), cx);
         };
         let side = sizes.album_cover.min(page * 0.4);
         let top = sizes.hero_top + side + sizes.hero_bottom + sizes.main_button_height + 20.;
-        let label = Music::library(cx).row(self.album).map(|row| row.label().to_owned()).filter(|label| !label.is_empty());
+        let label = Music::library(cx).row(self.album).filter(|row| !row.label().is_empty()).map(|row| match row.year() {
+            0 => row.label().to_owned(),
+            year => format!("{}, {year}", row.label()),
+        });
         let this = cx.entity();
-        frame
-            .child(head)
-            .child(self.actions(&theme, cx))
-            .child(self.tracks.draw(top, &self.scroll, move |cx, select| this.update(cx, |page, cx| {
-                page.tracks.select(select);
-                cx.notify();
-            }), window, cx))
-            .children(label.map(|label| {
-                div().px(px(sizes.page_margin)).pt(px(22.)).max_w(px(660.)).typed(theme.types.note).text_color(theme.colours.text2).child(label)
-            }))
-            .children((!self.similar.is_empty()).then(|| shelf::shelf(texts::album_similar(), &self.similar, page, window, cx)))
+        let tracks = self.tracks.draw(
+            top,
+            &self.scroll,
+            move |cx, select| {
+                this.update(cx, |page, cx| {
+                    page.tracks.select(select);
+                    cx.notify();
+                })
+            },
+            window,
+            cx,
+        );
+        let label = label.map(|label| {
+            div().px(px(sizes.page_margin)).pt(px(22.)).max_w(px(660.)).typed(theme.types.note).text_color(theme.colours.text2).child(label)
+        });
+        let similar = (!self.similar.is_empty()).then(|| shelf::shelf(texts::album_similar(), &self.similar, page, window, cx));
+        let parts = [head, self.actions(&theme), tracks].into_iter().chain(label).map(IntoElement::into_any_element);
+        frame(&self.scroll, parts.chain(similar.map(IntoElement::into_any_element)), cx)
     }
 }

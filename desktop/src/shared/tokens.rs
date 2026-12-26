@@ -416,6 +416,30 @@ pub struct Sizes {
     pub focus_offset: f32,
     pub focus_radius: f32,
     pub album_title_least: f32,
+    pub field_row: f32,
+    pub field_row_label: f32,
+    pub dialog_message: f32,
+    pub dialog_width_small: f32,
+    pub code_width: f32,
+    pub code_height: f32,
+    pub code_radius: f32,
+    pub code_gap: f32,
+    pub disc_header: f32,
+    pub disc_header_first: f32,
+    pub state_row: f32,
+    pub thumb_width: f32,
+    pub thumb_width_held: f32,
+    pub thumb_height: f32,
+    pub thumb_margin: f32,
+    pub bubble_height: f32,
+    pub bubble_padding: f32,
+    pub bubble_margin: f32,
+    pub floating_tools_top: f32,
+    pub drop_inset: f32,
+    pub drop_radius: f32,
+    pub name_field_padding: f32,
+    pub name_field_radius: f32,
+    pub empty_waves: f32,
 }
 
 pub static PHONE_SIZES: Sizes = Sizes {
@@ -605,6 +629,30 @@ pub static PHONE_SIZES: Sizes = Sizes {
     focus_offset: 2.0,
     focus_radius: 8.0,
     album_title_least: 28.0,
+    field_row: 52.0,
+    field_row_label: 88.0,
+    dialog_message: 40.0,
+    dialog_width_small: 440.0,
+    code_width: 56.0,
+    code_height: 64.0,
+    code_radius: 14.0,
+    code_gap: 8.0,
+    disc_header: 46.0,
+    disc_header_first: 30.0,
+    state_row: 40.0,
+    thumb_width: 4.0,
+    thumb_width_held: 6.0,
+    thumb_height: 52.0,
+    thumb_margin: 3.0,
+    bubble_height: 52.0,
+    bubble_padding: 17.0,
+    bubble_margin: 24.0,
+    floating_tools_top: 18.0,
+    drop_inset: 10.0,
+    drop_radius: 20.0,
+    name_field_padding: 14.0,
+    name_field_radius: 14.0,
+    empty_waves: 20.0,
 };
 
 pub static NARROW_SIZES: Sizes = Sizes {
@@ -683,7 +731,7 @@ pub static NARROW_SIZES: Sizes = Sizes {
     tab_bar: 52.0,
     logo_width: 86.0,
     logo_height: 23.0,
-    field: 42.0,
+    field: 40.0,
     field_radius: 14.0,
     field_icon: 17.0,
     finder_width: 270.0,
@@ -794,6 +842,30 @@ pub static NARROW_SIZES: Sizes = Sizes {
     focus_offset: 2.0,
     focus_radius: 8.0,
     album_title_least: 38.0,
+    field_row: 52.0,
+    field_row_label: 82.0,
+    dialog_message: 40.0,
+    dialog_width_small: 440.0,
+    code_width: 56.0,
+    code_height: 64.0,
+    code_radius: 14.0,
+    code_gap: 8.0,
+    disc_header: 46.0,
+    disc_header_first: 30.0,
+    state_row: 40.0,
+    thumb_width: 6.0,
+    thumb_width_held: 8.0,
+    thumb_height: 64.0,
+    thumb_margin: 4.0,
+    bubble_height: 52.0,
+    bubble_padding: 17.0,
+    bubble_margin: 28.0,
+    floating_tools_top: 18.0,
+    drop_inset: 10.0,
+    drop_radius: 20.0,
+    name_field_padding: 14.0,
+    name_field_radius: 16.0,
+    empty_waves: 20.0,
 };
 
 pub static WIDE_SIZES: Sizes = Sizes {
@@ -983,6 +1055,30 @@ pub static WIDE_SIZES: Sizes = Sizes {
     focus_offset: 2.0,
     focus_radius: 8.0,
     album_title_least: 38.0,
+    field_row: 52.0,
+    field_row_label: 82.0,
+    dialog_message: 40.0,
+    dialog_width_small: 440.0,
+    code_width: 56.0,
+    code_height: 64.0,
+    code_radius: 14.0,
+    code_gap: 8.0,
+    disc_header: 46.0,
+    disc_header_first: 30.0,
+    state_row: 40.0,
+    thumb_width: 6.0,
+    thumb_width_held: 8.0,
+    thumb_height: 64.0,
+    thumb_margin: 4.0,
+    bubble_height: 52.0,
+    bubble_padding: 17.0,
+    bubble_margin: 28.0,
+    floating_tools_top: 18.0,
+    drop_inset: 10.0,
+    drop_radius: 20.0,
+    name_field_padding: 14.0,
+    name_field_radius: 16.0,
+    empty_waves: 20.0,
 };
 
 #[derive(Debug)]
@@ -1071,6 +1167,9 @@ pub struct Types {
     pub equaliser_preset: TypeStyle,
     pub queue_head: TypeStyle,
     pub queue_clear: TypeStyle,
+    pub field_row_label: TypeStyle,
+    pub field_row_text: TypeStyle,
+    pub dialog_message: TypeStyle,
 }
 
 pub static PHONE_TYPES: Types = Types {
@@ -1158,6 +1257,9 @@ pub static PHONE_TYPES: Types = Types {
     equaliser_preset: TypeStyle { family: "Sotto Text 600", size: 13.0, line_height: 20.0, weight: 600.0, tabular: false },
     queue_head: TypeStyle { family: "Sotto Text 400", size: 13.0, line_height: 20.0, weight: 400.0, tabular: false },
     queue_clear: TypeStyle { family: "Sotto Text 500", size: 13.0, line_height: 20.0, weight: 500.0, tabular: false },
+    field_row_label: TypeStyle { family: "Sotto Row Title", size: 15.0, line_height: 20.0, weight: 600.0, tabular: false },
+    field_row_text: TypeStyle { family: "Sotto Lead 400", size: 16.0, line_height: 20.0, weight: 400.0, tabular: false },
+    dialog_message: TypeStyle { family: "Sotto Text 400", size: 13.5, line_height: 20.0, weight: 400.0, tabular: false },
 };
 
 pub static NARROW_TYPES: Types = Types {
@@ -1245,6 +1347,9 @@ pub static NARROW_TYPES: Types = Types {
     equaliser_preset: TypeStyle { family: "Sotto Text 600", size: 13.5, line_height: 20.0, weight: 600.0, tabular: false },
     queue_head: TypeStyle { family: "Sotto Text 400", size: 13.0, line_height: 20.0, weight: 400.0, tabular: false },
     queue_clear: TypeStyle { family: "Sotto Text 500", size: 13.0, line_height: 20.0, weight: 500.0, tabular: false },
+    field_row_label: TypeStyle { family: "Sotto Text 600", size: 14.0, line_height: 20.0, weight: 600.0, tabular: false },
+    field_row_text: TypeStyle { family: "Sotto Text 400", size: 15.0, line_height: 20.0, weight: 400.0, tabular: false },
+    dialog_message: TypeStyle { family: "Sotto Text 400", size: 13.5, line_height: 20.0, weight: 400.0, tabular: false },
 };
 
 pub static WIDE_TYPES: Types = Types {
@@ -1332,6 +1437,9 @@ pub static WIDE_TYPES: Types = Types {
     equaliser_preset: TypeStyle { family: "Sotto Text 600", size: 13.5, line_height: 20.0, weight: 600.0, tabular: false },
     queue_head: TypeStyle { family: "Sotto Text 400", size: 13.0, line_height: 20.0, weight: 400.0, tabular: false },
     queue_clear: TypeStyle { family: "Sotto Text 500", size: 13.0, line_height: 20.0, weight: 500.0, tabular: false },
+    field_row_label: TypeStyle { family: "Sotto Text 600", size: 14.0, line_height: 20.0, weight: 600.0, tabular: false },
+    field_row_text: TypeStyle { family: "Sotto Text 400", size: 15.0, line_height: 20.0, weight: 400.0, tabular: false },
+    dialog_message: TypeStyle { family: "Sotto Text 400", size: 13.5, line_height: 20.0, weight: 400.0, tabular: false },
 };
 
 pub mod effects {
@@ -1363,6 +1471,10 @@ pub mod effects {
     pub const PLAY_PRESS_SCALE: f32 = 0.95;
     pub const MAIN_HOVER_BRIGHTNESS: f32 = 1.06;
     pub const ALBUM_TITLE_SHARE: f32 = 0.056;
+    pub const AWAY_OPACITY: f32 = 0.35;
+    pub const DROP_SCRIM_OPACITY: f32 = 0.72;
+    pub const NO_COVER_ICON_SHARE: f32 = 0.46;
+    pub const NO_COVER_ICON_SHARE_LARGE: f32 = 0.34;
 }
 
 /// Milliseconds.

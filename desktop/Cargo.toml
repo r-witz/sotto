@@ -19,6 +19,9 @@ gpui_platform = { git = "https://github.com/zed-industries/gpui", rev = "8e37b98
 image = { version = "0.25", default-features = false, features = ["png"] }
 sotto = { path = "../backend/bindings/rust" }
 
+# Characters and words, as a user sees them, for the text field.
+unicode-segmentation = "1"
+
 [profile.dev]
 opt-level = 1
 debug = "line-tables-only"

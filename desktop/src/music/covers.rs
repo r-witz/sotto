@@ -156,11 +156,6 @@ impl Covers {
             }
         });
     }
-
-    /// The memory of all pictures now, in bytes.
-    pub fn bytes(&self) -> usize {
-        self.bytes.get()
-    }
 }
 
 /// A picture for GPUI, from RGBA pixels.

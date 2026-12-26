@@ -2,16 +2,20 @@
 use crate::music::Music;
 use crate::pages;
 use gpui::{AnyView, App, AppContext, Context, Entity, EventEmitter, Global, ScrollHandle, Window};
-use sotto::{AlbumId, PlaylistId};
+use sotto::{AlbumId, ArtistId, PlaylistId};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Route {
     Home,
-    /// All albums.
-    Library,
+    Albums,
+    Artists,
+    Search,
     Album(AlbumId),
+    Artist(ArtistId),
     Playlist(PlaylistId),
     Settings,
+    /// All building blocks, for tests.
+    Blocks,
 }
 
 /// A visited page. Its scroll position stays, so that going back shows the same place again.

@@ -6,8 +6,9 @@ mod volume;
 
 use crate::music::Music;
 use crate::router::{Route, Router};
-use crate::theme::{Accent, Theme};
-use crate::ui::Overlays;
+use crate::search::Search;
+use crate::theme::{Accent, Layout, Theme};
+use crate::ui::{FIELD, Overlays};
 use backdrop::Backdrop;
 use gpui::{App, Context, Entity, FocusHandle, IntoElement, KeyBinding, Render, Rgba, Role, StyleRefinement, Window, actions, div, prelude::*, px, rgb};
 use player_bar::PlayerBar;
@@ -18,24 +19,30 @@ use std::task::Poll;
 /// How far an arrow key moves within a track, in seconds.
 pub const SKIP: f64 = 10.;
 
-actions!(sotto, [Toggle, Next, Previous, Forward, Backward, FocusNext, FocusPrevious, PageBack, PageForward, Escape, Quit]);
+actions!(sotto, [Toggle, Next, Previous, Forward, Backward, FocusNext, FocusPrevious, PageBack, PageForward, Find, Escape, Quit]);
 
 const KEYS: &str = "Sotto";
 
 pub fn bind_keys(cx: &mut App) {
     let here = Some(KEYS);
+    // These belong to a text field while the user writes in it.
+    let not_writing = format!("{KEYS} && !{FIELD}");
+    let free = Some(not_writing.as_str());
+    let mac = cfg!(target_os = "macos");
     cx.bind_keys([
-        KeyBinding::new("space", Toggle, here),
-        KeyBinding::new("n", Next, here),
-        KeyBinding::new("p", Previous, here),
-        KeyBinding::new("right", Forward, here),
-        KeyBinding::new("left", Backward, here),
+        KeyBinding::new("space", Toggle, free),
+        KeyBinding::new("n", Next, free),
+        KeyBinding::new("p", Previous, free),
+        KeyBinding::new("right", Forward, free),
+        KeyBinding::new("left", Backward, free),
+        KeyBinding::new("/", Find, free),
+        KeyBinding::new(if mac { "cmd-k" } else { "ctrl-k" }, Find, here),
         KeyBinding::new("tab", FocusNext, here),
         KeyBinding::new("shift-tab", FocusPrevious, here),
-        KeyBinding::new(if cfg!(target_os = "macos") { "cmd-[" } else { "alt-left" }, PageBack, here),
-        KeyBinding::new(if cfg!(target_os = "macos") { "cmd-]" } else { "alt-right" }, PageForward, here),
+        KeyBinding::new(if mac { "cmd-[" } else { "alt-left" }, PageBack, here),
+        KeyBinding::new(if mac { "cmd-]" } else { "alt-right" }, PageForward, here),
         KeyBinding::new("escape", Escape, here),
-        KeyBinding::new(if cfg!(target_os = "macos") { "cmd-q" } else { "ctrl-q" }, Quit, None),
+        KeyBinding::new(if mac { "cmd-q" } else { "ctrl-q" }, Quit, None),
     ]);
 }
 
@@ -87,7 +94,7 @@ impl Shell {
             focus,
             router,
             backdrop: cx.new(|_| Backdrop::new(window)),
-            sidebar: cx.new(Sidebar::new),
+            sidebar: cx.new(|cx| Sidebar::new(window, cx)),
             player: cx.new(|cx| PlayerBar::new(window, cx)),
             overlays: Overlays::entity(cx),
             lit: None,
@@ -124,7 +131,7 @@ fn accent(look: &Look) -> Accent {
 }
 
 impl Render for Shell {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         Music::covers(cx).next_frame(cx);
         let theme = Theme::get(cx);
         let sizes = theme.sizes;
@@ -136,7 +143,6 @@ impl Render for Shell {
             .right(px(sizes.bar_margin))
             .bottom(px(sizes.bar_bottom))
             .h(px(sizes.bar));
-        let _ = window;
         div()
             .id("sotto")
             .role(Role::Application)
@@ -147,11 +153,22 @@ impl Render for Shell {
             .on_action(|_: &Previous, _, cx| Music::library(cx).previous())
             .on_action(|_: &Forward, _, cx| Music::skip(SKIP, cx))
             .on_action(|_: &Backward, _, cx| Music::skip(-SKIP, cx))
-            .on_action(|_: &FocusNext, window, cx| window.focus_next(cx))
-            .on_action(|_: &FocusPrevious, window, cx| window.focus_prev(cx))
+            .on_action(|_: &FocusNext, window, cx| Overlays::step(true, window, cx))
+            .on_action(|_: &FocusPrevious, window, cx| Overlays::step(false, window, cx))
             .on_action(|_: &PageBack, window, cx| Router::step(-1, window, cx))
             .on_action(|_: &PageForward, window, cx| Router::step(1, window, cx))
-            .on_action(cx.listener(|this, _: &Escape, window, cx| window.focus(&this.focus, cx)))
+            .on_action(|_: &Find, window, cx| {
+                // The narrow sidebar has no room for the field. It is on the page then.
+                if Theme::get(cx).layout == Layout::Narrow {
+                    Router::go(Route::Search, window, cx);
+                }
+                Search::focus(window, cx);
+            })
+            .on_action(cx.listener(|this, _: &Escape, window, cx| {
+                if !Overlays::dismiss(window, cx) {
+                    window.focus(&this.focus, cx);
+                }
+            }))
             .on_action(|_: &Quit, window, _| window.remove_window())
             // The side buttons of a mouse.
             .on_mouse_down(gpui::MouseButton::Navigate(gpui::NavigationDirection::Back), |_, window, cx| Router::step(-1, window, cx))

@@ -29,7 +29,6 @@ pub struct IconButton {
     icon_size: Pixels,
     ground: Ground,
     on: Option<bool>,
-    filled: bool,
     off: bool,
     action: Option<Action>,
 }
@@ -45,7 +44,6 @@ impl IconButton {
             icon_size: px(20.),
             ground: Ground::None,
             on: None,
-            filled: false,
             off: false,
             action: None,
         }
@@ -66,11 +64,6 @@ impl IconButton {
     /// Dimmed and without effect.
     pub fn off(mut self, off: bool) -> Self {
         self.off = off;
-        self
-    }
-    /// The colour of the main text instead of the quieter one.
-    pub fn strong(mut self) -> Self {
-        self.filled = true;
         self
     }
     pub fn action(mut self, action: impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static) -> Self {
@@ -95,7 +88,6 @@ impl RenderOnce for IconButton {
         };
         let colour = match self.on {
             Some(true) => theme.accent.line,
-            _ if self.filled => theme.colours.text,
             _ => colour,
         };
         let size = self.size * scale;

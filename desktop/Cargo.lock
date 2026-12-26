@@ -4461,6 +4461,7 @@ dependencies = [
  "gpui_platform",
  "image",
  "sotto",
+ "unicode-segmentation",
 ]
 
 [[package]]

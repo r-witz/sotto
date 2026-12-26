@@ -479,16 +479,6 @@ pub fn playlist_name() -> &'static str {
     "Name"
 }
 
-/// playlist.create
-pub fn playlist_create() -> &'static str {
-    "Create"
-}
-
-/// playlist.rename
-pub fn playlist_rename() -> &'static str {
-    "Rename"
-}
-
 /// playlist.edit
 pub fn playlist_edit() -> &'static str {
     "Edit"
@@ -924,14 +914,9 @@ pub fn menu_new_playlist() -> &'static str {
     "New playlist"
 }
 
-/// menu.rename
-pub fn menu_rename() -> &'static str {
-    "Rename"
-}
-
 /// menu.edit
 pub fn menu_edit() -> &'static str {
-    "Edit tracks"
+    "Edit"
 }
 
 /// menu.delete
@@ -2307,4 +2292,99 @@ pub fn genre_around_the_world() -> &'static str {
 /// genre.soundtracks
 pub fn genre_soundtracks() -> &'static str {
     "Soundtracks"
+}
+
+/// month.january
+pub fn month_january() -> &'static str {
+    "January"
+}
+
+/// month.february
+pub fn month_february() -> &'static str {
+    "February"
+}
+
+/// month.march
+pub fn month_march() -> &'static str {
+    "March"
+}
+
+/// month.april
+pub fn month_april() -> &'static str {
+    "April"
+}
+
+/// month.may
+pub fn month_may() -> &'static str {
+    "May"
+}
+
+/// month.june
+pub fn month_june() -> &'static str {
+    "June"
+}
+
+/// month.july
+pub fn month_july() -> &'static str {
+    "July"
+}
+
+/// month.august
+pub fn month_august() -> &'static str {
+    "August"
+}
+
+/// month.september
+pub fn month_september() -> &'static str {
+    "September"
+}
+
+/// month.october
+pub fn month_october() -> &'static str {
+    "October"
+}
+
+/// month.november
+pub fn month_november() -> &'static str {
+    "November"
+}
+
+/// month.december
+pub fn month_december() -> &'static str {
+    "December"
+}
+
+/// month.inYear
+pub fn month_in_year(month: &str, year: &str) -> String {
+    format!("{} {}", month, year)
+}
+
+/// spoken.album
+pub fn spoken_album(title: &str, artist: &str) -> String {
+    format!("{}, {}, album", title, artist)
+}
+
+/// spoken.artist
+pub fn spoken_artist(name: &str) -> String {
+    format!("{}, artist", name)
+}
+
+/// spoken.playlist
+pub fn spoken_playlist(name: &str, tracks: &str) -> String {
+    format!("{}, playlist, {}", name, tracks)
+}
+
+/// spoken.track
+pub fn spoken_track(title: &str, artist: &str, length: &str) -> String {
+    format!("{}, {}, {}", title, artist, length)
+}
+
+/// spoken.liked
+pub fn spoken_liked() -> &'static str {
+    "liked"
+}
+
+/// spoken.notHere
+pub fn spoken_not_here() -> &'static str {
+    "not on this device"
 }
