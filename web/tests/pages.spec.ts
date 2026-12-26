@@ -108,7 +108,7 @@ test.describe('in a narrow window', () => {
     await openLibrary(page);
     const bar = page.getByRole('navigation').first();
     await expect(bar.getByRole('link', { name: 'Playlists' })).toBeVisible();
-    await expect(bar.getByRole('link', { name: 'Search' })).toBeVisible();
+    await expect(bar.getByRole('button', { name: 'Search' })).toBeVisible();
     await page.setViewportSize({ width: 1280, height: 700 });
     await expect(bar.getByRole('link', { name: 'Playlists' })).toBeHidden();
   });

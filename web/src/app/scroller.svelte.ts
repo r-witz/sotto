@@ -63,7 +63,12 @@ export class Scroller {
   }
 
   /** Unless somebody types, or something on the page has the focus already. */
-  focus(): void { if (!document.activeElement?.matches('input') && !this.#element?.contains(document.activeElement)) this.#element?.focus({ preventScroll: true }); }
+  focus(): void {
+    if (document.activeElement?.matches('input') || this.#element?.contains(document.activeElement)) return;
+    const title = this.#element?.querySelector('h1'); // so that a screen reader begins with it
+    if (title) title.tabIndex = -1;
+    (title ?? this.#element)?.focus({ preventScroll: true });
+  }
 
   /** Where an element is in the whole page. */
   offsetOf(element: Element): number {

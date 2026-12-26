@@ -19,7 +19,7 @@ test('plays an album and shows where it is', async ({ page }) => {
 });
 
 test('the position follows the pointer and the keys', async ({ page }) => {
-  await page.getByRole('button', { name: /^Play .+/ }).nth(2).click();
+  await page.locator('[data-row="2"] .number').click();
   await player(page).getByRole('button', { name: 'Pause' }).click();
   const slider = player(page).getByRole('slider', { name: 'Position' }), box = (await slider.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);

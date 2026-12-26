@@ -31,7 +31,7 @@ let selected = $state.raw(-1);
 </Hero>
 
 {#each data.discs as disc (disc.from)}
-  {#if data.discs.length > 1}<h2>{albumDisc(disc.number)}</h2>{/if}
+  {#if data.discs.length > 1}<h3>{albumDisc(disc.number)}</h3>{/if}
   <div class="tracks">
     <VirtualList count={disc.to - disc.from} height={layout.size(rowAlbum)} label={data.discs.length > 1 ? albumDisc(disc.number) : albumTitle(album)}>
       {#snippet row(index, reach)}
@@ -51,6 +51,6 @@ let selected = $state.raw(-1);
 
 <style>
   .tracks { padding: 0 var(--rows-margin); }
-  h2 { height: 46px; display: flex; align-items: flex-end; padding: 0 calc(var(--rows-margin) + 12px) 6px; font: var(--type-menu-heading); color: var(--text2); }
-  h2:first-of-type { height: 30px; }
+  h3 { height: 46px; display: flex; align-items: flex-end; padding: 0 calc(var(--rows-margin) + 12px) 6px; font: var(--type-menu-heading); color: var(--text2); }
+  h3:first-of-type { height: 30px; }
 </style>

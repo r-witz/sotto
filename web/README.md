@@ -76,13 +76,17 @@ The first file, with all that is needed to start and to use the library, has to 
 
 | 26 December 2026 | Brotli | gzip |
 |---|---|---|
-| First file | 43.9 KB | 49.6 KB |
-| `src/more.ts`, fetched 1.5 seconds later | 16.0 KB | 18.0 KB |
+| First file | 43.6 KB | 49.1 KB |
+| `src/more.ts`, fetched 1.5 seconds later | 20.0 KB | 22.5 KB |
 | The service worker | 0.8 KB | 1.0 KB |
-| **Together** | **60.6 KB** | **68.4 KB** |
+| **Together** | **64.4 KB** | **72.6 KB** |
 | Svelte's runtime, part of the first file | 14.4 KB | 15.8 KB |
 
-`tests/build.spec.ts` guards the first file, and a ceiling for all of it that may only go down. Whoever raises it adds a line here that says why. So:
+`tests/build.spec.ts` guards the first file, and a ceiling for all of it that may only go down. Whoever raises it adds a line here that says why.
+
+- 61 to 65 KB: the search, with recent searches, the best match, hits in lyrics, and the pages of genres and decades.
+
+So:
 
 - **State is always `$state.raw`.** Replace objects and arrays, never change them inside: `list = [...list, one]`. The build refuses `$state`, because its proxies
   are left out of the app.
@@ -94,7 +98,7 @@ The first file, with all that is needed to start and to use the library, has to 
 - **Let CSS decide where it can**: hover, focus, wide or narrow, the first or the last of its kind. An `{#if}` costs about 100 bytes, a class about 30, a rule in the style sheet
   no JavaScript at all.
 - **No `<svelte:element>`.** It alone costs 2 KB. Write the two elements, and share what is in them with a snippet.
-- **What is not needed in the first second belongs into `src/more.ts`**: every page but Home, the library and the album, and every dialog.
+- **What is not needed in the first second belongs into `src/more.ts`**: every page but Home, the library and the album, every dialog, and the menu.
 - **Use the building blocks.** A second component costs more than one more property of the first.
 
 `build/texts.ts` writes every fixed text into the component before Svelte compiles it, so a word costs only its letters. `build/worker.ts` makes the service worker (`src/worker.ts`).

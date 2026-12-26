@@ -76,7 +76,7 @@ test('a track that was found is played and removed at its own place', async ({ p
   await rows(page).first().getByRole('button').first().focus();
   await page.keyboard.press('Delete');
   await expect(page.getByRole('heading', { name: 'No track matches' })).toBeVisible();
-  await page.getByRole('searchbox').press('Escape');
+  await page.getByRole('searchbox', { name: 'Find in this playlist' }).press('Escape');
   await expect.poll(() => titles(page)).toEqual(all.toSpliced(6, 1));
 });
 
@@ -124,7 +124,7 @@ test('the page of an artist leads to albums and similar artists', async ({ page 
   await expect(page.getByText('4 albums, 40 tracks')).toBeVisible();
   await expect(page.getByRole('list', { name: 'Most played' }).getByRole('listitem')).toHaveCount(5);
   await expect(page.getByRole('list', { name: 'Albums' }).getByRole('listitem')).toHaveCount(4);
-  const similar = page.getByRole('main').getByRole('list').last().getByRole('link').first(), name = await similar.getAttribute('aria-label') ?? await similar.innerText();
+  const similar = page.getByRole('main').getByRole('list').last().getByRole('link').first(), name = (await similar.getAttribute('aria-label'))!.replace(/, artist$/, '');
   await similar.click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 });

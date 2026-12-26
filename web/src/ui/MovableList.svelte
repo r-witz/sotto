@@ -1,5 +1,5 @@
 <script lang="ts">
-// A long list whose rows can be moved and taken out. A row is dragged at its handle, any element with data-grip, or moved with the arrow keys there.
+// A long list whose rows can be moved and taken out, as far as there are functions for it. A row is dragged at its handle, any element with data-grip, or moved with the arrow keys there.
 // Everywhere in a row, Alt with an arrow key moves it, and Delete takes it out.
 import { flushSync, type Snippet } from 'svelte';
 import { follow } from '$/app/drag';
@@ -16,8 +16,8 @@ interface Props {
   label: string;
   onnear?(from: number, to: number): Promise<void>;
   /** These two must change the list at once. */
-  onmove(from: number, to: number): void;
-  onremove(index: number): void;
+  onmove?(from: number, to: number): void;
+  onremove?(index: number): void;
   scroller?: Scroller;
   /** A mouse can take any part of a row. */
   anywhere?: boolean;
@@ -34,7 +34,7 @@ const indexOf = (target: EventTarget | null) => Number((target as Element).close
 
 function press(event: PointerEvent) {
   const grip = (event.target as Element).closest('[data-grip]'), from = indexOf(event.target), rows = count;
-  if (event.button || from < 0 || !(grip || (anywhere && event.pointerType === 'mouse' && !(event.target as Element).closest('button')))) return;
+  if (!onmove || event.button || from < 0 || !(grip || (anywhere && event.pointerType === 'mouse' && !(event.target as Element).closest('button')))) return;
   event.preventDefault();
   const start = event.clientY + scroller.top, top = box.getBoundingClientRect().top + scroller.top - scroller.offsetOf(box);
   let y = event.clientY, stop = () => {};
@@ -50,7 +50,7 @@ function press(event: PointerEvent) {
   }, () => {
     if (held < 0) return;
     const to = place, left = way - (to - from) * height;
-    flushSync(() => { end(); if (to !== from) onmove(from, to); });
+    flushSync(() => { end(); if (to !== from) onmove!(from, to); });
     for (const line of lines()) if (indexOf(line) === to) arrive(line.firstElementChild!, `translateY(${left}px)`);
   });
   function end() { stop(); held = place = -1; }
@@ -58,7 +58,7 @@ function press(event: PointerEvent) {
 
 function remove(index: number) {
   const focus = box.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
-  flushSync(() => onremove(index));
+  flushSync(() => onremove!(index));
   for (const line of lines()) if (indexOf(line) >= index) arrive(line.firstElementChild!, `translateY(${height}px)`);
   if (focus?.isConnected && count) void list.go(Math.min(index, count - 1), focus);
 }
@@ -66,14 +66,14 @@ function remove(index: number) {
 function key(event: KeyboardEvent) {
   const target = event.target as HTMLElement, from = indexOf(target);
   if (from < 0 || event.ctrlKey || event.metaKey) return;
-  const by = event.altKey || target.closest('[data-grip]') ? { ArrowUp: -1, ArrowDown: 1 }[event.key] : undefined;
-  if (!by && event.key !== 'Delete') return;
+  const by = onmove && (event.altKey || target.closest('[data-grip]')) ? { ArrowUp: -1, ArrowDown: 1 }[event.key] : undefined;
+  if (!by && !(onremove && event.key === 'Delete')) return;
   event.preventDefault();
   event.stopPropagation();
   if (!by) return remove(from);
   const to = from + by;
   if (to < 0 || to >= count) return;
-  flushSync(() => onmove(from, to));
+  flushSync(() => onmove!(from, to));
   for (const line of lines()) if (indexOf(line) === from || indexOf(line) === to) arrive(line.firstElementChild!, `translateY(${(indexOf(line) === to ? -by : by) * height}px)`);
   void list.go(to, target);
 }

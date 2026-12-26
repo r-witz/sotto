@@ -1,8 +1,7 @@
 <script lang="ts">
 // Draws the menu or dialog that is open, and the message.
 import { closeOverlay, overlay } from './overlay.svelte';
-import Dialog from './Dialog.svelte';
-import Menu from './Menu.svelte';
+import { more } from '$/app/more.svelte';
 
 const open = $derived(overlay.menu !== null || overlay.dialog !== null);
 function press(event: PointerEvent) {
@@ -13,8 +12,8 @@ function press(event: PointerEvent) {
 </script>
 
 <div class={['layer', { open, dim: overlay.dialog !== null }]} onpointerdown={press} oncontextmenu={(event) => event.preventDefault()} role="presentation">
-  {#if overlay.menu}{#key overlay.menu}<Menu place={overlay.menu.place} content={overlay.menu.content} />{/key}{/if}
-  {#if overlay.dialog}{#key overlay.dialog}<Dialog dialog={overlay.dialog} />{/key}{/if}
+  {#if overlay.menu && more.now}{#key overlay.menu}<more.now.Menu place={overlay.menu.place} content={overlay.menu.content} />{/key}{/if}
+  {#if overlay.dialog && more.now}{#key overlay.dialog}<more.now.Dialog dialog={overlay.dialog} />{/key}{/if}
 </div>
 
 <div class={['message', { shown: overlay.message !== null, low: overlay.dialog !== null }]} role="status">

@@ -6,5 +6,7 @@ export { default as artist } from './pages/artist';
 export { default as playlist } from './pages/playlist';
 export { default as search } from './pages/search/page';
 export { decade, genre } from './pages/search/shelf';
+export { default as Dialog } from './ui/Dialog.svelte';
+export { default as Menu } from './ui/Menu.svelte';
 export { LargePlayer, Panel } from './player/large';
 export { choose, Drop, openSignIn, settings, Welcome } from './sources';

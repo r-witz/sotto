@@ -2,7 +2,7 @@
 // A cover with a name under it, in a grid.
 import type { Snippet } from 'svelte';
 import type { Id } from 'sotto';
-import { playerPlayThing, playerTitleAndArtist } from '$/shared/texts';
+import { playerPlayThing } from '$/shared/texts';
 import Bars from './Bars.svelte';
 import Cover from './Cover.svelte';
 import Icon from './Icon.svelte';
@@ -12,6 +12,8 @@ interface Props {
   /** In the place of the cover. */
   art?: Snippet;
   title: string;
+  /** All of it for a screen reader. */
+  spoken: string;
   detail: string;
   href: string;
   /** Where the second line leads, if anywhere. */
@@ -26,17 +28,17 @@ interface Props {
   onplay?(): void;
   onmenu?(event: MouseEvent): void;
 }
-let { cover = 0, art, title, detail, href, detailHref, width, round = false, current = false, reach = true, onplay, onmenu }: Props = $props();
+let { cover = 0, art, title, spoken, detail, href, detailHref, width, round = false, current = false, reach = true, onplay, onmenu }: Props = $props();
 </script>
 
 <div class={['tile', { round }]} data-tile oncontextmenu={onmenu && ((event) => { event.preventDefault(); onmenu(event); })} role="presentation">
   <div class="art">
-    <a {href} tabindex={reach ? 0 : -1} aria-label={detail ? playerTitleAndArtist(title, detail) : title}>{#if art}{@render art()}{:else}<Cover {cover} size={width} {round} />{/if}</a>
+    <a {href} tabindex={reach ? 0 : -1} aria-label={spoken}>{#if art}{@render art()}{:else}<Cover {cover} size={width} {round} />{/if}</a>
     {#if onplay}<button type="button" class="go" tabindex="-1" aria-label={playerPlayThing(title)} onclick={onplay}><Icon name="play" /></button>{/if}
     {#if current && !round}<span class="badge"><Bars /></span>{/if}
   </div>
-  <div class="name"><span class="cut">{title}</span>{#if current && round}<Bars />{/if}</div>
-  {#if detailHref}<a class="detail cut" href={detailHref} tabindex="-1">{detail}</a>{:else}<div class="detail cut">{detail}</div>{/if}
+  <div class="name" aria-hidden="true"><span class="cut">{title}</span>{#if current && round}<Bars />{/if}</div>
+  {#if detailHref}<a class="detail cut" href={detailHref} tabindex="-1" aria-hidden="true">{detail}</a>{:else}<div class="detail cut" aria-hidden="true">{detail}</div>{/if}
 </div>
 
 <style>

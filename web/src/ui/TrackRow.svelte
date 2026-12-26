@@ -9,7 +9,7 @@ import { isLiked, toggleLike } from '$/backend/likes.svelte';
 import { player } from '$/backend/player.svelte';
 import { openTrackMenu } from '$/menus/track';
 import { time } from '$/shared/format';
-import { playerLike, playerLiked, playerMoreFor, playerPause, playerPlayTrack, playlistMoveTrack, playlistRemoveTrack, problemFileMissing } from '$/shared/texts';
+import { playerLike, playerLiked, playerMoreFor, playlistMoveTrack, playlistRemoveTrack, problemFileMissing, spokenLiked, spokenNotHere, spokenTrack } from '$/shared/texts';
 import { rowCover } from '$/shared/tokens';
 import Bars from './Bars.svelte';
 import Cover from './Cover.svelte';
@@ -42,30 +42,35 @@ let { track, number, short = false, selected = false, reach = false, query, extr
 
 const current = $derived(track !== undefined && player.state.track === track.id);
 const liked = $derived(track !== undefined && isLiked(track));
+const away = $derived(track !== undefined && (track.gone || (library.offline && !track.here)));
 const tabindex = $derived(reach ? 0 : -1);
+/** On a phone the row has no number, and its title plays it. */
+const bare = $derived(!short && layout.phone);
+/** The whole row for a screen reader. It is said once, by the button that plays it. */
+const spoken = $derived(track && [spokenTrack(track.title, artistOf(track), time(track.length)), liked ? spokenLiked : '', away ? spokenNotHere : ''].filter(Boolean).join(', '));
 const play = () => (track!.gone ? say(problemFileMissing(track!.title)) : onplay());
 const press = () => (current ? player.toggle() : play());
 const menu = (event: MouseEvent, place: Element | { x: number; y: number }) => { event.preventDefault(); if (track) openTrackMenu(place, track, extra); };
 </script>
 
 <div
-  class={['track', short ? 'short' : 'full', { current, selected, away: track?.gone || (library.offline && !track?.here), edited: onremove }]}
+  class={['track', short ? 'short' : 'full', { current, selected, away, movable, edited: onremove }]}
   role="presentation"
   oncontextmenu={(event) => onremove ? event.preventDefault() : menu(event, { x: event.clientX, y: event.clientY })}
 >
   {#if track}
-    <button type="button" class="number num" {tabindex} disabled={onremove !== undefined} aria-label={current && player.playing ? playerPause : playerPlayTrack(track.title)} onclick={press}>
+    <button type="button" class="number num" {tabindex} disabled={onremove !== undefined} aria-label={spoken} aria-current={current} onclick={press}>
       {#if current}<span class="bars"><Bars /></span>{:else}<span class="digits">{number}</span>{/if}
       <span class="symbol"><Icon name={current && player.playing ? 'pause' : 'play'}/></span>
     </button>
-    <button type="button" class="title" tabindex="-1" disabled={onremove !== undefined} onclick={() => (layout.phone ? press() : onselect?.())} ondblclick={() => { if (!layout.phone) play(); }}>
+    <button type="button" class="title" tabindex="-1" aria-label={bare ? spoken : undefined} aria-hidden={!bare} disabled={onremove !== undefined} onclick={() => (layout.phone ? press() : onselect?.())} ondblclick={() => { if (!layout.phone) play(); }}>
       {#if !short}<span class="art"><Cover cover={track.cover} size={layout.size(rowCover)} /></span>{/if}
       <span class="words"><b class="cut">{track.title}</b>{#if !short && layout.phone}<small class="cut">{artistOf(track)}</small>{/if}</span>
     </button>
     {#if !short && !layout.phone}
-      {#if track.artist}<a class="cell cut" tabindex="-1" href={href('/artist/' + track.artist)}><Marked text={track.artistName} {query} /></a>{:else}<span class="cell cut">{artistOf(track)}</span>{/if}
-      {#if track.album}<a class="cell album cut" tabindex="-1" href={href('/album/' + track.album)}>{track.albumTitle}</a>{:else}<span class="cell album"></span>{/if}
-      <span class="cell quality num">{shortFormat(track.format)}</span>
+      {#if track.artist}<a class="cell cut" tabindex="-1" aria-hidden="true" href={href('/artist/' + track.artist)}><Marked text={track.artistName} {query} /></a>{:else}<span class="cell cut" aria-hidden="true">{artistOf(track)}</span>{/if}
+      {#if track.album}<a class="cell album cut" tabindex="-1" aria-hidden="true" href={href('/album/' + track.album)}>{track.albumTitle}</a>{:else}<span class="cell album"></span>{/if}
+      <span class="cell quality num" aria-hidden="true">{shortFormat(track.format)}</span>
     {/if}
     <span class="tools">
       {#if onremove}<IconButton icon="close" look="row" label={playlistRemoveTrack(track.title)} {tabindex} onclick={onremove} />
@@ -77,7 +82,7 @@ const menu = (event: MouseEvent, place: Element | { x: number; y: number }) => {
       {/if}
     </span>
     {#if movable}<button type="button" class="grip" data-grip {tabindex} aria-label={playlistMoveTrack(track.title)}><Icon name="grip" /></button>
-    {:else if short || !layout.phone}<span class="length num">{time(track.length)}</span>{/if}
+    {:else if short || !layout.phone}<span class="length num" aria-hidden="true">{time(track.length)}</span>{/if}
   {/if}
 </div>
 
@@ -105,7 +110,8 @@ const menu = (event: MouseEvent, place: Element | { x: number; y: number }) => {
   .number:focus-visible .symbol { visibility: visible; }
   .number:focus-visible :is(.digits, .bars) { visibility: hidden; }
   .edited .tools { opacity: 1; }
-  .edited .title { cursor: inherit; }
+  .edited :is(.number, .title, .cell) { pointer-events: none; }
+  .movable { cursor: grab; }
   .grip { width: 40px; height: 36px; margin-right: -10px; justify-self: end; display: grid; place-items: center; color: var(--text3); cursor: grab; touch-action: none; }
   @media (hover: hover) {
     .track:hover { background: var(--row-on); }

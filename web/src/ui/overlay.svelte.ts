@@ -2,8 +2,9 @@
 import type { Component } from 'svelte';
 import type { Change, Id, Playlist } from 'sotto';
 import type { IconName } from '$/shared/icons';
+import { more } from '$/app/more.svelte';
 import { library } from '$/backend/library.svelte';
-import { messageCannotUndo, messageUndo } from '$/shared/texts';
+import { messageCannotUndo, messageUndo, problemNoConnection } from '$/shared/texts';
 import { toastLongTime, toastShortTime } from '$/shared/tokens';
 
 export interface MenuItem {
@@ -70,7 +71,10 @@ function drop(): void {
   was?.onclose?.();
 }
 
-export function openMenu(place: Place, content: MenuContent): void { opens(); drop(); menu = { place, content }; }
+export function openMenu(place: Place, content: MenuContent): void {
+  opens();
+  more.load().then(() => { drop(); menu = { place, content }; }, () => say(problemNoConnection)); // what draws it is not in the first file
+}
 export function openDialog(component: Component<{ data: any }>, label: string, { small, data, onclose }: DialogOptions = {}): void {
   opens();
   drop();
@@ -101,10 +105,10 @@ export function undo(): void {
   run?.();
 }
 
-/** The same for a change that the backend can undo. A change of 0 means that nothing changed. Without a text it says nothing: what changed is in sight. */
+/** The same for a change that the backend can undo. A change of 0 means that nothing changed. */
 export async function sayChange(text: string, change: Promise<Change>): Promise<void> {
   const back = noteChange(change);
-  if ((await change) && text) say(text, back);
+  if (await change) say(text, back);
 }
 
 /** For a change that everybody can see without words: Ctrl+Z takes it back, also before the backend has answered. Returns how. */

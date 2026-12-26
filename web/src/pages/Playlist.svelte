@@ -1,5 +1,5 @@
 <script lang="ts">
-import { Kind, LIKED } from 'sotto';
+import { Kind, LIKED, type Change, type Id } from 'sotto';
 import { layout } from '$/app/layout.svelte';
 import { playlistTitle } from '$/app/names';
 import { router } from '$/app/router.svelte';
@@ -13,7 +13,7 @@ import { albumCover } from '$/shared/tokens';
 import Empty from '$/ui/Empty.svelte';
 import Finder from '$/ui/Finder.svelte';
 import Hero from '$/ui/Hero.svelte';
-import { overlay, sayChange } from '$/ui/overlay.svelte';
+import { noteChange, overlay, sayChange } from '$/ui/overlay.svelte';
 import PlaylistCover from '$/ui/PlaylistCover.svelte';
 import TrackRows from '$/ui/TrackRows.svelte';
 import { tools, type PlaylistData } from './playlist';
@@ -36,21 +36,30 @@ function play(start: number) {
   else player.play(Kind.PLAYLIST, id, start);
 }
 
-/** Where one of the found tracks is in the whole playlist. The same track may be there more than once. */
-async function placeOf(index: number): Promise<number> {
-  if (!tools.find) return index;
-  const { ids } = data.tracks.list, track = ids[index], all = await library.api.list(Kind.TRACK, { of: Kind.PLAYLIST, id, first: 0 });
-  let before = ids.subarray(0, index).filter((one) => one === track).length;
-  return all.ids.findIndex((one) => one === track && !before--);
+/** What was changed in a list, until the backend gives a new one. */
+let changed = $state.raw<{ tracks: PlaylistData['tracks']; order: readonly number[] }>();
+const order = $derived(changed?.tracks === data.tracks ? changed.order : undefined);
+/** One change after the other, because each says a place in the list that the one before has left. */
+let work: Promise<unknown> = Promise.resolve();
+function change(to: readonly number[], run: () => Promise<Change>): Promise<Change> {
+  const mine = (changed = { tracks: data.tracks, order: to }), done = work.then(run);
+  work = done.then(() => router.reload()).catch(() => {}).then(() => { if (changed === mine) changed = undefined; });
+  return done;
 }
-async function remove(index: number) {
-  const name = data.tracks.at(index)?.title ?? '', place = await placeOf(index);
-  await sayChange(text.messageRemovedFromPlaylist(name), library.api.playlistRemove(id, place, 1));
-  await router.reload();
+const orderNow = () => order ?? Array.from({ length: data.tracks.count }, (_, index) => index);
+/** Where a track is in the whole playlist, if so many of the same are before it. */
+async function placeOf(track: Id, before: number): Promise<number> {
+  const { ids } = await library.api.list(Kind.TRACK, { of: Kind.PLAYLIST, id, first: 0 });
+  return ids.findIndex((one) => one === track && !before--);
 }
-async function move(from: number, to: number) {
-  await sayChange('', library.api.playlistMove(id, from, to));
-  await router.reload();
+function remove(index: number) {
+  const now = orderNow(), ids = now.map((at) => data.tracks.id(at)), track = ids[index]!, name = data.tracks.at(now[index]!)?.title ?? '', found = tools.find !== '';
+  const before = ids.slice(0, index).filter((one) => one === track).length;
+  void sayChange(text.messageRemovedFromPlaylist(name), change(now.toSpliced(index, 1), async () => library.api.playlistRemove(id, found ? await placeOf(track, before) : index, 1)));
+}
+function move(from: number, to: number) {
+  const now = orderNow();
+  noteChange(change(now.toSpliced(from, 1).toSpliced(to, 0, now[from]!), () => library.api.playlistMove(id, from, to)));
 }
 
 function rename(event: Event & { currentTarget: HTMLInputElement }) {
@@ -89,7 +98,7 @@ function begin(field: HTMLInputElement) {
   </Hero>
 </div>
 {#if data.tracks.count}
-  <TrackRows tracks={data.tracks} label={title} onplay={play} onremove={changes ? remove : undefined} editing={edited} onmove={liked ? undefined : move} />
+  <TrackRows tracks={data.tracks} {order} label={title} onplay={play} onremove={changes ? remove : undefined} editing={edited} onmove={liked ? undefined : move} />
 {:else if tools.find}<Empty title={text.libraryNoTrackMatches} detail={text.libraryTryFewerWords} />
 {:else}<Empty title={liked ? text.playlistLikedEmpty : text.playlistEmpty} detail={liked ? text.playlistLikedEmptyDetail : text.playlistEmptyDetail} />{/if}
 
