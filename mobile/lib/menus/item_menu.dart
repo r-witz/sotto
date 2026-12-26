@@ -41,7 +41,7 @@ Future<void> showItemMenu(BuildContext context, Item item, {VoidCallback? onEdit
     subtitle: subtitle,
     items: [
       MenuItem.big(SottoIcons.pin, pinned ? Texts.menuPinned : Texts.menuPin, pin, on: pinned),
-      ...sharedItems(context, item, title),
+      ...sharedItems(context, found, title),
       if (found is Playlist) ...playlistItems(context, found, onEdit: onEdit),
     ],
   );

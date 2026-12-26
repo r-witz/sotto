@@ -102,7 +102,7 @@ class _Menu extends StatelessWidget {
         ],
         if (heading.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+            padding: choices ? const EdgeInsets.fromLTRB(10, 8, 10, 4) : const EdgeInsets.fromLTRB(12, 4, 12, 8),
             child: Semantics(
               header: true,
               child: choices ? Words(heading, types.menuHeading, color: palette.text2) : Words(heading, types.menuTitle, color: palette.text),

@@ -169,12 +169,8 @@ class _PlaylistPageState extends State<PlaylistPage> with SingleTickerProviderSt
   }
 
   Widget _nothing(String find) => find.isNotEmpty
-      ? const Empty(title: Texts.libraryNoTrackMatches, detail: Texts.libraryTryFewerWords, centred: true)
-      : Empty(
-          title: _liked ? Texts.playlistLikedEmpty : Texts.playlistEmpty,
-          detail: _liked ? Texts.playlistLikedEmptyDetail : Texts.playlistEmptyDetail,
-          centred: true,
-        );
+      ? const Empty(title: Texts.libraryNoTrackMatches, detail: Texts.libraryTryFewerWords)
+      : Empty(title: _liked ? Texts.playlistLikedEmpty : Texts.playlistEmpty, detail: _liked ? Texts.playlistLikedEmptyDetail : Texts.playlistEmptyDetail);
 
   Widget _editList(Rows<Track> tracks) {
     _keepMarks(tracks.length);
@@ -249,7 +245,7 @@ class _NameField extends StatefulWidget {
 }
 
 class _NameFieldState extends State<_NameField> {
-  late final _text = TextEditingController(text: widget.name)..selection = TextSelection(baseOffset: 0, extentOffset: widget.name.length);
+  late final _text = TextEditingController(text: widget.name);
   late final _focus = FocusNode()..addListener(_left);
 
   void _left() {
@@ -266,7 +262,10 @@ class _NameFieldState extends State<_NameField> {
   void initState() {
     super.initState();
     // Only a new playlist asks for its name at once. Otherwise the keyboard would cover the rows.
-    if (widget.name.startsWith(Texts.playlistNewName)) WidgetsBinding.instance.addPostFrameCallback((_) => _focus.requestFocus());
+    if (widget.name.startsWith(Texts.playlistNewName)) {
+      _text.selection = TextSelection(baseOffset: 0, extentOffset: widget.name.length);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _focus.requestFocus());
+    }
   }
 
   @override

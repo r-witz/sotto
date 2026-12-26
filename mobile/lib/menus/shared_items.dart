@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:sotto/sotto.dart' show DownloadState, Item;
+import 'package:sotto/sotto.dart' show DownloadState, Item, Playlist;
 
 import '../music/music.dart';
 import '../music/words.dart';
@@ -22,8 +22,11 @@ List<MenuItem> sharedItems(BuildContext context, Item item, String title) {
         final had = kept || download.running, change = sotto.download(item, !had);
         toast.show(had ? Texts.messageRemovedFromDevice : Texts.messageDownloading(title), undo: change);
       }, on: kept),
-    MenuItem(SottoIcons.next, Texts.menuPlayNext, () => toast.show(Texts.messageWillPlayNext(title), undo: sotto.playNext(item))),
-    MenuItem(SottoIcons.queue, Texts.menuAddToQueue, () => toast.show(Texts.messageAddedToQueue(title), undo: sotto.playLast(item))),
+    // An empty playlist has nothing to play.
+    if (item is! Playlist || item.tracks > 0) ...[
+      MenuItem(SottoIcons.next, Texts.menuPlayNext, () => toast.show(Texts.messageWillPlayNext(title), undo: sotto.playNext(item))),
+      MenuItem(SottoIcons.queue, Texts.menuAddToQueue, () => toast.show(Texts.messageAddedToQueue(title), undo: sotto.playLast(item))),
+    ],
   ];
 }
 

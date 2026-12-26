@@ -241,7 +241,7 @@ class _BestState extends State<_Best> implements CoverSource {
                 radius: Panel.round,
                 child: SizedBox.square(
                   dimension: sizes.bestPlay,
-                  child: Center(child: Glyph(SottoIcons.play, size: 20, color: context.accent.onFill)),
+                  child: Center(child: Glyph(SottoIcons.play, size: 24, color: context.accent.onFill)),
                 ),
               ),
             ),

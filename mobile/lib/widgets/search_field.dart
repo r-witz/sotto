@@ -85,7 +85,13 @@ class _SearchFieldState extends State<SearchField> {
                 if (_text.text.isEmpty && widget.onClose == null)
                   SizedBox(width: before)
                 else
-                  IconPress(SottoIcons.close, label: Texts.searchClear, iconSize: 18, size: high < 44 ? high : 44, onTap: _clear),
+                  IconPress(
+                    SottoIcons.close,
+                    label: Texts.searchClear,
+                    size: high < 44 ? high : 44,
+                    color: widget.onClose == null ? null : palette.text,
+                    onTap: _clear,
+                  ),
               ],
             ),
           ),

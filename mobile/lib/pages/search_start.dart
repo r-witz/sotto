@@ -91,7 +91,7 @@ class _Recent extends StatelessWidget {
         label: row.spoken,
         onTap: (cover) => Nav.of(context).open(ItemPlace(Item(row.kind, row.id)), from: cover),
         onLongPress: () => showItemMenu(context, row),
-        end: IconPress(SottoIcons.close, label: Texts.searchRemoveRecent(row.name), iconSize: 18, color: context.palette.text3, onTap: onForget),
+        end: IconPress(SottoIcons.close, label: Texts.searchRemoveRecent(row.name), color: context.palette.text3, onTap: onForget),
       ),
     );
   }
