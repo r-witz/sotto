@@ -42,8 +42,16 @@ pub struct D3D11Session {
 impl D3D11Session {
     /// Creates the device set shared by the windows of a platform instance.
     pub fn new(disable_direct_composition: bool) -> Result<Self> {
+        let devices = DirectXDevices::new().context("Creating DirectX devices")?;
+        // Windows are created for one of the two ways, so this has to be known before the first one.
+        let disable_direct_composition = disable_direct_composition
+            || directx_renderer::try_direct_composition(&devices)
+                .inspect_err(|error| {
+                    log::warn!("Showing windows without DirectComposition: {error:#}")
+                })
+                .is_err();
         Ok(Self {
-            devices: DirectXDevices::new().context("Creating DirectX devices")?,
+            devices,
             disable_direct_composition,
             invalidate_devices: Arc::new(AtomicBool::new(false)),
         })

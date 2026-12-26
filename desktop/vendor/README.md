@@ -20,4 +20,8 @@ what is ours. In `Cargo.toml` the values are written out that GPUI has in its wo
 `fxc.exe`, or takes ready-made ones, which do not exist for this revision. So a release could not be built on Linux. Can go when releases are built on Windows, or
 when GPUI has ready-made shaders for the revision that the app uses.
 
+**Windows are shown without DirectComposition where it cannot be set up** (`gpui_renderer_d3d11`: `src/gpui_renderer_d3d11.rs`, `src/directx_renderer.rs`). GPUI
+tries it for the first window, and then the app has none. Now it is tried before, and the older way is used if that fails, as with
+`GPUI_DISABLE_DIRECT_COMPOSITION=1`. Worth a pull request to GPUI. Can go when GPUI does the same.
+
 GPUI belongs to its authors and is under the Apache License 2.0, see `LICENSE-APACHE` in each folder.

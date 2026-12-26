@@ -1535,6 +1535,18 @@ impl Drop for D3D11Renderer {
     }
 }
 
+/// Creates what DirectComposition needs, to find out whether this system has it. Wine does not, for example.
+pub(crate) fn try_direct_composition(devices: &DirectXDevices) -> Result<()> {
+    let dxgi_device: IDXGIDevice = devices.device.cast().context("Creating DXGI device")?;
+    let composition = get_comp_device(&dxgi_device).context("Creating DirectComposition")?;
+    let swap_chain =
+        create_swap_chain_for_composition(&devices.dxgi_factory, &devices.device, 1, 1)
+            .context("Creating a swap chain for DirectComposition")?;
+    // SAFETY: both devices are alive, and the visual is not shown anywhere.
+    unsafe { composition.CreateVisual()?.SetContent(&swap_chain) }
+        .context("Setting swap chain for DirectComposition")
+}
+
 /// Attaches a window's composition swap chain to the window, if it uses DirectComposition.
 fn create_direct_composition(
     devices: &DirectXRendererDevices,
