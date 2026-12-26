@@ -6,7 +6,7 @@ import { href } from '$/app/router.svelte';
 import { player } from '$/backend/player.svelte';
 import { openAlbumMenu } from '$/menus/album';
 import { length } from '$/shared/format';
-import { albumDisc, albumSimilar, countTracks } from '$/shared/texts';
+import { albumDisc, albumSimilar, countDiscs, countTracks } from '$/shared/texts';
 import { albumCover, rowAlbum } from '$/shared/tokens';
 import AlbumTile from '$/ui/AlbumTile.svelte';
 import Cover from '$/ui/Cover.svelte';
@@ -24,7 +24,7 @@ let selected = $state(-1);
 
 <Hero
   title={albumTitle(album)} kind={Kind.ALBUM} id={album.id} tracks={album.tracks} onmenu={(place) => openAlbumMenu(place, album)}
-  lines={[[album.year || '', album.genre, countTracks(album.tracks), length(album.length)].filter(Boolean).join(', '), shortFormat(album.format)]}
+  lines={[[album.year || '', album.genre, countTracks(album.tracks), album.discs > 1 ? countDiscs(album.discs) : '', length(album.length)].filter(Boolean).join(', '), shortFormat(album.format)]}
 >
   {#snippet art()}<Cover cover={album.cover} size={layout.size(albumCover)} />{/snippet}
   {#snippet by()}{#if album.artist}<a href={href('/artist/' + album.artist)}>{albumArtist(album)}</a>{:else}{albumArtist(album)}{/if}{/snippet}
@@ -34,10 +34,10 @@ let selected = $state(-1);
   {#if data.discs.length > 1}<h2>{albumDisc(disc.number)}</h2>{/if}
   <div class="tracks">
     <VirtualList count={disc.to - disc.from} height={layout.size(rowAlbum)} label={data.discs.length > 1 ? albumDisc(disc.number) : albumTitle(album)}>
-      {#snippet row(index)}
+      {#snippet row(index, reach)}
         {const at = $derived(disc.from + index)}
         {const track = $derived(data.tracks.at(at))}
-        <TrackRow {track} short number={track?.number || index + 1} selected={selected === at} onselect={() => { selected = at; }} onplay={() => player.play(Kind.ALBUM, album.id, at)} />
+        <TrackRow {track} short {reach} number={track?.number || ''} selected={selected === at} onselect={() => { selected = at; }} onplay={() => player.play(Kind.ALBUM, album.id, at)} />
       {/snippet}
     </VirtualList>
   </div>
@@ -51,5 +51,6 @@ let selected = $state(-1);
 
 <style>
   .tracks { padding: 0 var(--rows-margin); }
-  h2 { font: var(--type-group-title); color: var(--text2); padding: 16px calc(var(--rows-margin) + 12px) 8px; }
+  h2 { height: 46px; display: flex; align-items: flex-end; padding: 0 calc(var(--rows-margin) + 12px) 6px; font: var(--type-menu-heading); color: var(--text2); }
+  h2:first-of-type { height: 30px; }
 </style>

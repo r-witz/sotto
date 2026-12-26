@@ -22,13 +22,16 @@ interface Props {
   short?: boolean;
   /** Pressed once on a wide window. A second press plays it. */
   selected?: boolean;
+  /** The Tab key stops at the buttons. */
+  reach?: boolean;
   onselect?(): void;
   onplay(): void;
 }
-let { track, number, short = false, selected = false, onselect, onplay }: Props = $props();
+let { track, number, short = false, selected = false, reach = false, onselect, onplay }: Props = $props();
 
 const current = $derived(track !== undefined && player.state.track === track.id);
 const liked = $derived(track !== undefined && isLiked(track));
+const tabindex = $derived(reach ? 0 : -1);
 const press = () => (current ? player.toggle() : onplay());
 const menu = (event: MouseEvent, place: Element | { x: number; y: number }) => { event.preventDefault(); if (track) openTrackMenu(place, track); };
 </script>
@@ -39,7 +42,7 @@ const menu = (event: MouseEvent, place: Element | { x: number; y: number }) => {
   oncontextmenu={(event) => menu(event, { x: event.clientX, y: event.clientY })}
 >
   {#if track}
-    <button type="button" class="number num" aria-label={current && player.playing ? playerPause : playerPlayTrack(track.title)} onclick={press}>
+    <button type="button" class="number num" {tabindex} aria-label={current && player.playing ? playerPause : playerPlayTrack(track.title)} onclick={press}>
       {#if current}<span class="bars"><Bars /></span>{:else}<span class="digits">{number}</span>{/if}
       <span class="symbol"><Icon name={current && player.playing ? 'pause' : 'play'}/></span>
     </button>
@@ -48,15 +51,15 @@ const menu = (event: MouseEvent, place: Element | { x: number; y: number }) => {
       <span class="words"><b class="cut">{track.title}</b>{#if !short && layout.phone}<small class="cut">{track.artistName}</small>{/if}</span>
     </button>
     {#if !short && !layout.phone}
-      {#if track.artist}<a class="cell cut" href={href('/artist/' + track.artist)}>{track.artistName}</a>{:else}<span class="cell cut">{track.artistName}</span>{/if}
-      {#if track.album}<a class="cell album cut" href={href('/album/' + track.album)}>{track.albumTitle}</a>{:else}<span class="cell album"></span>{/if}
+      {#if track.artist}<a class="cell cut" tabindex="-1" href={href('/artist/' + track.artist)}>{track.artistName}</a>{:else}<span class="cell cut">{track.artistName}</span>{/if}
+      {#if track.album}<a class="cell album cut" tabindex="-1" href={href('/album/' + track.album)}>{track.albumTitle}</a>{:else}<span class="cell album"></span>{/if}
       <span class="cell quality num">{shortFormat(track.format)}</span>
     {/if}
     <span class="tools">
       {#if !layout.phone}
-        <IconButton icon={liked ? 'heart-fill' : 'heart'} look="row" label={liked ? playerLiked : playerLike} on={liked} aria-pressed={liked} onclick={() => toggleLike(track)} />
+        <IconButton icon={liked ? 'heart-fill' : 'heart'} look="row" label={liked ? playerLiked : playerLike} on={liked} aria-pressed={liked} {tabindex} onclick={() => toggleLike(track)} />
       {/if}
-      <IconButton icon="more" look="row" label={playerMoreFor(track.title)} aria-haspopup="menu" onclick={(event) => menu(event, event.currentTarget)} />
+      <IconButton icon="more" look="row" label={playerMoreFor(track.title)} aria-haspopup="menu" {tabindex} onclick={(event) => menu(event, event.currentTarget)} />
     </span>
     {#if short || !layout.phone}<span class="length num">{time(track.length)}</span>{/if}
   {/if}
@@ -77,7 +80,7 @@ const menu = (event: MouseEvent, place: Element | { x: number; y: number }) => {
   b { display: block; font: var(--type-track-title); letter-spacing: var(--tracking-track-title); }
   small { display: block; font: var(--type-track-detail); color: var(--text2); }
   .current b { color: var(--tt); }
-  .gone { opacity: .45; }
+  .gone { opacity: var(--off-opacity); }
   .cell { color: var(--text2); min-width: 0; font: var(--type-track-detail); }
   .quality { white-space: nowrap; }
   .length { color: var(--text2); font: var(--type-track-time); text-align: right; }

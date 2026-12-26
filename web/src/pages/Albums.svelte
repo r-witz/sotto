@@ -20,9 +20,9 @@ const words = $derived(layout.phone ? 45 : 48);
 <LibraryHead title={navAlbums} detail={countAlbums(data.count)} find={libraryFindInAlbums} {tools} {sorts} />
 {#if data.count}
   <VirtualGrid count={data.count} label={navAlbums} {words} onnear={(from, to) => data.ahead(from, to)}>
-    {#snippet item(index, width)}
+    {#snippet item(index, width, reach)}
       {const album = $derived(data.at(index))}
-      {#if album}<AlbumTile {album} {width} />{/if}
+      {#if album}<AlbumTile {album} {width} {reach} />{/if}
     {/snippet}
   </VirtualGrid>
 {:else}

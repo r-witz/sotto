@@ -25,6 +25,7 @@ const filters = $derived([
 // svelte-ignore state_referenced_locally (a page always keeps the same tools)
 let open = $state(tools.find !== '');
 let field = $state<HTMLElement>();
+let opener = $state<HTMLElement>();
 
 /** Reads the page again, from its top. */
 async function changed() { await router.reload(); scroller.to(0); }
@@ -42,13 +43,16 @@ function filter(event: MouseEvent) {
   });
 }
 function show() { open = true; field?.querySelector('input')?.focus(); }
-function close() { if (!tools.find) open = false; }
+function leave(event: FocusEvent) { if (!tools.find && !(event.currentTarget as Element).contains(event.relatedTarget as Node | null)) open = false; }
 function key(event: KeyboardEvent) {
   if (event.key !== 'Escape') return;
   event.stopPropagation();
+  shut();
+}
+function shut() {
   tools.find = '';
   open = false;
-  (event.target as HTMLElement).blur();
+  opener?.querySelector('button')?.focus();
   void changed();
 }
 const kinds = [{ value: '/albums', text: text.navAlbums }, { value: '/artists', text: text.navArtists }, { value: '/playlists', text: text.navPlaylists }];
@@ -64,11 +68,13 @@ const kinds = [{ value: '/albums', text: text.navAlbums }, { value: '/artists', 
   {#if !layout.phone}
     <div class="tools">
       {@render buttons()}
-      <div class={['finder', { open }]} bind:this={field} onkeydown={key} role="presentation" onfocusout={close}>
-        <Field label={find} bind:value={tools.find} tabindex={open ? 0 : -1} oninput={changed} />
-        {#if !open}<span class="opener"><IconButton icon="search" look="tool" label={find} onclick={show} /></span>{/if}
+      <div class={['finder', { open }]} bind:this={field} onkeydown={key} role="presentation" onfocusout={leave}>
+        <Field label={find} bind:value={tools.find} tabindex={open ? 0 : -1} oninput={changed} onclose={shut} />
+        <span class={['opener', { open }]} bind:this={opener}><IconButton icon="search" look="tool" label={find} onclick={show} tabindex={open ? -1 : 0} /></span>
       </div>
     </div>
+  {:else}
+    <IconButton icon="settings" look="glass" label={text.navSettings} onclick={() => router.go('/settings')} />
   {/if}
 </header>
 {#if layout.phone}
@@ -77,7 +83,7 @@ const kinds = [{ value: '/albums', text: text.navAlbums }, { value: '/artists', 
 {/if}
 
 <style>
-  header { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: var(--page-top) var(--page-margin) 20px; }
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: var(--page-top) var(--page-margin) 20px; }
   .words { min-width: 0; }
   h1 { font: var(--type-page-title); letter-spacing: var(--tracking-page-title); word-spacing: var(--words-page-title); }
   p { color: var(--text2); margin-top: 4px; }
@@ -86,11 +92,13 @@ const kinds = [{ value: '/albums', text: text.navAlbums }, { value: '/artists', 
   .finder { position: relative; width: var(--tool-button); height: var(--tool-button); border-radius: calc(var(--tool-button) / 2); overflow: hidden; transition: width var(--time-finder) var(--curve-standard); }
   .finder.open { width: var(--finder-width); }
   .opener { position: absolute; inset: 0; }
+  .opener.open { visibility: hidden; }
   .finder:not(.open) :global(.field) { opacity: 0; pointer-events: none; }
   @media (max-width: 760px) {
-    header { padding: calc(var(--page-top) + var(--safe-top)) var(--page-margin) 0; }
+    header { align-items: center; padding: calc(var(--page-top) + var(--safe-top)) 16px 0 var(--page-margin); }
+    header :global(.icon-button) { --side: var(--header-icon); color: var(--text2); }
     .kinds { padding: 16px var(--page-margin) 0; }
-    .row { padding: 12px var(--page-margin) 18px; }
-    .always { flex: 1; height: var(--tool-button); border-radius: calc(var(--tool-button) / 2); }
+    .row { padding: 12px var(--page-margin) 10px; }
+    .always { --field-icon: 17px; flex: 1; min-width: 0; height: var(--tool-button); border-radius: calc(var(--tool-button) / 2); }
   }
 </style>

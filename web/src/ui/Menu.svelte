@@ -14,15 +14,20 @@ const large = $derived(content.items.filter(isItem).filter((item) => item.large)
 const rest = $derived(content.items.filter((entry) => !isItem(entry) || !entry.large));
 
 function open(menu: HTMLElement) {
-  if (!layout.phone) {
+  const put = () => {
+    if (layout.phone) return;
     const at = place instanceof Element ? place.getBoundingClientRect() : new DOMRect(place.x, place.y), gap = place instanceof Element ? 6 : 0;
     const { offsetWidth: width, offsetHeight: height } = menu;
     const leftwards = at.left + width > innerWidth - EDGE, upwards = at.bottom + gap + height > innerHeight - EDGE;
     menu.style.left = Math.max(EDGE, Math.min(innerWidth - width - EDGE, leftwards ? at.right - width : at.left)) + 'px';
     menu.style.top = (upwards ? Math.max(EDGE, at.top - height - 6) : at.bottom + gap) + 'px';
     menu.style.transformOrigin = `${leftwards ? '100%' : '0'} ${upwards ? '100%' : '0'}`;
-  }
+  };
+  put();
+  const sizes = new ResizeObserver(put); // what it shows may change
+  sizes.observe(menu);
   menu.focus({ preventScroll: true });
+  return () => sizes.disconnect();
 }
 
 function choose(item: MenuItem) { closeOverlay(); item.run(); }

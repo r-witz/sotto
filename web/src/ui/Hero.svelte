@@ -32,7 +32,7 @@ let { title, kind, id, tracks, lines, art, by, onmenu }: Props = $props();
   <div class="words">
     <h1>{title}</h1>
     {#if by}<p class="by">{@render by()}</p>{/if}
-    {#each lines as line (line)}<p class="line num">{line}</p>{/each}
+    {#each lines as line (line)}<p class="line">{line}</p>{/each}
   </div>
 </header>
 <div class="actions">

@@ -1,14 +1,10 @@
 <script lang="ts">
-// The top of the menu of the output: the way of the sound from the file to the speakers.
-import type { PathState } from 'sotto';
-import { library } from '$/backend/library.svelte';
+// The way of the sound from the file to the speakers, step by step.
+import { followOutput, output } from './output.svelte';
 import { describe } from './path';
 
-let path = $state.raw<PathState | null>(null);
-const read = () => library.api.path().then((now) => { path = now; });
-void read();
-$effect(() => library.onChange(['track', 'player', 'outputs'], read));
-const words = $derived(path && describe(path));
+$effect(followOutput);
+const words = $derived(output.path && describe(output.path));
 </script>
 
 {#if words}

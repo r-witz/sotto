@@ -1,0 +1,48 @@
+// What every test needs: a browser with an empty storage, and the app with music in it.
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { expect, test as base, type Page } from '@playwright/test';
+import { ALBUMS, music } from './music.ts';
+
+export { ALBUMS, expect };
+
+/** The private storage that the library needs is only there in a browser with a profile. */
+export const test = base.extend<{ size: { width: number; height: number }; errors: string[] }>({
+  size: [{ width: 1280, height: 800 }, { option: true }],
+  errors: [async ({ context }, use) => {
+    const errors: string[] = [];
+    context.on('weberror', (error) => errors.push(String(error.error())));
+    await use(errors);
+    expect(errors).toEqual([]);
+  }, { auto: true }],
+  context: async ({ playwright, browserName, size, baseURL }, use) => {
+    const profile = mkdtempSync(path.join(tmpdir(), 'sotto-'));
+    const phone = size.width < 500;
+    const context = await playwright[browserName].launchPersistentContext(profile, {
+      baseURL, viewport: size, hasTouch: phone, colorScheme: 'dark',
+      args: browserName === 'chromium' ? ['--mute-audio', '--autoplay-policy=document-user-activation-required'] : [],
+      firefoxUserPrefs: { 'media.volume_scale': '0.0' },
+    });
+    // Without this function the app uses an ordinary field for files, which a test can fill in.
+    await context.addInitScript(() => { Reflect.deleteProperty(window, 'showDirectoryPicker'); });
+    await use(context);
+    await context.close();
+    rmSync(profile, { recursive: true, force: true });
+  },
+  page: async ({ context }, use) => use(context.pages()[0] ?? (await context.newPage())),
+});
+
+/** Opens the app, chooses the folder and waits for all albums. */
+export async function openLibrary(page: Page): Promise<void> {
+  await page.goto('/albums');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Choose a folder' }).click();
+  await (await chooser).setFiles(music);
+  await expect(page.getByRole('list', { name: 'Albums' }).getByRole('listitem').first()).toHaveAttribute('aria-setsize', String(ALBUMS), { timeout: 45_000 });
+}
+
+export const player = (page: Page) => page.getByRole('region', { name: 'Player' });
+export const albums = (page: Page) => page.getByRole('list', { name: 'Albums' }).getByRole('listitem');
+/** How far the page is scrolled. */
+export const top = (page: Page) => page.locator('.scroll').evaluate((scroll) => Math.round(scroll.scrollTop));

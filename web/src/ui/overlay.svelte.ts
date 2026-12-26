@@ -38,6 +38,8 @@ let menu = $state.raw<{ place: Place; content: MenuContent } | null>(null);
 let dialog = $state.raw<Dialog | null>(null);
 let message = $state.raw<{ text: string; undo?: () => void } | null>(null);
 let timer = 0;
+/** Takes back the last change, also when its message has gone. */
+let undoLast: (() => void) | null = null;
 /** Gets the focus back when the menu closes. */
 let before: HTMLElement | null = null;
 
@@ -58,13 +60,21 @@ export function closeOverlay(): void {
   before = null;
 }
 
-/** Tells what happened, and lets the user take it back if `undo` says how. */
-export function say(text: string, undo?: () => void): void {
+/** Tells what happened, and lets the user take it back if `back` says how. */
+export function say(text: string, back?: () => void): void {
   clearTimeout(timer);
-  message = { text, undo: undo && (() => { hush(); undo(); }) };
-  timer = window.setTimeout(hush, undo ? toastLongTime : toastShortTime);
+  if (back) undoLast = back;
+  message = { text, undo: back && undo };
+  timer = window.setTimeout(hush, back ? toastLongTime : toastShortTime);
 }
 function hush(): void { clearTimeout(timer); message = null; }
+
+export function undo(): void {
+  const run = undoLast;
+  undoLast = null;
+  hush();
+  run?.();
+}
 
 /** The same for a change that the backend can undo. A change of 0 means that nothing changed. */
 export async function sayChange(text: string, change: Promise<Change>): Promise<void> {

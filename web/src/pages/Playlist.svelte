@@ -31,8 +31,8 @@ let selected = $state(-1);
 {#if data.tracks.count}
   <div class="tracks">
     <VirtualList count={data.tracks.count} height={layout.size(rowTrack)} label={title} onnear={(from, to) => data.tracks.ahead(from, to)}>
-      {#snippet row(index)}
-        <TrackRow track={data.tracks.at(index)} number={index + 1} selected={selected === index} onselect={() => { selected = index; }} onplay={() => player.play(Kind.PLAYLIST, playlist.id, index)} />
+      {#snippet row(index, reach)}
+        <TrackRow {reach} track={data.tracks.at(index)} number={index + 1} selected={selected === index} onselect={() => { selected = index; }} onplay={() => player.play(Kind.PLAYLIST, playlist.id, index)} />
       {/snippet}
     </VirtualList>
   </div>

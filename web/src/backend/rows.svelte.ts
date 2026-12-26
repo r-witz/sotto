@@ -21,11 +21,11 @@ export class Rows<R> {
     return this.list.row(index);
   }
 
-  /** Fetches rows before they are needed. */
-  ahead(from: number, to: number): void {
+  /** Fetches rows before they are needed. Resolves when they are there. */
+  async ahead(from: number, to: number): Promise<void> {
     this.#from = Math.max(0, from);
     this.#to = Math.min(this.count, to);
-    void this.list.load(this.#from, this.#to).catch(() => {});
+    await this.list.load(this.#from, this.#to).catch(() => {}); // a newer list has taken its place
   }
 
   /** Takes the place of an older list: fetches the rows that were on the screen, so that nothing goes blank. */

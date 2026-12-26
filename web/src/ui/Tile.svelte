@@ -18,16 +18,18 @@ interface Props {
   round?: boolean;
   /** This is what plays now. */
   current?: boolean;
+  /** The Tab key stops here. */
+  reach?: boolean;
   onplay?(): void;
   onmenu?(event: MouseEvent): void;
 }
-let { cover, title, detail, href, detailHref, width, round = false, current = false, onplay, onmenu }: Props = $props();
+let { cover, title, detail, href, detailHref, width, round = false, current = false, reach = true, onplay, onmenu }: Props = $props();
 </script>
 
 <div class={['tile', { round }]} data-tile oncontextmenu={onmenu && ((event) => { event.preventDefault(); onmenu(event); })} role="presentation">
   <div class="art">
-    <a {href} aria-label={playerTitleAndArtist(title, detail)}><Cover {cover} size={width} {round} /></a>
-    {#if onplay}<button type="button" class="go" aria-label={playerPlayThing(title)} onclick={onplay}><Icon name="play" /></button>{/if}
+    <a {href} tabindex={reach ? 0 : -1} aria-label={playerTitleAndArtist(title, detail)}><Cover {cover} size={width} {round} /></a>
+    {#if onplay}<button type="button" class="go" tabindex="-1" aria-label={playerPlayThing(title)} onclick={onplay}><Icon name="play" /></button>{/if}
     {#if current}<span class="badge"><Bars /></span>{/if}
   </div>
   <div class="name cut">{title}</div>

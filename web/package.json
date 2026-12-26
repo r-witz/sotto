@@ -5,8 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "check": "svelte-check --fail-on-warnings"
+    "build": "vite build && node tools/compress.ts",
+    "check": "svelte-check --fail-on-warnings",
+    "test": "playwright test",
+    "serve": "node tools/serve.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

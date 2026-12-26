@@ -13,10 +13,9 @@ import { barCover } from '$/shared/tokens';
 import Cover from '$/ui/Cover.svelte';
 import Icon from '$/ui/Icon.svelte';
 import IconButton from '$/ui/IconButton.svelte';
-import { openMenu } from '$/ui/overlay.svelte';
+import { openOutput } from './output.svelte';
 import { outputName } from './path';
 import Position from './Position.svelte';
-import SoundPath from './SoundPath.svelte';
 import Volume from './Volume.svelte';
 
 const track = $derived(player.track);
@@ -57,7 +56,7 @@ const repeat = $derived({ [Repeat.OFF]: text.playerRepeatOff, [Repeat.ALL]: text
     {#if track}
       <button
         type="button" class="output num" title={text.playerOutput} aria-haspopup="menu" aria-label={text.playerOutputNow(outputName(), shortFormat(track.format))}
-        onclick={(event) => openMenu(event.currentTarget, { label: text.playerOutput, intro: SoundPath, items: [] })}
+        onclick={(event) => openOutput(event.currentTarget)}
       >
         <Icon name={layout.phone ? 'phone' : 'laptop'} />
         <span><b class="cut">{outputName()}</b><small>{shortFormat(track.format)}</small></span>

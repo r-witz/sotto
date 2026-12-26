@@ -10,11 +10,12 @@ interface Props {
   count: number;
   /** Of one row, in px, with the gap below it. */
   height: number;
-  row: Snippet<[index: number]>;
-  /** For screen readers. Without it the rows are not a list of their own. */
+  /** `reach`: the Tab key stops at the buttons of this row. The whole list is one stop, and the arrow keys go on from there. */
+  row: Snippet<[index: number, reach: boolean]>;
+  /** For screen readers. Without it the rows are not a list of their own, and whoever draws them takes care of the keys. */
   label?: string;
   /** Told which rows will be needed soon, so that they can be fetched. */
-  onnear?(from: number, to: number): void;
+  onnear?(from: number, to: number): Promise<void>;
 }
 let { count, height, row, label, onnear }: Props = $props();
 
@@ -23,6 +24,8 @@ let element = $state<HTMLElement>();
 let start = $state(0);
 /** The row with the focus. */
 let focused = $state(-1);
+/** The row that the Tab key goes to: the one that had the focus last, or the first on the screen. */
+let last = $state(-1);
 /** The way it was scrolled last: more rows are ready on that side. */
 let downwards = true, before = 0;
 
@@ -45,15 +48,19 @@ const shown = $derived.by(() => {
   const [from, to] = range.split(':').map(Number) as [number, number];
   return slots.show(from, to, focused < count ? focused : -1);
 });
+const reached = $derived.by(() => {
+  const [from, to] = range.split(':').map(Number) as [number, number];
+  return last >= from && last < to ? last : Math.max(from, Math.min(to - 1, Math.ceil((scroller.top - start) / height)));
+});
 
 $effect(() => {
   const [from, to] = range.split(':').map(Number) as [number, number];
-  onnear?.(from - (to - from), to + (to - from));
+  void onnear?.(from - (to - from), to + (to - from));
 });
 
 const rowOf = (target: EventTarget | null) => (target as Element | null)?.closest<HTMLElement>('[data-row]') ?? null;
 const indexOf = (target: EventTarget | null) => Number(rowOf(target)?.dataset.row ?? -1);
-const stops = (row: Element) => [...row.querySelectorAll<HTMLElement>('button, a')];
+const stops = (row: Element) => [...row.querySelectorAll<HTMLElement>('button, a')].filter((stop) => stop.dataset.unreached === undefined);
 
 async function key(event: KeyboardEvent) {
   const by = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0, from = rowOf(event.target);
@@ -62,6 +69,7 @@ async function key(event: KeyboardEvent) {
   event.preventDefault();
   if (to < 0 || to >= count) return;
   scroller.reveal(start + to * height, height);
+  await onnear?.(to, to + 1);
   await tick();
   const row = element!.querySelector(`[data-row="${to}"]`);
   if (row) stops(row).at(stop)?.focus({ preventScroll: true });
@@ -74,19 +82,19 @@ async function key(event: KeyboardEvent) {
   aria-label={label}
   bind:this={element}
   style:height="{count * height}px"
-  onfocusin={(event) => { focused = indexOf(event.target); }}
+  onfocusin={(event) => { focused = last = indexOf(event.target); }}
   onfocusout={(event) => { focused = indexOf(event.relatedTarget); }}
-  onkeydown={key}
+  onkeydown={label ? key : undefined}
 >
   {#each shown as { slot, row: index } (slot)}
     <div
       class="row" role={label ? 'listitem' : 'presentation'} aria-setsize={label ? count : undefined} aria-posinset={label ? index + 1 : undefined}
-      data-row={index} style:height="{height}px" style:transform="translateY({index * height}px)"
-    >{@render row(index)}</div>
+      data-row={index} style:height="{height}px" style:top="{index * height}px"
+    >{@render row(index, index === reached)}</div>
   {/each}
 </div>
 
 <style>
   .list { position: relative; contain: layout style; }
-  .row { position: absolute; top: 0; left: 0; right: 0; contain: layout style; }
+  .row { position: absolute; left: 0; right: 0; }
 </style>

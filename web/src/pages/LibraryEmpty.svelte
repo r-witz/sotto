@@ -10,5 +10,5 @@ let { tools }: { tools: Tools } = $props();
 
 {#if tools.find}<Empty title={text.libraryNoAlbums} detail={text.libraryTryFewerWords} />
 {:else if tools.filter !== Filter.NONE}<Empty title={text.libraryNoAlbums} detail={text.libraryNoFilterMatch} />
-{:else if library.scan.running}<Empty title={library.scan.total ? text.scanReading(library.scan.done, library.scan.total) : text.scanRunning} detail={text.scanWaitingForFirst} />
+{:else if library.scan.running || library.folders.some(({ state }) => state === 'reads')}<Empty title={library.scan.total ? text.scanReading(library.scan.done, library.scan.total) : text.scanRunning} detail={text.scanWaitingForFirst} />
 {:else}<Empty title={text.scanNothingFound} detail={text.scanNothingFoundDetail} />{/if}

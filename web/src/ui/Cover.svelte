@@ -3,6 +3,7 @@
 import type { Id } from 'sotto';
 import { layout } from '$/app/layout.svelte';
 import { covers } from '$/backend/covers.svelte';
+import { coverFadeTime } from '$/shared/tokens';
 import Icon from './Icon.svelte';
 
 interface Props {
@@ -29,7 +30,12 @@ function draw(canvas: HTMLCanvasElement) {
   if (!id || covers.has(id, pixels)) return;
   const gone = new AbortController();
   covers.load(id, pixels, gone.signal).then(
-    (picture) => { if (gone.signal.aborted) return; if (picture) paint(picture); else none = true; },
+    (picture) => {
+      if (gone.signal.aborted) return;
+      if (!picture) { none = !now; return; }
+      paint(picture);
+      if (!now) canvas.animate([{ opacity: 0 }, { opacity: 1 }], coverFadeTime);
+    },
     () => {}, // scrolled away
   );
   return () => gone.abort();
@@ -38,7 +44,7 @@ function draw(canvas: HTMLCanvasElement) {
 
 <span class={['cover', { round }]} data-cover>
   <canvas {@attach draw} aria-hidden="true"></canvas>
-  {#if none}<span class="none"><Icon name={round ? 'artist' : 'album'} size={Math.round(size * 0.36)} /></span>{/if}
+  {#if none}<span class="none"><Icon name={round ? 'artist' : 'album'} size={Math.round(size * (size < 200 ? 0.46 : 0.34))} /></span>{/if}
 </span>
 
 <style>

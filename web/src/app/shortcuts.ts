@@ -1,7 +1,7 @@
 // The keys that work everywhere.
 import { library } from '$/backend/library.svelte';
 import { player } from '$/backend/player.svelte';
-import { overlay } from '$/ui/overlay.svelte';
+import { overlay, undo } from '$/ui/overlay.svelte';
 import { router } from './router.svelte';
 
 const TEN = 10000;
@@ -12,6 +12,10 @@ export function shortcuts(event: KeyboardEvent): void {
   if (((event.ctrlKey || event.metaKey) && event.key === 'k') || (event.key === '/' && !typing)) {
     event.preventDefault();
     return router.go('/search');
+  }
+  if ((event.ctrlKey || event.metaKey) && event.key === 'z' && !typing) {
+    event.preventDefault();
+    return undo();
   }
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (typing) { if (event.key === 'Escape') target.blur(); return; }

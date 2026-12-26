@@ -89,6 +89,7 @@
   --time-volume-move: 160ms;
   --time-now-playing: 380ms;
   --time-cover-move: 420ms;
+  --time-cover-fade: 200ms;
   --time-page-fade: 260ms;
   --time-backdrop: 900ms;
   --time-backdrop-layer: 700ms;
@@ -136,6 +137,10 @@
   --play-press-scale: .95;
   --main-hover-brightness: 1.06;
   --album-title-share: .056;
+  --away-opacity: .35;
+  --drop-scrim-opacity: .72;
+  --no-cover-icon-share: .46;
+  --no-cover-icon-share-large: .34;
   --glass-blur: 28px;
   --mini-blur: 24px;
   --round-blur: 13px;
@@ -327,6 +332,30 @@
   --focus-offset: 2px;
   --focus-radius: 8px;
   --album-title-least: 38px;
+  --field-row: 52px;
+  --field-row-label: 82px;
+  --dialog-message: 40px;
+  --dialog-width-small: 440px;
+  --code-width: 56px;
+  --code-height: 64px;
+  --code-radius: 14px;
+  --code-gap: 8px;
+  --disc-header: 46px;
+  --disc-header-first: 30px;
+  --state-row: 40px;
+  --thumb-width: 6px;
+  --thumb-width-held: 8px;
+  --thumb-height: 64px;
+  --thumb-margin: 4px;
+  --bubble-height: 52px;
+  --bubble-padding: 17px;
+  --bubble-margin: 28px;
+  --floating-tools-top: 18px;
+  --drop-inset: 10px;
+  --drop-radius: 20px;
+  --name-field-padding: 14px;
+  --name-field-radius: 16px;
+  --empty-waves: 20px;
   --type-album-title: 800 60px/60px var(--font);
   --tracking-album-title: -.038em;
   --words-album-title: .05em;
@@ -500,6 +529,12 @@
   --tracking-queue-head: 0;
   --type-queue-clear: 500 13px/20px var(--font);
   --tracking-queue-clear: 0;
+  --type-field-row-label: 600 14px/20px var(--font);
+  --tracking-field-row-label: 0;
+  --type-field-row-text: 400 15px/20px var(--font);
+  --tracking-field-row-text: 0;
+  --type-dialog-message: 400 13.5px/20px var(--font);
+  --tracking-dialog-message: 0;
 }
 :root[data-theme="light"] {
   --page: #fafafb;
@@ -571,6 +606,7 @@
   :root {
     --sidebar: 68px;
     --nav-item: 42px;
+    --field: 40px;
   }
 }
 @media (max-width: 760px) {
@@ -670,6 +706,13 @@
     --best-cover-radius: 16px;
     --best-play: 46px;
     --album-title-least: 28px;
+    --field-row-label: 88px;
+    --thumb-width: 4px;
+    --thumb-width-held: 6px;
+    --thumb-height: 52px;
+    --thumb-margin: 3px;
+    --bubble-margin: 24px;
+    --name-field-radius: 14px;
     --type-album-title: 800 28px/32px var(--font);
     --tracking-album-title: -.028em;
     --words-album-title: .05em;
@@ -737,5 +780,9 @@
     --tracking-theme-name: 0;
     --type-equaliser-preset: 600 13px/20px var(--font);
     --tracking-equaliser-preset: 0;
+    --type-field-row-label: 600 15px/20px var(--font);
+    --tracking-field-row-label: 0;
+    --type-field-row-text: 400 16px/20px var(--font);
+    --tracking-field-row-text: 0;
   }
 }

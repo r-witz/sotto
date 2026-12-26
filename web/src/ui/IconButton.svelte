@@ -36,7 +36,7 @@ let { icon, label, look = 'plain', on = false, children, ...rest }: Props = $pro
     -webkit-backdrop-filter: blur(var(--round-blur)); backdrop-filter: blur(var(--round-blur));
   }
   .on { color: var(--at); }
-  @media (max-width: 760px) { .glass { --glyph: 22px; } }
+  @media (max-width: 760px) { .tool, .glass { --glyph: 22px; } }
   .icon-button:active { transform: scale(var(--icon-press-scale)); }
   .icon-button:disabled { opacity: var(--off-opacity); cursor: default; pointer-events: none; }
   .icon-button:focus-visible { border-radius: 50%; }
