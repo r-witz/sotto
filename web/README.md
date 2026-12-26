@@ -4,7 +4,7 @@ The music player as a web app: Svelte 5 and Vite over the backend's WebAssembly 
 
 ## Build
 
-Node 24 or newer, and the backend's two WebAssembly files (`zig build wasm` in `../backend`).
+Node 24 or newer, and the backend's two WebAssembly files (in `../backend`: once `tools/ffmpeg.sh wasm32`, then `zig build wasm`).
 
 ```sh
 npm install

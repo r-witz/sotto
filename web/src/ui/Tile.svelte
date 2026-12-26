@@ -36,7 +36,7 @@ let { cover = 0, art, title, spoken, detail, href, detailHref, width, round = fa
     {#if onplay}<button type="button" class="go" tabindex="-1" aria-hidden="true" onclick={onplay}><Icon name="play" /></button>{/if}
     {#if current && !round}<span class="badge"><Bars /></span>{/if}
   </div>
-  <div class="name" aria-hidden="true"><span class="cut">{title}</span>{#if current && round}<Bars />{/if}</div>
+  <a class="name" {href} tabindex="-1" aria-hidden="true"><span class="cut">{title}</span>{#if current && round}<Bars />{/if}</a>
   {#if detailHref}<a class="detail cut" href={detailHref} tabindex="-1" aria-hidden="true">{detail}</a>{:else}<div class="detail cut" aria-hidden="true">{detail}</div>{/if}
 </div>
 
