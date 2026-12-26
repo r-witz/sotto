@@ -7,7 +7,7 @@ let { title, detail, action, onaction }: { title: string; detail?: string; actio
 <main>
   <h1>{title}</h1>
   {#if detail}<p>{detail}</p>{/if}
-  {#if action && onaction}<Button onclick={onaction}>{action}</Button>{/if}
+  {#if action && onaction}<Button text={action} onclick={onaction} />{/if}
 </main>
 
 <style>

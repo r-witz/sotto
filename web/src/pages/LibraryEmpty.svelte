@@ -15,4 +15,4 @@ let { tools, none = '' }: { /** Not on Home. */ tools?: Tools; none?: string } =
 {:else if tools && tools.filter !== Filter.NONE}<Empty title={none} detail={text.libraryNoFilterMatch} />
 {:else if library.scan.running || library.folders.some(({ state }) => state === 'reads')}<Scanning />
 {:else if library.source.type > Source.LOCAL}<Empty title={text.scanEmptyLibrary} />
-{:else}<Empty title={text.scanNothingFound}><Button onclick={async () => { void (await more.load()).choose(); }}>{text.welcomeChooseFolder}</Button></Empty>{/if}
+{:else}<Empty title={text.scanNothingFound}><Button text={text.welcomeChooseFolder} onclick={async () => { void (await more.load()).choose(); }} /></Empty>{/if}

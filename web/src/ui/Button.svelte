@@ -5,20 +5,29 @@
 //   quiet  the same, for the other way out
 //   plain  the same, without a ground
 //   small  in a row
-import type { Snippet } from 'svelte';
 import type { IconName } from '$/shared/icons';
+import Bars from './Bars.svelte';
 import Icon from './Icon.svelte';
 
-interface Props { icon?: IconName; look?: 'main' | 'wide' | 'quiet' | 'plain' | 'small'; disabled?: boolean; onclick(): void; children: Snippet }
-let { icon, look = 'main', disabled, onclick, children }: Props = $props();
+interface Props {
+  text: string;
+  icon?: IconName;
+  look?: 'main' | 'wide' | 'quiet' | 'plain' | 'small';
+  disabled?: boolean;
+  /** It takes a while: the text is only for screen readers then. */
+  busy?: boolean;
+  onclick(): void;
+}
+let { text, icon, look = 'main', disabled, busy, onclick }: Props = $props();
 </script>
 
-<button type="button" class={[look, { bare: !icon }]} {disabled} {onclick}>{#if icon}<Icon name={icon} />{/if}{@render children()}</button>
+<button type="button" class={[look, { bare: !icon }]} {disabled} {onclick}>{#if icon}<Icon name={icon} />{/if}{#if busy}<Bars busy /><span class="hidden">{text}</span>{:else}{text}{/if}</button>
 
 <style>
   button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; flex: none; white-space: nowrap; transition: background-color var(--time-hover), transform var(--time-press); }
   button:active { transform: scale(var(--button-press-scale)); }
   button:disabled { opacity: var(--off-opacity); cursor: default; pointer-events: none; }
+  .hidden { position: absolute; clip-path: inset(50%); }
   .main {
     height: var(--main-button-height); padding: 0 28px 0 24px; border-radius: var(--main-button-radius); font: var(--type-main-button); letter-spacing: var(--tracking-main-button);
     background: var(--a); color: var(--ona); box-shadow: var(--shadow-main-button);

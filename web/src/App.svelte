@@ -3,7 +3,6 @@ import { Source } from 'sotto';
 import '$/app/install.svelte';
 import { lasting } from '$/app/lasting.svelte';
 import { keepApp } from '$/app/offline';
-import { watchProblems } from '$/app/problems';
 import { more } from '$/app/more.svelte';
 import { shortcuts } from '$/app/shortcuts';
 import { router } from '$/app/router.svelte';
@@ -24,7 +23,6 @@ void library.open();
 library.onOpen(() => {
   router.start();
   more.fetch();
-  watchProblems();
   void keepApp();
 });
 
@@ -47,6 +45,8 @@ $effect(() => {
 $effect(() => paint(document.documentElement, cover));
 /** The colours of the large player are ready before it opens. */
 $effect(() => { if (player.track) void looks.load(player.track.cover, theme.light); });
+/** Nothing of this has to be said in the first second. */
+$effect(() => { if (ready) more.now?.watchProblems(); });
 $effect(() => { if (view.large || view.panel) void more.load(); });
 const showsLarge = lasting(() => view.large, nowPlayingTime);
 </script>

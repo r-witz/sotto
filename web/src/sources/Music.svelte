@@ -37,8 +37,8 @@ async function keep() { if (!(await library.api.persist())) say(text.webKeepRefu
   {#if local}<Folders tracks={data.tracks} />{:else}<Server tracks={data.tracks} downloads={data.downloads} />{/if}
   {#if !library.persisted || install.possible}
     <Card title={text.outputThisBrowser}>
-      {#if !library.persisted}<Row title={text.webMayDelete} detail={text.webMayDeleteDetail}><Button look="small" onclick={keep}>{text.webKeep}</Button></Row>{/if}
-      {#if install.possible}<Row title={text.webInstall} detail={text.webInstallDetail}><Button look="small" onclick={install.run}>{text.webInstallNow}</Button></Row>{/if}
+      {#if !library.persisted}<Row title={text.webMayDelete} detail={text.webMayDeleteDetail}><Button text={text.webKeep} look="small" onclick={keep} /></Row>{/if}
+      {#if install.possible}<Row title={text.webInstall} detail={text.webInstallDetail}><Button text={text.webInstallNow} look="small" onclick={install.run} /></Row>{/if}
     </Card>
   {/if}
 </div>

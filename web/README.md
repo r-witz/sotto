@@ -25,6 +25,7 @@ npm test                  # needs ffmpeg the first time, to make 200 albums of s
 ```
 
 The browsers run without windows. Chromium and Firefox are muted; WebKit cannot be, so give it a silent sound server with `PULSE_SERVER`.
+`tests/navidrome.ts` is a small music server that can be made to disappear, to refuse the password or to let no website in; `tests/offline.spec.ts` publishes new versions of the app.
 `tests/build.spec.ts` looks at the built files. It fails when the first file of the app reaches 50 KB with gzip, when all of the app's own JavaScript grows, when `backdrop-filter` is lost, or when a
 file tells who built it.
 
@@ -41,13 +42,16 @@ Put `dist/` on any server for static files that
 Files in `assets/` have their contents in their name and may be cached forever; all others must not be. `worker.js` has to come **without** `Cross-Origin-Embedder-Policy`: with it, the app
 cannot tell a server that refuses this website from one that is not there. `tools/serve.ts` does all of this in 50 lines.
 
+A music server has to allow the app too, since a browser asks it first (CORS). Navidrome and Jellyfin allow every website unless a proxy in front of them takes the headers away. And a
+page with HTTPS may only speak to servers with HTTPS, except to the computer it runs on. The app says which of these is wrong where the browser lets it find out: `src/sources/explain.ts`.
+
 ## Where things are
 
 | Folder | What |
 |---|---|
 | `src/shared/` | Generated from `../design/shared`: colours, sizes, texts, icons. Never edit it; change it there and run its `build.mjs`. |
 | `src/backend/` | The state of the app over the backend: library, player, likes, covers, looks, and lists whose rows arrive in blocks |
-| `src/app/` | Layout, scrolling, router, theme, keys |
+| `src/app/` | Layout, scrolling, router, theme, keys, installing, and what is said when something goes wrong |
 | `src/ui/` | Building blocks that know nothing about pages: buttons, slider, menu, dialog, tiles, rows, virtual list and grid |
 | `src/menus/` | What can be done with an album, a playlist or a track |
 | `src/player/`, `src/shell/` | The player bar, the large player and the panel with what comes next and the lyrics; what stays around the pages |

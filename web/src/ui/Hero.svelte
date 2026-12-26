@@ -46,7 +46,7 @@ let { title, kind, id, tracks, lines, art, by, round, name, end, onmenu, ondone 
   </div>
 </header>
 <div class={['actions', { off: ondone }]} inert={ondone !== undefined}>
-  <Button icon="play" disabled={!tracks} onclick={() => player.play(kind, id)}>{albumPlay}</Button>
+  <Button text={albumPlay} icon="play" disabled={!tracks} onclick={() => player.play(kind, id)} />
   <IconButton icon="shuffle" look="glass" label={albumShuffle} disabled={!tracks} onclick={() => player.shuffle(kind, id)} />
   {#if !layout.phone}{@render more()}{/if}
   {@render end?.()}

@@ -20,8 +20,8 @@ const says: Partial<Record<FolderState['state'], string>> = { waits: text.folder
   <Reading {tracks} />
   {#each folders.shown as { name, state } (name)}
     <Row icon="folder" title={name} detail={says[state]} bad={state !== 'reads'}>
-      {#if state === 'waits'}<Button look="small" onclick={() => library.api.allowFolder(name)}>{text.webFolderAllow}</Button>
-      {:else if state === 'choose' || state === 'missing'}<Button look="small" onclick={choose}>{text.webFolderChoose}</Button>{/if}
+      {#if state === 'waits'}<Button text={text.webFolderAllow} look="small" onclick={() => library.api.allowFolder(name)} />
+      {:else if state === 'choose' || state === 'missing'}<Button text={text.webFolderChoose} look="small" onclick={choose} />{/if}
       <IconButton icon="close" look="row" label={text.folderRemove(name)} onclick={() => remove(name)} />
     </Row>
   {/each}

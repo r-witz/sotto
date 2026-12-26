@@ -29,7 +29,7 @@ function key(event: KeyboardEvent) {
       />
     {/each}
   </div>
-  <Button look="wide" onclick={() => (local ? choose() : openSignIn(type))}>{local ? text.welcomeChooseFolder : text.welcomeSignIn}</Button>
+  <Button text={local ? text.welcomeChooseFolder : text.welcomeSignIn} look="wide" onclick={() => (local ? choose() : openSignIn(type))} />
 </main>
 
 <style>

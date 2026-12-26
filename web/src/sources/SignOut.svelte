@@ -16,7 +16,7 @@ async function signOut() {
 </script>
 
 <p>{signInSignOutDetail}</p>
-<div><Button look="quiet" onclick={closeOverlay}>{dialogCancel}</Button><Button look="wide" onclick={signOut}>{signInSignOut}</Button></div>
+<div><Button text={dialogCancel} look="quiet" onclick={closeOverlay} /><Button text={signInSignOut} look="wide" onclick={signOut} /></div>
 
 <style>
   p { margin: -4px 0 20px; color: var(--text2); }

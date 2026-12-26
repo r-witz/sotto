@@ -96,8 +96,8 @@ async function copy() { await navigator.clipboard.writeText(code); say(text.sign
     {#each code.padEnd(4) as letter}<span>{letter}</span>{/each}
   </button>
   <p class="how">{plex ? text.signInCodeDetail('plex.tv/link') : text.signInJellyfinCodeDetail}</p>
-  {#if !busy}<Button look="wide" onclick={() => signIn(true)}>{text.signInTryAgain}</Button>
-  {:else if plex}<Button look="wide" disabled={!code} onclick={() => open(link, '_blank', 'noopener')}>{text.signInOpenPlex}</Button>{/if}
+  {#if !busy}<Button text={text.signInTryAgain} look="wide" onclick={() => signIn(true)} />
+  {:else if plex}<Button text={text.signInOpenPlex} look="wide" disabled={!code} onclick={() => open(link, '_blank', 'noopener')} />{/if}
   <p class="waits" role="alert">{#if busy}<Bars busy />{plex ? text.signInWaitingForPlex : text.signInWaitingForJellyfin}{:else}<span class="bad">{trouble}</span>{/if}</p>
 {:else}
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions (the keys are those of the fields inside) -->
@@ -107,8 +107,8 @@ async function copy() { await navigator.clipboard.writeText(code); say(text.sign
     {@render input('password', text.signInPassword, '', shown ? 'text' : 'password', 'current-password')}
   </form>
   <p class="says bad" role="alert">{trouble}</p>
-  <Button look="wide" onclick={() => signIn(false)}>{#if busy}<Bars busy /><span class="hidden">{text.signInSigningIn}</span>{:else}{text.signInSignIn}{/if}</Button>
-  {#if type === Source.JELLYFIN}<Button look="plain" disabled={busy} onclick={() => signIn(true)}>{text.signInWithoutPassword}</Button>{/if}
+  <Button text={busy ? text.signInSigningIn : text.signInSignIn} look="wide" {busy} onclick={() => signIn(false)} />
+  {#if type === Source.JELLYFIN}<Button text={text.signInWithoutPassword} look="plain" disabled={busy} onclick={() => signIn(true)} />{/if}
 {/if}
 
 <style>
@@ -124,7 +124,6 @@ async function copy() { await navigator.clipboard.writeText(code); say(text.sign
   label :global(.icon-button) { margin-right: -10px; color: var(--text3); }
   .says { min-height: var(--dialog-message); padding: 10px 2px; font: var(--type-dialog-message); }
   .bad { color: var(--danger); }
-  .hidden { position: absolute; clip-path: inset(50%); }
   .code { display: flex; justify-content: center; gap: var(--code-gap); padding: 10px 0 4px; width: 100%; }
   .code span {
     flex: 0 1 var(--code-width); height: var(--code-height); border-radius: var(--code-radius); display: grid; place-items: center; font: var(--type-code); letter-spacing: var(--tracking-code);
