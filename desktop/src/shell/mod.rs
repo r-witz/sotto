@@ -1,5 +1,6 @@
 //! The frame of the app: the backdrop, the sidebar, the page, the player bar and what lies on top.
 mod backdrop;
+mod folder_drop;
 mod player_bar;
 mod sidebar;
 
@@ -19,8 +20,9 @@ use crate::ui::{ARROWS, FIELD, GRID, LIST, MENU, Overlays, ShowMenu};
 use gpui::{App, Context, Entity, FocusHandle, IntoElement, KeyBinding, Render, Role, StyleRefinement, Window, actions, canvas, div, prelude::*, px};
 use player_bar::PlayerBar;
 use sidebar::Sidebar;
-use sotto::{CoverId, Event};
+use sotto::{CoverId, Event, Source};
 use std::task::Poll;
+use std::time::{Duration, Instant};
 
 actions!(
     sotto,
@@ -51,7 +53,10 @@ actions!(
 /// The panel lies over a page that would be narrower than this beside it.
 const LEAST_PAGE: f32 = 420.;
 
-const KEYS: &str = "Sotto";
+/// The least time between two looks for changes when the window comes to the front.
+const LOOK_AGAIN: Duration = Duration::from_secs(60);
+
+pub const KEYS: &str = "Sotto";
 
 pub fn bind_keys(cx: &mut App) {
     cx.bind_keys(bindings());
@@ -117,6 +122,8 @@ pub struct Shell {
     welcome: Option<Entity<pages::Welcome>>,
     /// The cover and theme whose light is shown, or asked for, and whether it is that of the page.
     lit: Option<(Option<CoverId>, bool, bool)>,
+    /// When the window came to the front and its music was looked through.
+    scanned: Instant,
 }
 
 impl Shell {
@@ -162,6 +169,14 @@ impl Shell {
         })
         .detach();
         cx.observe_global_in::<crate::theme::Active>(window, |this, window, cx| this.light(window, cx)).detach();
+        // The user may have come back from copying music.
+        cx.observe_window_activation(window, |this, window, cx| {
+            if window.is_window_active() && this.scanned.elapsed() > LOOK_AGAIN && Music::library(cx).source().source != Source::NONE {
+                this.scanned = Instant::now();
+                let _ = Music::library(cx).scan(false);
+            }
+        })
+        .detach();
         cx.observe_window_appearance(window, |this, window, cx| {
             if Theme::follow(window.appearance(), cx) {
                 this.light(window, cx);
@@ -182,6 +197,7 @@ impl Shell {
             overlays: Overlays::entity(cx),
             welcome: sources::is_new(cx).then(|| cx.new(|_| pages::Welcome::default())),
             lit: None,
+            scanned: Instant::now(),
         };
         shell.light(window, cx);
         shell
@@ -333,6 +349,8 @@ impl Render for Shell {
                 }
             }))
             .on_action(|_: &Quit, window, _| window.remove_window())
+            .group(folder_drop::WINDOW)
+            .on_drop(folder_drop::add)
             // The side buttons of a mouse.
             .on_mouse_down(gpui::MouseButton::Navigate(gpui::NavigationDirection::Back), |_, window, cx| Router::step(-1, window, cx))
             .on_mouse_down(gpui::MouseButton::Navigate(gpui::NavigationDirection::Forward), |_, window, cx| Router::step(1, window, cx))
@@ -379,6 +397,7 @@ impl Render for Shell {
                 shell.child(div().tab_group().tab_index(4).absolute().top_0().left_0().size_full().child(now))
             })
             .child(div().tab_group().tab_index(5).absolute().top_0().left_0().size_full().child(self.overlays.clone()))
+            .child(folder_drop::veil(&theme))
     }
 }
 

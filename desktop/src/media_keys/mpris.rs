@@ -38,6 +38,12 @@ pub fn connect(window: AnyWindowHandle, cx: &mut App) {
     cx.set_global(Handle(keys));
 }
 
+/// Asks a copy of the app that already runs to come to the front. False when there is none on this bus.
+pub async fn raise_other() -> bool {
+    let Ok(bus) = zbus::Connection::session().await else { return false };
+    bus.call_method(Some("org.mpris.MediaPlayer2.sotto"), "/org/mpris/MediaPlayer2", Some("org.mpris.MediaPlayer2"), "Raise", &()).await.is_ok()
+}
+
 struct Handle(#[expect(dead_code, reason = "keeps the connection open")] Entity<MediaKeys>);
 impl Global for Handle {}
 

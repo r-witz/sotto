@@ -1,6 +1,7 @@
 //! The sidebar: the pages, and the playlists.
 use crate::menus;
-use crate::music::Music;
+use crate::music::{Health, Music};
+use crate::pages::settings;
 use crate::router::{Moved, Route, Router};
 use crate::search::Search;
 use crate::shared::{icons, texts};
@@ -39,6 +40,7 @@ impl Sidebar {
         })
         .detach();
         cx.subscribe(&Router::entity(cx), |_, _, _: &Moved, cx| cx.notify()).detach();
+        cx.observe(&Health::entity(cx), |_, _, cx| cx.notify()).detach();
         Self { playlists: read(cx) }
     }
 }
@@ -58,6 +60,9 @@ fn read(cx: &Context<Sidebar>) -> Vec<Playlist> {
     });
     playlists.collect()
 }
+
+/// The row that shows while the server does not answer. It leads to what the settings know about the server.
+const OFFLINE: &str = "nav-offline";
 
 struct Line {
     id: SharedString,
@@ -81,6 +86,7 @@ fn item(line: Line, picture: AnyElement, window: &mut Window, cx: &mut Context<S
         (true, false) => theme.types.nav_playlist,
         (false, false) => theme.types.nav_item,
     };
+    let offline = id == OFFLINE;
     let row = div().id(gpui::ElementId::Name(id)).relative().flex_none().h(px(height)).role(Role::Button).aria_label(title.clone()).aria_selected(on);
     let row = if wide { row.w_full().px(px(10.)) } else { row.w(px(44.)).justify_center() };
     state
@@ -88,6 +94,10 @@ fn item(line: Line, picture: AnyElement, window: &mut Window, cx: &mut Context<S
             row,
             Some(Rc::new(move |_: Bounds<Pixels>, window: &mut Window, cx: &mut gpui::App| match route {
                 Route::Search => Search::show(window, cx),
+                Route::Settings if offline => {
+                    settings::show_next(settings::Tab::Music, cx);
+                    Router::go(route, window, cx);
+                }
                 route => Router::go(route, window, cx),
             })),
         )
@@ -180,6 +190,12 @@ impl Render for Sidebar {
                 .child(div().id("playlists").flex_1().min_h_0().overflow_y_scroll().flex().flex_col().children(rows));
         } else {
             column = column.child(div().flex_1());
+        }
+        if Health::offline(cx) {
+            let picture = icon(icons::CLOUD_OFF, px(theme.sizes.nav_icon), theme.colours.text2).into_any_element();
+            let title = texts::problem_no_connection().into();
+            let line = Line { id: OFFLINE.into(), title, route: Route::Settings, on: false, height: theme.sizes.nav_item, quiet: false };
+            column = column.child(item(line, picture, window, cx));
         }
         column.child(page("nav-settings", texts::nav_settings(), icons::SETTINGS, Route::Settings, window, cx))
     }

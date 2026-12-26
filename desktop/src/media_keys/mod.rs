@@ -7,9 +7,15 @@ mod mpris;
 mod services;
 
 #[cfg(target_os = "linux")]
-pub use mpris::connect;
+pub use mpris::{connect, raise_other};
 #[cfg(not(target_os = "linux"))]
 pub use services::connect;
+
+/// Asks a copy of the app that already runs to come to the front. macOS does that itself, and on Windows the notice says it.
+#[cfg(not(target_os = "linux"))]
+pub async fn raise_other() -> bool {
+    false
+}
 
 use crate::music::Music;
 use gpui::App;

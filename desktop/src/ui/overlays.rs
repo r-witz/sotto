@@ -76,6 +76,9 @@ struct Open {
     height: Rc<Cell<Option<Pixels>>>,
 }
 
+/// How long a message stays for a screen reader.
+const WITH_READER: Duration = Duration::from_secs(10);
+
 /// A short message at the bottom. There is one at a time, and a new one takes the place of the old one.
 pub struct Message {
     text: SharedString,
@@ -203,6 +206,11 @@ impl Overlays {
             let time = if message.action.is_some() { durations::TOAST_LONG } else { durations::TOAST_SHORT };
             message.time = cx.spawn(async move |this, cx| {
                 cx.background_executor().timer(Duration::from_millis(time)).await;
+                // Hearing a message and finding its button takes longer than reading it.
+                let window = cx.update(|cx| cx.windows().first().copied());
+                if window.is_some_and(|window| window.update(cx, |_, window, _| window.is_a11y_active()).unwrap_or(false)) {
+                    cx.background_executor().timer(WITH_READER.saturating_sub(Duration::from_millis(time))).await;
+                }
                 let _ = this.update(cx, Self::hide);
             });
             if message.undo {

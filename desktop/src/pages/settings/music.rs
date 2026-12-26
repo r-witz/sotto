@@ -96,10 +96,12 @@ impl MusicSettings {
     /// The number of tracks, or how far the scan is, and the button that starts one.
     fn head(&self, theme: &Theme, cx: &App) -> AnyElement {
         let scan = Music::library(cx).scan_state();
-        let text = match (scan.running, scan.total) {
-            (false, _) => texts::count_tracks(self.tracks as u64),
-            (true, 0) => texts::scan_running().to_owned(),
-            (true, total) => texts::scan_reading(scan.done.into(), total.into()),
+        let text = if scan.running && scan.done < scan.total {
+            texts::scan_reading(scan.done.into(), scan.total.into())
+        } else if scan.running && self.tracks == 0 {
+            texts::scan_running().to_owned()
+        } else {
+            texts::count_tracks(self.tracks as u64)
         };
         let again = IconButton::new("scan", icons::REFRESH, texts::scan_again()).size(32., 17.).off(scan.running).action(|_, _, cx| {
             let _ = Music::library(cx).scan(false);

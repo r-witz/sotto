@@ -1,8 +1,8 @@
 //! What goes wrong while music plays or is read, in one short message with what the user can do about it.
 //!
 //! Problems with an answer in place are not here: those of signing in stand in its dialog, those of folders in the settings.
-use crate::menus;
 use crate::music::{self, Music};
+use crate::playing;
 use crate::shared::texts;
 use crate::sign_in::SignInDialog;
 use crate::sources;
@@ -141,7 +141,7 @@ fn no_output(cx: &mut App) {
         // Where the button for the outputs is, at the end of the player bar.
         let view = window.viewport_size();
         let at = Bounds::new(point(view.width - px(312. + 16.), view.height - px(80.)), size(px(120.), px(48.)));
-        menus::open_outputs(at, window, cx);
+        playing::open_outputs(at, window, cx);
     };
     tell(text, texts::problem_choose_another(), choose, cx);
 }

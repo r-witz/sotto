@@ -7,6 +7,7 @@ mod graphics;
 mod media_keys;
 mod menus;
 mod music;
+mod notice;
 mod options;
 mod pages;
 mod playing;

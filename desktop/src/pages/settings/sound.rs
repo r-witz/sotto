@@ -1,13 +1,13 @@
 //! How it sounds: the output, how untouched the music gets there, the equaliser, and what happens between two tracks.
 use super::equaliser::Equaliser;
 use super::{SettingsPage, card, row, section};
-use crate::menus;
 use crate::music::{self, Music};
+use crate::playing;
 use crate::shared::{format, texts};
 use crate::theme::{Theme, Typed};
 use crate::ui::{ChoiceRow, Overlays, Segments, Switch, group};
 use gpui::{AnyElement, App, Context, Entity, IntoElement, Role, SharedString, Window, div, prelude::*, px};
-use sotto::{Dsd, Event, Sound};
+use sotto::{Dsd, Event, OutputKind, Sound};
 use std::rc::Rc;
 
 /// The lengths of a crossfade in seconds.
@@ -65,6 +65,7 @@ struct Place {
     id: String,
     name: String,
     detail: String,
+    kind: OutputKind,
     in_use: bool,
     present: bool,
 }
@@ -81,6 +82,7 @@ fn outputs(theme: &Theme, window: &mut Window, cx: &mut App) -> AnyElement {
                 0 => String::new(),
                 rate => texts::path_up_to(&format::bits_and_rate(output.bits(), rate)),
             },
+            kind: output.kind(),
             in_use: output.in_use(),
             present: output.present(),
         })
@@ -91,7 +93,7 @@ fn outputs(theme: &Theme, window: &mut Window, cx: &mut App) -> AnyElement {
     for (index, place) in places.into_iter().enumerate() {
         let row = ChoiceRow {
             id: ("output", index).into(),
-            picture: menus::output_icon(&place.name),
+            picture: playing::output_icon(place.kind, &place.name),
             name: place.name.into(),
             detail: place.detail.into(),
             on: place.in_use,

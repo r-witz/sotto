@@ -6,6 +6,8 @@ use std::time::Duration;
 
 /// A short gap in the connection is nobody's business.
 const PATIENCE: Duration = Duration::from_secs(5);
+/// How long it waits before it asks a server again that did not answer.
+const AGAIN: Duration = Duration::from_secs(30);
 /// With this many albums, the pages are worth looking at while the rest is still being read.
 const ENOUGH: usize = 12;
 
@@ -73,6 +75,13 @@ impl Health {
                     health.offline = true;
                     cx.notify();
                 });
+                // This ends as soon as the server answers, because then the task is dropped.
+                loop {
+                    cx.background_executor().timer(AGAIN).await;
+                    if this.update(cx, |_, cx| Music::library(cx).scan(false)).is_err() {
+                        break;
+                    }
+                }
             }));
         }
         if before != (self.first, self.offline) {
