@@ -2,15 +2,19 @@
 use super::control::{Action, Drawn, Press, control};
 use super::hold::Holds;
 use super::{Hold, Picture, Place, device_pixels, icon, movable, paint};
-use crate::music::{Bake, Music};
+use crate::music::{Bake, Music, Names};
 use crate::shared::icons;
-use crate::shared::tokens::effects;
+use crate::shared::tokens::{TypeStyle, effects};
 use crate::theme::{Theme, Typed, shadows};
 use gpui::{
-    AnyElement, App, BorderStyle, Bounds, Corners, ElementId, IntoElement, MouseButton, Pixels, RenderOnce, Role, SharedString, Window, canvas, div,
-    outline, prelude::*, px,
+    AnyElement, App, BorderStyle, Bounds, Corners, ElementId, Font, FontWeight, IntoElement, MouseButton, Pixels, RenderOnce, Role, SharedString,
+    TextRun, Window, canvas, div, outline, prelude::*, px,
 };
 use std::rc::Rc;
+
+/// The space beside the name and below it.
+const BESIDE: f32 = 14.;
+const BELOW: f32 = 12.;
 
 #[derive(IntoElement)]
 pub struct VeiledTile {
@@ -83,13 +87,29 @@ impl VeiledTile {
         self
     }
 
-    fn picture(&self, state: &Drawn, window: &mut Window, cx: &mut App) -> AnyElement {
+    /// Where the texts stand. The name takes one line or two.
+    fn names(&self, title: TypeStyle, window: &Window, cx: &App) -> Names {
+        let theme = Theme::get(cx);
+        let line = if self.detail.is_some() { theme.types.tile_detail.line_height } else { 0. };
+        let font = Font { family: title.family.into(), weight: FontWeight(title.weight), ..window.text_style().font() };
+        let run = TextRun { len: self.title.len(), font, color: gpui::black(), background_color: None, underline: None, strikethrough: None };
+        let shaped = window.text_system().shape_text(self.title.clone(), px(title.size), &[run], Some(px(self.width - 2. * BESIDE)), Some(2));
+        let two = shaped.is_ok_and(|lines| lines.iter().map(|line| line.wrap_boundaries().len() + 1).sum::<usize>() > 1);
+        let bottom = self.height - BELOW;
+        let between = bottom - line;
+        let place = |top: f32, bottom: f32| (device_pixels(px(top), window), device_pixels(px(bottom), window));
+        let top = between - title.line_height * if two { 2. } else { 1. };
+        Names { title: place(top.max(0.), between), detail: self.detail.is_some().then(|| place(between, bottom)) }
+    }
+
+    fn picture(&self, title: TypeStyle, state: &Drawn, window: &mut Window, cx: &mut App) -> AnyElement {
         let theme = Theme::get(cx);
         let radius = px(theme.sizes.pin_radius);
         let edge = theme.colours.tile_edge;
         let (width, height) = (device_pixels(px(self.width), window), device_pixels(px(self.height), window));
         let parts = self.picture.parts();
-        let image = Music::covers(cx).baked(Bake::Veil, parts, (width, height), window, cx);
+        let names = self.names(title, window, cx);
+        let image = Music::covers(cx).baked(Bake::Veil(names), parts, (width, height), window, cx);
         // Without a cover the same shade lies on a flat ground with an icon.
         let flat = parts[0].is_none().then(|| {
             let side = self.width.min(self.height) * effects::NO_COVER_ICON_SHARE;
@@ -133,12 +153,12 @@ impl RenderOnce for VeiledTile {
         let id = ElementId::Name(self.id.clone());
         let (stop, ring) = self.place.map_or((true, false), |place| (false, place.ring));
         let state = control(id.clone(), window, cx).stop(stop).marked(ring);
-        let picture = self.picture(&state, window, cx);
         let title = match (self.wide, &self.detail) {
             (true, _) => theme.types.wide_tile_title,
             (false, Some(_)) => theme.types.decade_title,
             (false, None) => theme.types.tile_title,
         };
+        let picture = self.picture(title, &state, window, cx);
         let spoken = self.spoken.unwrap_or_else(|| match &self.detail {
             Some(detail) => format!("{}, {detail}", self.title).into(),
             None => self.title.clone(),
@@ -167,9 +187,9 @@ impl RenderOnce for VeiledTile {
         let detail = self.detail.map(|detail| div().truncate().typed(theme.types.tile_detail).text_color(theme.colours.tile_text2).child(detail));
         let label = div()
             .absolute()
-            .left(px(14.))
-            .right(px(14.))
-            .bottom(px(12.))
+            .left(px(BESIDE))
+            .right(px(BESIDE))
+            .bottom(px(BELOW))
             .text_color(theme.colours.tile_text)
             .child(div().typed(title).line_clamp(2).text_ellipsis().child(self.title))
             .children(detail);

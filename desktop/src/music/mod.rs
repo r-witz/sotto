@@ -5,12 +5,14 @@ mod baked;
 mod covers;
 mod health;
 mod quality;
+mod readable;
 mod thing;
 
 pub use baked::{Bake, FADE};
 pub use covers::{Covers, image};
 pub use health::Health;
 pub use quality::{output_name, output_words, quality, quality_long, steps, verdict};
+pub use readable::Names;
 pub use thing::Thing;
 
 use gpui::{App, AppContext, Context, Entity, EventEmitter, Global, SharedString, Task};

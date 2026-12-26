@@ -3,6 +3,7 @@
 //!
 //! Each is made once, on a thread of its own, at the size of the screen.
 use super::covers::from_bgra;
+use super::readable::{Names, more_shade};
 use crate::shared::tokens::{effects, gradients};
 use gpui::RenderImage;
 use sotto::Picture;
@@ -12,7 +13,7 @@ use std::sync::Arc;
 const SMALLER: usize = 4;
 
 /// The colour that darkens the lower part, as red, green, blue.
-const SHADE: [f32; 3] = [8., 8., 10.];
+pub const SHADE: [f32; 3] = [8., 8., 10.];
 
 /// Where a folded section begins to fade, and where it is gone.
 pub const FADE: &[(f32, f32)] = &[(0.3, 0.), (1., 1.)];
@@ -20,15 +21,15 @@ pub const FADE: &[(f32, f32)] = &[(0.3, 0.), (1., 1.)];
 /// What is done to a cover.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
 pub enum Bake {
-    /// A tile with a name on it.
-    Veil,
+    /// A tile with a name on it, and where the name stands.
+    Veil(Names),
     /// The upper part of a square cover, fading out: a section of Home that is folded.
     Fade,
 }
 
 /// One cover, or the four of a playlist, with sides of `width` and `height`. `scale` is that of the screen.
 pub fn bake(how: Bake, parts: &[Option<Picture>], width: usize, shown: usize, scale: f32) -> Option<Arc<RenderImage>> {
-    if how == Bake::Veil && parts.iter().all(Option::is_none) {
+    if matches!(how, Bake::Veil(_)) && parts.iter().all(Option::is_none) {
         return from_bgra(width as u32, shown as u32, shade(width, shown).into_flattened());
     }
     let height = if how == Bake::Fade { width } else { shown };
@@ -44,8 +45,9 @@ pub fn bake(how: Bake, parts: &[Option<Picture>], width: usize, shown: usize, sc
         }
     }
     match how {
-        Bake::Veil => {
+        Bake::Veil(names) => {
             veil(&mut pixels, width, mask(width, height), effects::TILE_BLUR * scale);
+            darken(&mut pixels, width, names);
         }
         Bake::Fade => {
             pixels.truncate(width * shown);
@@ -63,12 +65,36 @@ fn mask(width: usize, height: usize) -> &'static [(f32, f32)] {
     if width > height { gradients::WIDE_TILE_BLUR } else { gradients::TILE_BLUR }
 }
 
+/// How much of the shade there is at a height between 0 and 1.
+pub fn darkness(wide: bool, down: f32) -> f32 {
+    gradient(gradients::TILE_SHADE, down) * gradient(if wide { gradients::WIDE_TILE_BLUR } else { gradients::TILE_BLUR }, down)
+}
+
+/// Makes a finished tile darker behind its name, if the cover is so pale that the shade of the design is not enough.
+fn darken(pixels: &mut [[u8; 4]], width: usize, names: Names) {
+    let height = pixels.len() / width;
+    let painted = |across: f32, down: f32| {
+        let at = |place: f32, size: usize| ((place * size as f32) as usize).min(size - 1);
+        let [b, g, r, _] = pixels[at(down, height) * width + at(across, width)].map(f32::from);
+        [r, g, b]
+    };
+    let Some(more) = more_shade(painted, names, height) else { return };
+    for (y, row) in pixels.chunks_exact_mut(width).enumerate() {
+        let strength = gradient(&more, (y as f32 + 0.5) / height as f32);
+        for pixel in row {
+            for (part, dark) in pixel.iter_mut().zip([SHADE[2], SHADE[1], SHADE[0]]) {
+                *part = (f32::from(*part) * (1. - strength) + dark * strength).round() as u8;
+            }
+        }
+    }
+}
+
 /// Only what darkens a tile, for one without a cover. What is behind it stays visible.
 fn shade(width: usize, height: usize) -> Vec<[u8; 4]> {
     let [r, g, b] = SHADE.map(|part| part as u8);
     let row = |y: usize| {
         let down = (y as f32 + 0.5) / height as f32;
-        let strength = gradient(gradients::TILE_SHADE, down) * gradient(mask(width, height), down);
+        let strength = darkness(width > height, down);
         std::iter::repeat_n([b, g, r, (strength * 255.).round() as u8], width)
     };
     (0..height).flat_map(row).collect()
