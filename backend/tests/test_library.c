@@ -2316,6 +2316,41 @@ static void album_changes_row(void) {
 }
 
 // ---- Uniform libraries: one artist, one album, one title, no tags at all ----
+static void dates_of_recent(void) {
+    static const char *const files = "m/A/X/1|One|A|X||2001|1\nm/B/Y/1|Two|B|Y||2001|1\nm/C/Z/1|Three|C|Z||2001|1\nm/D/W/1|Four|D|W||2001|1\n";
+    static so_track_in t[256];
+    disk d = { 0 };
+    u32 n = read_files(files, t), a[4], id[4];
+    so_library *l = library_open(&d, false);
+    scan(l, t, n, false, "m");
+    for (u32 i = 0; i < 4; i++) { id[i] = so_track_with_key(l, t[i].key); a[i] = so_track_album(l, id[i]); }
+    for (u32 round = 0; round < 3; round++) for (u32 i = 0; i < 4; i++) { // again and again, also the one that is last already
+        so_library_played_from(l, SOTTO_ALBUM, a[i], 1000 + round * 100 + i * 10);
+        so_library_played_from(l, SOTTO_ALBUM, a[i], 1005 + round * 100 + i * 10);
+        CHECK(so_library_last_from(l, SOTTO_ALBUM, a[i]) == 1005 + round * 100 + i * 10, "%lld", (long long)so_library_last_from(l, SOTTO_ALBUM, a[i]));
+    }
+    for (u32 way = 0; way < 2; way++) { // read back from the journal, then from a snapshot
+        so_library_commit(l, true);
+        if (way) CHECK(library_save(l));
+        library_crash(l);
+        l = library_open(&d, false);
+        for (u32 i = 0; i < 4; i++) CHECK(so_library_last_from(l, SOTTO_ALBUM, a[i]) == 1205 + i * 10, "way %u", way);
+    }
+    // A library from before: two dates are gone. The first album was heard at a time that fits. The third was heard
+    // again after the fourth was chosen, so when it was chosen itself is not known.
+    so_library_played(l, id[0], 1207, true);
+    so_library_played(l, id[2], 1240, true);
+    l->lists[L_RECENT].entry[0].when = l->lists[L_RECENT].entry[2].when = 0;
+    CHECK(library_save(l));
+    so_library_close(l);
+    l = library_open(&d, false);
+    static const u32 now[4] = { 1207, 1215, 0, 1235 };
+    for (u32 i = 0; i < 4; i++) CHECK(so_library_last_from(l, SOTTO_ALBUM, a[i]) == now[i], "%u: %lld", i, (long long)so_library_last_from(l, SOTTO_ALBUM, a[i]));
+    so_library_close(l);
+    disk_free(&d);
+    old_sections_free();
+}
+
 static void one_of_everything(void) {
     static so_track_in t[70];
     static char texts_[70][4][40];
@@ -2426,6 +2461,7 @@ static void part_that_is_not_there(void) {
 // what is tested with it; "albums": the known failure of album_changes_row().
 int main(int argc, char **argv) {
     if (argc > 1 && !strcmp(argv[1], "open")) { opens_whole(); one_of_everything(); server_hears(); return test_end("library open"); }
+    if (argc > 1 && !strcmp(argv[1], "dates")) { dates_of_recent(); return test_end("library dates"); }
     if (argc > 1 && !strcmp(argv[1], "albums")) { album_changes_row(); return test_end("library albums"); } // fails: a known limit, see docs/limits.md
     many_moved();
     if (argc > 1 && !strcmp(argv[1], "many")) return test_end("library many");
@@ -2444,6 +2480,7 @@ int main(int argc, char **argv) {
     pictures_change();
     one_hash();
     one_of_everything();
+    dates_of_recent();
     server_hears();
     marks_of_lists();
     called_like_a_disc();

@@ -5,7 +5,8 @@
 // done before and after therefore stays, and each entry comes back between its old neighbours.
 #include "library_data.h"
 
-static const u32 most_of[L_FIRST] = { [L_RECENT] = 60, [L_SEARCHES] = 20 };
+enum { MOST_RECENT = 60 };
+static const u32 most_of[L_FIRST] = { [L_RECENT] = MOST_RECENT, [L_SEARCHES] = 20 };
 
 bool so_new_lists(so_library *l) {
     if (!so_reserve(&l->lists, &l->list_room, L_FIRST)) return false;
@@ -94,7 +95,7 @@ void so_splice(so_library *l, u32 list, u32 at, u32 remove, const u32 *ids, cons
     x->count += count;
     x->live += count;
     x->summed = false;
-    if (list == L_RECENT && !remove) l->when = 0;
+    if (list == L_RECENT && count) l->when = 0; // moving an entry removes it first, and the date is for what goes in
 }
 
 void so_move_entry(so_library *l, u32 list, u32 from, u32 to, u32 change) {
@@ -472,6 +473,40 @@ i64 so_library_last_from(const so_library *l, u32 kind, sotto_id id) {
         if (!e->dead && e->kind == kind && e->when > when && so_visible(l, kind, e->id) == id) when = e->when;
     }
     return when;
+}
+// Until 26 December 2026 a date was lost when the same thing was played again. The tracks still know when they were heard
+// last. That is taken as the date if it fits between those of the neighbours in the list; otherwise it stays unknown.
+void so_find_dates(so_library *l) {
+    const so_list *x = &l->lists[L_RECENT];
+    struct { u32 id, last; } of[MOST_RECENT + 1];
+    u32 n = SO_MIN(x->count, (u32)SO_LEN(of)), undated = 0;
+    for (u32 i = 0; i < n; i++) {
+        const so_entry *e = &x->entry[i];
+        of[i].last = 0;
+        of[i].id = e->dead || e->when ? 0 : so_visible(l, e->kind, e->id);
+        undated += of[i].id != 0;
+        if (of[i].id && e->kind == SOTTO_PLAYLIST)
+            for (u32 k = 0; k < l->lists[of[i].id].count; k++) {
+                const so_entry *t = &l->lists[of[i].id].entry[k];
+                if (!t->dead) of[i].last = SO_MAX(of[i].last, track(l, t->id)->last);
+            }
+    }
+    for (u32 t = 1; undated && t < so_count(l, TRACKS); t++) {
+        u32 last = track(l, t)->last;
+        if (!last || !so_there(l, t)) continue;
+        u32 a = so_track_album(l, t), who = so_track_artist(l, t);
+        for (u32 i = 0; i < n; i++)
+            if (of[i].id && ((x->entry[i].kind == SOTTO_ALBUM && of[i].id == a) || (x->entry[i].kind == SOTTO_ARTIST && of[i].id == who)))
+                of[i].last = SO_MAX(of[i].last, last);
+    }
+    u32 newer = UINT32_MAX;
+    for (u32 i = n; undated && i-- > 0;) {
+        so_entry *e = &x->entry[i];
+        u32 older = 0;
+        for (u32 k = i; k-- > 0 && !older;) older = x->entry[k].dead ? 0 : x->entry[k].when;
+        if (of[i].id && of[i].last >= older && of[i].last <= newer) e->when = of[i].last;
+        if (!e->dead && e->when) newer = e->when;
+    }
 }
 u32 so_library_forget_search(so_library *l, u32 kind, sotto_id id) {
     so_settle(l);

@@ -557,6 +557,7 @@ i32 so_library_open(const char *folder_, bool saves_albums, so_library **out, so
         // remember which album the records give to each part.
         for (u32 p = 1; l->rebuilt && p < so_count(l, PARTS); p++) if (part(l, p)->set && part(l, p)->album) so_home(l, p, part(l, p)->album);
         so_settle(l);
+        if (!l->broken) so_find_dates(l);
         l->opening = false;
         l->save_soon = l->only_here = again || r.from_backup || r.snapshot_lost || r.records_lost;
         l->save_soon |= old;

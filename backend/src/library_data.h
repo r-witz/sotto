@@ -248,6 +248,7 @@ void so_track_back(const so_library *l, u32 t, so_track_in *out, char names[SO_N
 // ---- Lists (library_lists.c) ----
 void so_splice(so_library *l, u32 list, u32 at, u32 remove, const u32 *ids, const u8 *kinds, u8 kind, u32 count, u32 change);
 void so_move_entry(so_library *l, u32 list, u32 from, u32 to, u32 change);
+void so_find_dates(so_library *l);
 u32 so_visible(const so_library *l, u32 kind, u32 id);     // the row that stands for it now; 0: nothing to show
 bool so_new_lists(so_library *l);
 bool so_set_playlist(so_library *l, u32 list, bool exists, bool can_edit, so_str title, so_str key); // makes it when it is not there
