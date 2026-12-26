@@ -201,7 +201,7 @@ class _Names extends StatelessWidget {
             child: Column(
               children: [
                 Words.title(track.title, types.nowTitle, color: palette.text, align: TextAlign.center),
-                Words.line(track.artistName, types.nowArtist, color: palette.text2),
+                Words.line(track.by, types.nowArtist, color: palette.text2),
               ],
             ),
           ),
@@ -301,18 +301,23 @@ class _PositionState extends State<_Position> {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 2),
-                  child: Words(timeOf(Duration(seconds: second)), types.nowTime, color: colour),
+                  // The bar below says both times to a screen reader.
+                  child: ExcludeSemantics(
+                    child: Words(timeOf(Duration(seconds: second)), types.nowTime, color: colour),
+                  ),
                 ),
               ),
               quality!,
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 2),
-                  child: Words(
-                    timeLeftOf(Duration(seconds: _length.inSeconds - second)),
-                    types.nowTime,
-                    color: colour,
-                    align: TextAlign.right,
+                  child: ExcludeSemantics(
+                    child: Words(
+                      timeLeftOf(Duration(seconds: _length.inSeconds - second)),
+                      types.nowTime,
+                      color: colour,
+                      align: TextAlign.right,
+                    ),
                   ),
                 ),
               ),

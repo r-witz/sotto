@@ -78,7 +78,9 @@ network is used. To do on a Mac:
 |---|---|
 | `lib/app` | the shell: tabs with a history each, page changes, the back gesture |
 | `lib/pages` | one file per page. A new page needs a place in `app/place.dart` and a line in `pages/pages.dart` |
-| `lib/player` | the small player, now playing, up next, lyrics |
+| `lib/home` | the parts of Home: pins, recent, sections, and how they are arranged |
+| `lib/player` | the small player, now playing, up next, lyrics, outputs |
+| `lib/settings`, `lib/sign_in` | the settings, folders, and signing in to a server |
 | `lib/menus` | the menus of tracks and of everything else |
 | `lib/widgets` | building blocks: buttons, covers, tiles, rows, slider, segments, switch, sheets, messages |
 | `lib/backdrop` | the background made of the cover, and the glass that shows it |
@@ -92,3 +94,5 @@ Rules that keep it fast and calm:
 - **Nothing runs by itself.** What moves while music plays asks `Beat`, which stops when the music pauses or nobody can see the app.
 - **Ask, do not keep.** `Ask` reads a list from the library, and reads it again after the events that concern it.
 - **Press, not GestureDetector.** Every button is a `Press`, so it reacts in the next frame and has a name for screen readers.
+- **Titles are a `Heading`.** A screen reader jumps from one to the next, and begins at the title of a page that opens.
+- **Text grows.** Heights with text in them come from `scaled`, and names are `Words.title`, which gives them a second line when the text is large.

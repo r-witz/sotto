@@ -9,6 +9,7 @@ import '../design/palette.dart';
 import '../design/shadow.dart';
 import '../design/styles.dart';
 import '../music/music.dart';
+import '../music/words.dart';
 import '../shared/texts.dart';
 import '../widgets/bars.dart';
 import '../widgets/buttons.dart';
@@ -57,7 +58,7 @@ class MiniPlayer extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Press(
-                        label: '${track.title}, ${track.artistName}',
+                        label: '${track.title}, ${track.by}',
                         hint: Texts.playerOpen,
                         radius: const BorderRadius.all(Radius.circular(22)),
                         onTap: PlayerSheet.of(context).open,
@@ -73,7 +74,7 @@ class MiniPlayer extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Words.line(track.title, types.barTitle, color: palette.text),
-                              Words.line(track.artistName, types.barDetail, color: palette.text2),
+                              Words.line(track.by, types.barDetail, color: palette.text2),
                             ],
                           ),
                         ),

@@ -150,7 +150,7 @@ class _Entry extends StatelessWidget {
           child: Press(
             onTap: onTap,
             onLongPress: () => showTrackMenu(context, track),
-            label: '${track.title}, ${track.artistName}',
+            label: '${track.title}, ${track.by}',
             // The cross and the handle need eyes. These do the same without them.
             actions: {
               CustomSemanticsAction(label: Texts.playerRemoveFromQueue(track.title)): onRemove,
@@ -174,7 +174,7 @@ class _Entry extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Words.title(track.title, types.queueTitle, color: palette.text),
-                        Words.line(track.artistName, types.trackDetail, color: palette.text2),
+                        Words.line(track.by, types.trackDetail, color: palette.text2),
                       ],
                     ),
                   ),

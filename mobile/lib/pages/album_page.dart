@@ -124,7 +124,7 @@ class _Tracks extends StatelessWidget {
                 key: ValueKey(track.id),
                 track: track,
                 number: track.number,
-                artist: track.artistName == album.artistName ? null : track.artistName,
+                artist: track.artistName == album.artistName ? null : track.by,
                 onTap: () => playOrPause(context, track, () => sotto.play(album, start: i)),
                 onMenu: () => showTrackMenu(context, track),
               );

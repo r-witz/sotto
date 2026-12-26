@@ -42,6 +42,7 @@ extension AlbumWords on sotto.Album {
 }
 
 extension TrackWords on sotto.Track {
+  /// Not every file names its artist.
   String get by => artistName.isEmpty ? Texts.unknownArtist : artistName;
 }
 
