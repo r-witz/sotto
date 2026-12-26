@@ -23,7 +23,8 @@ test('letters and page keys go through a grid', async ({ page }) => {
   await page.keyboard.press('t');
   await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('aria-label'))).toMatch(/^(The )?T/);
   const focused = () => page.evaluate(() => document.activeElement?.closest<HTMLElement>('[data-index]')?.dataset.index);
-  await page.locator('[data-index="0"] a').first().focus();
+  await page.keyboard.press('Home');
+  await expect.poll(focused).toBe('0');
   await page.keyboard.press('PageDown');
   await expect.poll(async () => Number(await focused())).toBeGreaterThan(5);
   await page.keyboard.press('PageUp');
