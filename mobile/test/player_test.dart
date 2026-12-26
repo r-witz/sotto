@@ -10,6 +10,7 @@ import 'package:sotto_app/player/mini_player.dart';
 import 'package:sotto_app/player/now_playing.dart';
 import 'package:sotto_app/player/queue_view.dart';
 import 'package:sotto_app/shared/texts.dart';
+import 'package:sotto_app/widgets/reorder.dart';
 
 import 'support/app.dart';
 
@@ -68,7 +69,7 @@ void main() {
     await app.tap(words(Texts.messageUndo));
     expect(next(app), all);
 
-    final grips = find.byType(ReorderableDragStartListener), finger = await tester.startGesture(tester.getCenter(grips.at(0)));
+    final grips = find.byType(ReorderHandle), finger = await tester.startGesture(tester.getCenter(grips.at(0)));
     await tester.pump(const Duration(milliseconds: 100));
     for (var i = 0; i < 13; i++) {
       await finger.moveBy(const Offset(0, 10));

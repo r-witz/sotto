@@ -1,3 +1,5 @@
+import 'dart:math' show max;
+
 import 'package:flutter/rendering.dart' show RenderSliver;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -17,6 +19,7 @@ import '../widgets/layers.dart';
 import '../widgets/rush.dart';
 import '../widgets/words.dart';
 import '../widgets/heading.dart';
+import '../widgets/held_row.dart';
 
 /// What every page has: it scrolls below the clock and behind the small player, and its title appears in a bar at the top once it has scrolled away.
 ///
@@ -89,6 +92,7 @@ class _PageFrameState extends State<PageFrame> {
     super.initState();
     _scroll.addListener(() => _scrolled.value = _scroll.offset > (widget.tools == null ? widget.titleLeaves : _begin));
     HardwareKeyboard.instance.addHandler(_key);
+    FocusManager.instance.addListener(_follow);
   }
 
   @override
@@ -161,6 +165,21 @@ class _PageFrameState extends State<PageFrame> {
     return true;
   }
 
+  /// Brings what gets the focus by a key to where it can be seen. Flutter would leave it behind the small player.
+  void _follow() {
+    if (!_live || FocusManager.instance.highlightMode != FocusHighlightMode.traditional) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final focus = FocusManager.instance.primaryFocus, at = focus?.context;
+      if (!mounted || at == null || !at.mounted || at.widget is EditableText || !_scroll.hasClients) return;
+      final page = Scrollable.maybeOf(at);
+      // What stays below the clock is always seen.
+      if (page?.position != _scroll.position || at.findAncestorWidgetOfExactType<PinnedHeaderSliver>() != null) return;
+      final clear = clearOf(page!, PageFrame.covered(context)), there = focus!.rect;
+      final by = there.top < clear.top ? there.top - clear.top : max(0.0, there.bottom - clear.bottom);
+      if (by != 0) _scroll.jumpTo((_scroll.offset + by).clamp(_scroll.position.minScrollExtent, _scroll.position.maxScrollExtent));
+    });
+  }
+
   /// The name of what stands beside the thumb of the scroll bar now: the first item at the beginning, the last one at the end.
   String? _placeName() {
     final places = widget.places;
@@ -173,6 +192,7 @@ class _PageFrameState extends State<PageFrame> {
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_key);
+    FocusManager.instance.removeListener(_follow);
     _again?.removeListener(_toTop);
     _scroll.dispose();
     _scrolled.dispose();

@@ -20,7 +20,6 @@ class Press extends StatefulWidget {
     this.checked,
     this.role = SemanticsRole.none,
     this.actions = const {},
-    this.keys = const {},
     this.shrink = 1,
     this.highlight,
     this.radius = BorderRadius.zero,
@@ -31,6 +30,8 @@ class Press extends StatefulWidget {
 
   /// null: it cannot be pressed now.
   final VoidCallback? onTap;
+
+  /// The menu key, or Shift and F10, do the same while it has the focus.
   final VoidCallback? onLongPress;
 
   /// What a screen reader says instead of the texts inside.
@@ -41,9 +42,6 @@ class Press extends StatefulWidget {
 
   /// What else a screen reader offers here, for what others do by dragging.
   final Map<CustomSemanticsAction, VoidCallback> actions;
-
-  /// What some keys do while it has the focus. The menu key, or Shift and F10, always do the same as a long press.
-  final Map<ShortcutActivator, VoidCallback> keys;
 
   /// Its size while it is held down.
   final double shrink;
@@ -93,7 +91,6 @@ class _PressState extends State<Press> {
         excluding: widget.label != null,
         child: CallbackShortcuts(
           bindings: {
-            ...widget.keys,
             if (widget.onLongPress case final menu?) ...{
               const SingleActivator(LogicalKeyboardKey.contextMenu): menu,
               const SingleActivator(LogicalKeyboardKey.f10, shift: true): menu,

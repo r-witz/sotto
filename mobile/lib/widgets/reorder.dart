@@ -120,25 +120,38 @@ class ReorderHandle extends StatefulWidget {
 }
 
 class _ReorderHandleState extends State<ReorderHandle> {
-  late final _ReorderListState _list = context.findAncestorStateOfType()!;
+  /// null while the row is held up: then it lies above the page.
+  late final _ReorderListState? _list = context.findAncestorStateOfType();
   final _focus = FocusNode();
   bool _focused = false;
 
   /// The upper edge of the row on the screen. The handle is in the middle of it.
   double get _top {
     final box = context.findRenderObject()! as RenderBox;
-    return box.localToGlobal(box.size.center(Offset.zero)).dy - _list.widget.extent / 2;
+    return box.localToGlobal(box.size.center(Offset.zero)).dy - _list!.widget.extent / 2;
   }
 
   @override
   void initState() {
     super.initState();
-    if (_list._next != widget.index) return;
-    _list._next = null;
+    _take();
+  }
+
+  @override
+  void didUpdateWidget(ReorderHandle old) {
+    super.didUpdateWidget(old);
+    _take();
+  }
+
+  /// Takes the focus when a key moved this row here, or removed the one before it.
+  void _take() {
+    final list = _list;
+    if (list == null || list._next != widget.index) return;
+    list._next = null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _focus.requestFocus();
-      _list._reveal(_top);
+      list._reveal(_top);
     });
   }
 
@@ -149,7 +162,7 @@ class _ReorderHandleState extends State<ReorderHandle> {
   }
 
   Drag _hold(Drag row) {
-    final page = Scrollable.of(context), list = _list.widget;
+    final page = Scrollable.of(context), list = _list!.widget;
     return HeldRow(row, page.position, top: _top, height: list.extent, clear: clearOf(page, list.covered));
   }
 
@@ -161,7 +174,7 @@ class _ReorderHandleState extends State<ReorderHandle> {
       _ => null,
     };
     if (to == null) return KeyEventResult.ignored;
-    _list._move(widget.index, to);
+    _list?._move(widget.index, to);
     return KeyEventResult.handled;
   }
 

@@ -1,4 +1,6 @@
 // The library with its lists, and the pages of artists, playlists and the search, used as a finger, a keyboard and a screen reader do.
+import 'dart:io';
+
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -10,6 +12,7 @@ import 'package:sotto_app/pages/artist_page.dart';
 import 'package:sotto_app/pages/playlist_page.dart';
 import 'package:sotto_app/player/mini_player.dart';
 import 'package:sotto_app/shared/texts.dart';
+import 'package:sotto_app/shared/tokens.dart' show Effects;
 import 'package:sotto_app/widgets/chips.dart';
 import 'package:sotto_app/widgets/fast_scroll.dart';
 import 'package:sotto_app/widgets/held_row.dart';
@@ -19,6 +22,7 @@ import 'package:sotto_app/widgets/tile.dart';
 import 'package:sotto_app/widgets/track_row.dart';
 
 import 'support/app.dart';
+import 'support/server.dart' show happens;
 
 void main() {
   tearDownAll(TestApp.clean);
@@ -27,6 +31,14 @@ void main() {
   List<String> shown(WidgetTester tester) => [for (final tile in tester.widgetList<AlbumTile>(find.byType(AlbumTile))) tile.album.title];
   Future<void> type(TestApp app, String text) async {
     await app.tester.enterText(find.byType(EditableText).hitTestable(), text);
+    await app.settle();
+  }
+
+  /// Lets the small player show something.
+  Future<void> playing(TestApp app) async {
+    app.sotto
+      ..play(app.sotto.albums().first)
+      ..setPlaying(false);
     await app.settle();
   }
 
@@ -239,6 +251,7 @@ void main() {
     for (final album in app.sotto.albums()) {
       app.sotto.addToPlaylist(playlist.id, album);
     }
+    await playing(app);
     final before = tracks(app, playlist);
     await app.tap(label(Texts.playerMoreFor('Evening')));
     await app.tap(words(Texts.menuEdit));
@@ -269,6 +282,7 @@ void main() {
   testWidgets('a screen reader and the arrow keys move tracks', (tester) async {
     final reader = tester.ensureSemantics();
     final (app, playlist) = await withPlaylist(tester);
+    await playing(app);
     final before = tracks(app, playlist);
     await app.tap(label(Texts.playerMoreFor('Evening')));
     await app.tap(words(Texts.menuEdit));
@@ -293,8 +307,51 @@ void main() {
       expect(tracks(app, playlist).indexOf(before[0]), i);
     }
     expect(tester.getBottomLeft(handle(before[0])).dy, lessThan(tester.getTopLeft(find.byType(MiniPlayer)).dy));
+    final left = [...tracks(app, playlist)..removeLast()];
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await app.settle();
+    expect(tracks(app, playlist), left);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    await app.settle();
+    expect(tracks(app, playlist).indexOf(left.last), left.length - 2, reason: 'after a track is removed, the next one has the focus');
     await app.close();
     reader.dispose();
+  });
+
+  testWidgets('a track that is gone stays in its playlist, pale, and says so', (tester) async {
+    final folder = TestApp.newFolder();
+    for (final file in Directory('${TestApp.music}/1').listSync().whereType<File>()) {
+      file.copySync('${folder.path}/${file.uri.pathSegments.last}');
+    }
+    final app = await TestApp.start(
+      tester,
+      begin: (sotto) async {
+        sotto
+          ..use(SourceType.local)
+          ..addFolder(folder.path);
+        await happens(() => !sotto.scanState.running && sotto.albums().length == 1);
+      },
+    );
+    final id = app.sotto.newPlaylist('Evening');
+    app.sotto.addToPlaylist(id, app.sotto.albums().first);
+    await app.tap(words(Texts.navLibrary));
+    await app.tap(words(Texts.searchPlaylists));
+    await app.tap(words('Evening'));
+    double seen(String title) => tester.widget<Opacity>(find.ancestor(of: words(title), matching: find.byType(Opacity)).first).opacity;
+    expect(seen('Track 1'), 1);
+
+    File('${folder.path}/100.wav').deleteSync();
+    app.sotto.scan();
+    await app.until(() => app.sotto.tracks(of: Item(Kind.playlist, id)).first.gone, what: 'The scan');
+    await app.settle();
+    expect(seen('Track 1'), Effects.offOpacity);
+    expect(seen('Track 2'), 1);
+    await app.tap(words('Track 1'));
+    expect(words(Texts.problemFileMissing('Track 1')), findsOneWidget);
+    expect(app.sotto.player.playing, isFalse);
+    await app.close();
   });
 
   testWidgets('a track is added to a playlist and removed by its menu', (tester) async {

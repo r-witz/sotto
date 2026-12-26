@@ -1,5 +1,4 @@
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Row;
 import 'package:flutter/widgets.dart' as w show Row;
 import 'package:sotto/sotto.dart';
@@ -76,6 +75,7 @@ class _QueueViewState extends State<QueueView> with SingleTickerProviderStateMix
                     extent: high,
                     keyOf: (i) => ValueKey(queue.entries[first + i]),
                     onMove: (from, to) => _move(queue, from, to),
+                    onRemove: (i) => _remove(queue.tracks[first + i], queue.entries[first + i], i),
                     radius: 10,
                     row: (context, i) {
                       final track = queue.tracks[first + i], entry = queue.entries[first + i];
@@ -156,11 +156,6 @@ class _Entry extends StatelessWidget {
               CustomSemanticsAction(label: Texts.playerRemoveFromQueue(track.title)): onRemove,
               ...moves(index, count, onMove),
             },
-            keys: {
-              const SingleActivator(LogicalKeyboardKey.delete): onRemove,
-              if (index > 0) const SingleActivator(LogicalKeyboardKey.arrowUp, alt: true): () => onMove(index, index - 1),
-              if (index < count - 1) const SingleActivator(LogicalKeyboardKey.arrowDown, alt: true): () => onMove(index, index + 1),
-            },
             highlight: palette.fill,
             child: Padding(
               padding: const EdgeInsets.only(left: 24, right: 12),
@@ -186,7 +181,7 @@ class _Entry extends StatelessWidget {
         ExcludeSemantics(
           child: IconPress(SottoIcons.close, label: Texts.playerRemoveFromQueue(track.title), iconSize: 16, color: palette.text3, onTap: onRemove),
         ),
-        ReorderHandle(index: index, count: count, label: Texts.playlistMoveTrack(track.title), onMove: onMove),
+        ReorderHandle(index: index, label: Texts.playlistMoveTrack(track.title)),
         const SizedBox(width: 6),
       ],
     );
