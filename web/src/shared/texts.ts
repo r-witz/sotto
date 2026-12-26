@@ -186,6 +186,7 @@ export const menuShowFile = 'Show file';
 export const menuNewPlaylist = 'New playlist';
 export const menuEdit = 'Edit';
 export const menuDelete = 'Delete';
+export const menuKeyDelete = 'Del';
 export const menuMoveUp = 'Move up';
 export const menuMoveDown = 'Move down';
 export const messageUndo = 'Undo';
