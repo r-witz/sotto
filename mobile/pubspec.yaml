@@ -1,0 +1,29 @@
+name: sotto_app
+description: "Sotto for phones: a calm player for your own music."
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # The library that plays and sorts the music, and its connection to the phone.
+  sotto:
+    path: ../backend/bindings/dart
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+
+flutter:
+  assets:
+    - assets/shared/grain.png
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/shared/fonts/InterVariable.ttf

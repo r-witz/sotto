@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- While the process starts. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:windowSplashScreenBackground">@color/page</item>
+    </style>
+    <!-- Behind Flutter, seen for a moment when the window changes its size. -->
+    <style name="NormalTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <!-- At the first key of a keyboard Android would lay a veil over the whole app, as it takes it for one button. -->
+        <item name="android:defaultFocusHighlightEnabled">false</item>
+        <item name="android:windowBackground">@color/page</item>
+    </style>
+</resources>
