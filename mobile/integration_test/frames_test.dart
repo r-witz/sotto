@@ -7,8 +7,11 @@ import 'package:integration_test/integration_test.dart';
 import 'package:sotto/flutter.dart';
 import 'package:sotto_app/app/app.dart';
 import 'package:sotto_app/app/back.dart';
+import 'package:sotto_app/design/shadow.dart';
 import 'package:sotto_app/player/mini_player.dart';
 import 'package:sotto_app/shared/texts.dart';
+import 'package:sotto_app/widgets/buttons.dart';
+import 'package:sotto_app/widgets/fast_scroll.dart';
 import 'package:sotto_app/widgets/tile.dart';
 import 'package:sotto_app/widgets/words.dart';
 
@@ -67,7 +70,35 @@ void main() {
       }
     });
     await measure('open an album', () => tester.tapAt(tester.getCenter(find.byType(AlbumTile).hitTestable().first)));
-    await measure('go back', () => tester.tapAt(const Offset(36, 80)));
+    await measure('go back', () => tester.tap(find.byType(RoundButton).hitTestable().first));
+    await measure('pull the bar', () async {
+      final bar = Offset(page.right - 12, middle.dy);
+      await tester.dragFrom(middle, const Offset(0, -60)); // it comes with the first movement
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      final thumb = tester.getTopLeft(
+        find
+            .descendant(
+              of: find.byType(FastScroll).hitTestable(at: Alignment.topRight),
+              matching: find.byType(Panel),
+            )
+            .first,
+      );
+      await tester.timedDragFrom(Offset(bar.dx, thumb.dy + 20), const Offset(0, 420), const Duration(seconds: 3));
+    });
+    await measure('sort by title', () async {
+      await tester.tap(find.byType(RoundButton).hitTestable().at(tester.widgetList(find.byType(RoundButton).hitTestable()).length - 2));
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      await tester.tap(find.byWidgetPredicate((w) => w is Words && w.text == Texts.librarySortTitle).last);
+    });
+    await tester.tap(find.byWidgetPredicate((w) => w is Words && w.text == Texts.navSearch).last);
+    await Future<void>.delayed(const Duration(seconds: 1));
+    await measure('type in the search', () async {
+      for (final text in ['m', 'mo', 'moo', 'moon', 'moon r', 'moon ri', 'moon', 'mo', 'night']) {
+        await tester.enterText(find.byType(EditableText).hitTestable(), text);
+        await Future<void>.delayed(const Duration(milliseconds: 180));
+      }
+    });
+    await measure('scroll the results', () => tester.timedDragFrom(middle + const Offset(0, 250), const Offset(0, -500), const Duration(seconds: 1)));
     await measure('open the player', () => tester.tapAt(tester.getTopLeft(find.byType(MiniPlayer)) + const Offset(100, 30)));
     binding.removeTimingsCallback(frames.addAll);
   }, timeout: const Timeout(Duration(minutes: 5)));
