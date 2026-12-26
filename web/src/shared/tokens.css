@@ -619,6 +619,18 @@
   --ink: 10 10 12;
   color-scheme: light;
 }
+@media (prefers-contrast: more) {
+  :root {
+    --text2: #ffffff;
+    --text3: rgb(255 255 255 / .68);
+    --glass: #1a1a1e;
+  }
+  :root[data-theme="light"] {
+    --text2: #0a0a0c;
+    --text3: rgb(10 10 12 / .66);
+    --glass: #ffffff;
+  }
+}
 @media (max-width: 1040px) {
   :root {
     --sidebar: 68px;
