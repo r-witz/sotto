@@ -46,6 +46,12 @@ pictures for each cover and theme:
 
 One picture for all would take 20 MB on a window of 1440 x 900 at 200%. These take 2 MB. A new cover fades in over 0.9 s.
 
+## Pictures that are baked
+
+GPUI cannot blur or fade a part of a picture. So `music/baked.rs` makes a picture of its own for the tiles that need it, off the main thread: the
+blurred lower part of a pinned tile with its name, and the strips of a folded section that fade out. Slices of a cover drawn one above the other showed
+bands. The pictures are kept and given back like covers.
+
 ## Drawing only what changes
 
 - The library sends events, and only the views that show something of them are drawn again. There is no timer except the one for the position.
@@ -76,7 +82,8 @@ out. A test in `shell/mod.rs` guards it.
 ## The second graphics card sleeps
 
 GPUI asks every graphics driver for its cards. On a laptop that wakes the NVIDIA card, although the other one draws the screen: the window came up to 850 ms
-later, and the card took power. `graphics.rs` hides that driver while its card is asleep beside another one that is awake.
+later, and the card took power. `graphics.rs` hides that driver while its card is asleep beside another one that is awake, and also when the card
+is awake but no screen hangs on it. Loaded, the driver takes about 20 MB, and the card cannot sleep as long as the app runs.
 
 ## Measured
 
@@ -104,6 +111,11 @@ What made the difference while scrolling:
 
 Still open:
 
-- One frame of about 45 ms in every scroll measurement. Nobody has found out where it comes from.
-- Graphics memory is above the wish of about 100 MB for everything. Most of it is GPUI itself: several full pictures of the window and its atlas of
-  1024 x 1024 pages, of which covers of 342 pixels fill less than half.
+- Graphics memory is above the wish of about 100 MB for everything. At 2880 x 1800 a picture of the window has 21 MB, and GPUI keeps six of that size:
+  four for the screen, one to blur from and one for the depth. Covers lie in pages of 1024 x 1024, of which four covers of 342 pixels fill less than
+  half. Two small patches of GPUI would help, and neither is made: pages of 2048 x 2048 (25 covers instead of 16 in the same memory), and
+  `desired_maximum_frame_latency` 1 instead of 2 in `wgpu_renderer.rs` (one or two pictures less, but a late frame is seen sooner).
+- The library keeps decoded covers too, up to 64 MB, although the app holds its own copies. A limit for that is asked for.
+
+The frame of about 45 ms that every scroll measurement had was not a late one. It was the pause between the last frame of a hover and the first scroll
+event, in which there was nothing to draw.
