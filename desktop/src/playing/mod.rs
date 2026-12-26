@@ -12,7 +12,7 @@ mod volume;
 
 pub use output::{open_outputs, output_icon};
 pub use page::NowPlaying;
-pub use panel::Panel;
+pub use panel::{Panel, floats};
 pub use position::{Clock, Position, SKIP};
 pub use volume::Volume;
 

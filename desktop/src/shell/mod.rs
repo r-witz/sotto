@@ -8,10 +8,10 @@ pub use backdrop::{Backdrop, Fall};
 
 use crate::music::Music;
 use crate::pages;
-use crate::playing::{NowPlaying, Panel, SKIP, Side, Stage};
+use crate::playing::{NowPlaying, Panel, SKIP, Side, Stage, floats};
 use crate::router::{Route, Router};
 use crate::search::Search;
-use crate::shared::tokens::{Sizes, durations, effects};
+use crate::shared::tokens::{durations, effects};
 use crate::sources;
 use crate::system;
 use crate::theme::{Accent, Theme};
@@ -49,9 +49,6 @@ actions!(
         Quit
     ]
 );
-
-/// The panel lies over a page that would be narrower than this beside it.
-const LEAST_PAGE: f32 = 420.;
 
 /// The least time between two looks for changes when the window comes to the front.
 const LOOK_AGAIN: Duration = Duration::from_secs(60);
@@ -241,7 +238,7 @@ impl Shell {
     fn fit(&mut self, window: &Window, cx: &mut Context<Self>) {
         let width = window.viewport_size().width;
         let sizes = Theme::get(cx).sizes;
-        let takes = if floats(f32::from(width), sizes) { 0. } else { sizes.panel_space * self.opened.now() };
+        let takes = if floats(width, sizes) { 0. } else { sizes.panel_space * self.opened.now() };
         Theme::fit(width, px(takes), cx);
     }
 
@@ -277,11 +274,6 @@ fn scroll(by: f32, cx: &mut App) {
     }
 }
 
-/// Whether the panel lies over the page, because there is no room for both.
-fn floats(window: f32, sizes: &Sizes) -> bool {
-    window - sizes.sidebar - sizes.panel_space < LEAST_PAGE
-}
-
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let covers = Music::covers(cx);
@@ -305,7 +297,7 @@ impl Render for Shell {
             .bottom(px(sizes.bar_bottom))
             .h(px(sizes.bar));
         // Over the page it leaves the player bar free.
-        let below = if floats(f32::from(window.viewport_size().width), sizes) { sizes.bar + 2. * sizes.bar_bottom } else { sizes.panel_margin };
+        let below = if floats(window.viewport_size().width, sizes) { sizes.bar + 2. * sizes.bar_bottom } else { sizes.panel_margin };
         let panel = self.panel.clone().cached(
             StyleRefinement::default()
                 .absolute()

@@ -2,10 +2,11 @@
 use super::lyrics::Lyrics;
 use super::queue::QueueList;
 use super::{Place, Side, Stage};
+use crate::shared::tokens::{Sizes, effects};
 use crate::shared::{icons, texts};
 use crate::theme::Theme;
 use crate::ui::{IconButton, Segments, ShadowAround};
-use gpui::{App, Context, Entity, IntoElement, Render, Role, StyleRefinement, Window, div, prelude::*, px};
+use gpui::{App, Context, Entity, IntoElement, Pixels, Render, Role, StyleRefinement, Window, div, prelude::*, px};
 
 pub struct Panel {
     queue: Entity<QueueList>,
@@ -27,8 +28,16 @@ impl Panel {
     }
 }
 
+/// The panel lies over a page that would be narrower than this beside it.
+const LEAST_PAGE: f32 = 420.;
+
+/// Whether the panel lies over the page, because there is no room for both.
+pub fn floats(window: Pixels, sizes: &Sizes) -> bool {
+    f32::from(window) - sizes.sidebar - sizes.panel_space < LEAST_PAGE
+}
+
 impl Render for Panel {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::get(cx);
         let (sizes, colours) = (theme.sizes, theme.colours);
         let side = Stage::last(cx);
@@ -49,10 +58,12 @@ impl Render for Panel {
             .relative()
             .size_full()
             .rounded(px(sizes.panel_radius))
+            // Beside the page it only lies on the backdrop, which is blurred already.
+            .when(floats(window.viewport_size().width, sizes), |panel| panel.backdrop_blur(px(effects::GLASS_BLUR)))
             .bg(colours.glass)
             .flex()
             .flex_col()
-            .shadow_around(px(sizes.panel_radius), colours.shadow_floating)
+            .shadow_around(px(sizes.panel_radius), colours.shadow_bar)
             .child(
                 div()
                     .flex_none()

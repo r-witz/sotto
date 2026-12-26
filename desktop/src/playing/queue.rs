@@ -195,7 +195,7 @@ impl QueueList {
         let on_page = self.place == Place::Page;
 
         let remove_button = IconButton::new(id("remove"), icons::CLOSE, texts::player_remove_from_queue(&title))
-            .size(sizes.row_button, 16.)
+            .size(sizes.icon_button, 16.)
             .stop(chosen)
             .action(move |_, _, cx| {
                 // The row below would play.
@@ -266,6 +266,9 @@ impl QueueList {
             })
             .on_click(move |_, _, cx| go(entry, cx))
             .on_a11y_action(AccessibleAction::Click, move |_, _, cx| go(entry, cx))
+            .on_a11y_action(AccessibleAction::ShowContextMenu, move |_, window, cx| {
+                open_menu(entry, track, Bounds::new(window.mouse_position(), size(px(0.), px(0.))), window, cx);
+            })
             .child(cover(picture, px(sizes.row_queue_cover), sizes.row_queue_cover_radius).plain())
             .child(
                 div()
@@ -288,8 +291,7 @@ impl QueueList {
     fn take(&mut self, row: usize, pointer: Point<Pixels>, cx: &mut Context<Self>) {
         let top = self.scroll.bounds().top() + self.scroll.offset().y + px(Self::top(row, Theme::get(cx).sizes.row_queue));
         self.reorder.update(cx, |reorder, cx| {
-            reorder.hold(row, pointer, top);
-            cx.notify();
+            reorder.hold(row, pointer, top, cx);
         });
     }
 }
@@ -333,7 +335,7 @@ impl Render for QueueList {
                 .py(px(24.))
                 .typed(theme.types.body)
                 .text_color(theme.colours.text2)
-                .child(div().typed(theme.types.empty_title).text_color(theme.colours.text).child(texts::player_nothing_up_next()))
+                .child(div().mb(px(4.)).typed(theme.types.empty_title).text_color(theme.colours.text).child(texts::player_nothing_up_next()))
                 .child(texts::player_nothing_up_next_detail())
                 .into_any_element();
         }

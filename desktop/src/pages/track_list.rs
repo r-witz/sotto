@@ -278,8 +278,7 @@ impl TrackList {
                 let Some(edit) = &self.edit else { return };
                 let top = self.bounds(index, &Theme::get(cx)).top();
                 edit.reorder.update(cx, |reorder, cx| {
-                    reorder.hold(index, pointer, top);
-                    cx.notify();
+                    reorder.hold(index, pointer, top, cx);
                 });
             }
             Hold::Step(_, down) => self.step(index, down, cx),

@@ -59,6 +59,7 @@ impl PlayerBar {
             playing.artist_name.clone(),
             open_artist,
         ));
+        let title = div().id("bar-title").role(Role::Label).aria_value(playing.title.clone()).child(playing.title.clone());
         div()
             .flex_1()
             .w_0()
@@ -67,12 +68,7 @@ impl PlayerBar {
             .items_center()
             .gap(px(12.))
             .child(picture)
-            .child(
-                div()
-                    .min_w_0()
-                    .child(div().truncate().typed(theme.types.bar_title).text_color(theme.colours.text).child(playing.title.clone()))
-                    .child(artist),
-            )
+            .child(div().min_w_0().child(title.truncate().typed(theme.types.bar_title).text_color(theme.colours.text)).child(artist))
             .child(buttons::like(playing, Place::Frame, cx))
             .into_any_element()
     }
@@ -165,6 +161,7 @@ impl Render for PlayerBar {
                 div().flex_1().typed(theme.types.bar_title).text_color(theme.colours.text3).child(texts::player_nothing_playing()).into_any_element()
             }
         };
+        let outputs = theme.page > 520.;
         let inset = px(sizes.bar_progress_inset);
         let line = StyleRefinement::default().absolute().left(inset).right(inset).top(px(-12.)).h(px(24.));
         div()
@@ -187,14 +184,13 @@ impl Render for PlayerBar {
             .child(self.buttons(&theme, cx))
             .child(
                 div()
-                    .flex_1()
-                    .w_0()
                     .min_w_0()
                     .flex()
                     .items_center()
                     .justify_end()
                     .gap(px(10.))
-                    .child(self.output(&theme, window, cx))
+                    // In the smallest windows the title gets this room. "Now playing" has the outputs too.
+                    .when(outputs, |right| right.flex_1().w_0().child(self.output(&theme, window, cx)))
                     .child(self.volume.clone())
                     .child(
                         IconButton::new("panel", icons::QUEUE, texts::player_up_next_and_lyrics())

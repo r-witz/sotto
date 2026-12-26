@@ -2,7 +2,7 @@
 use super::motion::{Glide, reorder};
 use super::{EdgeScroll, Hold, VirtualRows, held};
 use crate::shared::tokens::durations;
-use gpui::{AnyElement, App, Div, Entity, Pixels, Point, ScrollHandle, Window, div, prelude::*, px};
+use gpui::{AnyElement, App, Context, Div, Entity, Pixels, Point, ScrollHandle, Subscription, Window, div, prelude::*, px};
 use std::collections::HashMap;
 use std::ops::Range;
 use std::rc::Rc;
@@ -30,7 +30,11 @@ struct Held {
     pointer: Point<Pixels>,
     /// How far the row is from the place `to`.
     off: f32,
+    /// How far the row is from its own place.
+    from_home: f32,
     edge: EdgeScroll,
+    /// Comes before the key bindings, because Escape would close what is around the list.
+    _escape: Subscription,
 }
 
 impl Reorder {
@@ -39,9 +43,30 @@ impl Reorder {
     }
 
     /// Takes a row. `top` is where its upper edge is in the window.
-    pub fn hold(&mut self, index: usize, pointer: Point<Pixels>, top: Pixels) {
+    pub fn hold(&mut self, index: usize, pointer: Point<Pixels>, top: Pixels, cx: &mut Context<Self>) {
         self.away.clear();
-        self.held = Some(Held { index, to: index, grip: pointer.y - top, pointer, off: 0., edge: EdgeScroll::default() });
+        let this = cx.weak_entity();
+        let escape = cx.intercept_keystrokes(move |event, _, cx| {
+            if event.keystroke.key == "escape" {
+                cx.stop_propagation();
+                let _ = this.update(cx, |state, cx| state.give_back(cx));
+            }
+        });
+        let grip = pointer.y - top;
+        self.held = Some(Held { index, to: index, grip, pointer, off: 0., from_home: 0., edge: EdgeScroll::default(), _escape: escape });
+        cx.notify();
+    }
+
+    /// The user does not want to move the row after all. It and the others glide back.
+    fn give_back(&mut self, cx: &mut Context<Self>) {
+        let Some(held) = self.held.take() else { return };
+        for glide in self.away.values_mut() {
+            glide.go(0., durations::REORDER, reorder, cx);
+        }
+        let mut glide = Glide::new(held.from_home);
+        glide.go(0., durations::REORDER, reorder, cx);
+        self.away.insert(held.index, glide);
+        cx.notify();
     }
 
     /// Puts the row back, for example because the list is now a different one.
@@ -119,7 +144,9 @@ impl Reorder {
         let top = f32::from(held.pointer.y - held.grip - bounds.top() - scroll.offset().y) - rows.top;
         let before = held.to;
         held.to = ((top / rows.height).round().max(0.) as usize).min(rows.count - 1);
-        held.off = top.clamp(-rows.height / 2., rows.count as f32 * rows.height) - held.to as f32 * rows.height;
+        let top = top.clamp(-rows.height / 2., rows.count as f32 * rows.height);
+        held.off = top - held.to as f32 * rows.height;
+        held.from_home = top - held.index as f32 * rows.height;
         let (from, to) = (held.index, held.to);
         // The rows between the old and the new place make room for it.
         let step = if from < to { -rows.height } else { rows.height };

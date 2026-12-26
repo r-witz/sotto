@@ -21,7 +21,6 @@ use std::rc::Rc;
 use std::task::Poll;
 
 /// The width of the menus that open here, to put them under the middle or the end of their button.
-const OUTPUTS: f32 = 312.;
 const MENU: f32 = 236.;
 /// How far lists fade at their upper and lower edge.
 const FADE_TOP: f32 = 26.;
@@ -173,13 +172,14 @@ impl NowPlaying {
             .pressed(reading)
             .action(|_, _, cx| Stage::turn(Side::Lyrics, cx));
         let open_artist = playing.artist.map(|artist| move |window: &mut Window, cx: &mut App| Router::go(Route::Artist(artist), window, cx));
+        let title = div().id("title").role(Role::Heading).aria_level(1).aria_label(playing.title.clone()).child(playing.title.clone());
         let words = div()
             .flex_1()
             .min_w_0()
             .flex()
             .flex_col()
             .items_center()
-            .child(div().max_w_full().truncate().typed(theme.types.now_title).text_color(theme.colours.text).child(playing.title.clone()))
+            .child(title.max_w_full().truncate().typed(theme.types.now_title).text_color(theme.colours.text))
             .child(div().max_w_full().typed(theme.types.now_artist).text_color(theme.colours.text2).child(Link::new(
                 "artist",
                 playing.artist_name.clone(),
@@ -232,10 +232,7 @@ fn quality(theme: &Theme, window: &mut Window, cx: &mut App) -> Option<AnyElemen
     }
     let output = music::output_name(Music::library(cx).output());
     let state = control("quality", window, cx);
-    let open: Action = Rc::new(|at: Bounds<Pixels>, window: &mut Window, cx: &mut App| {
-        let middle = Bounds::new(point(at.center().x - px(OUTPUTS / 2.), at.top()), at.size);
-        open_outputs(middle, window, cx);
-    });
+    let open: Action = Rc::new(open_outputs);
     let button = div().id("quality").relative().flex_none().role(Role::Button).aria_label(texts::player_output_now(&output, &words));
     Some(
         state

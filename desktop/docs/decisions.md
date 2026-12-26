@@ -8,7 +8,7 @@ What was chosen for the desktop app, why, and what was measured. Checked on 26 D
 of the same week. The release on crates.io (0.3.0) has no blur behind elements, which the frosted player bar needs.
 
 - Pull request 999 is a real Gaussian blur with the radius that CSS has, for Metal, Direct3D 11 and wgpu, with tests. Pull request 1020 also has
-  saturation, but only approximates the blur. Both are open and nobody has reviewed them. The blur is used in one place, `shell/player_bar.rs`, so
+  saturation, but only approximates the blur. Both are open and nobody has reviewed them. The blur is used only through `backdrop_blur`, so
   another version can take over. When one of them is in a release, use that release.
 - The saturation of 1.5 of the design is missing. On the ground of the bar, which is nearly opaque, it is hard to see.
 
@@ -34,7 +34,22 @@ much that is not needed here. It is not used.
 ## Media keys
 
 **Linux: mpris-server 0.11.** souvlaki 0.9.3 knows all three systems, but on Linux it wakes up a hundred times a second, stops the app with a panic when there is
-no session bus, and always says that there is a next track. For Windows and macOS souvlaki is the plan. That part is not written yet.
+no session bus, and always says that there is a next track.
+
+**Windows and macOS: souvlaki 0.9.3** (`media_keys/services.rs`). It lacks two things there, which the app does itself: Windows shows the old cover when
+the next track has none, and macOS is not told about shuffle. **Neither part has ever run.** They pass `cargo check` for `x86_64-pc-windows-msvc` and
+`aarch64-apple-darwin`, no more. Try on both: keys, cover, position after seeking, and the first start without a track.
+
+On Linux the metadata is sent at once and the cover follows when its file is written, a moment later. While music only plays, nothing is sent.
+
+## Less motion and more contrast
+
+`system.rs` follows the settings of the system: on Linux through the settings portal, which also reports changes, and through the older settings of GNOME.
+Windows and macOS are asked again whenever the window becomes active.
+
+- **Less motion:** what moves is at its place at once, and what fades does so in at most 150 ms. `Glide` decides this by the curve, so no page has to think
+  of it. The panel and Now playing slide, so they appear at once: GPUI cannot fade a part of the window as a whole.
+- **More contrast:** `theme.rs` makes a second pair of themes from the first. Text 2 and 3 become text and text 2, glass becomes solid, and lines are stronger.
 
 ## The backdrop
 
@@ -61,18 +76,24 @@ bands. The pictures are kept and given back like covers.
 
 ## Widths
 
-Above 1040 px the sidebar is wide. Below it shows only icons, and the player bar leaves out first the name of the output, then the times, shuffle and repeat. The
-smallest window is 560 x 480. The layout for phones is not used on the desktop.
+Above 1040 px the sidebar is wide. Below it shows only icons, and the player bar leaves out first the name of the output, then the times, shuffle and repeat, and
+in the smallest windows the output, so that some of the title stays. Where less than 420 px would be left for the page, the panel lies over it. The smallest
+window is 560 x 480. The layout for phones is not used on the desktop.
 
 ## Text is a little narrower than in the mockup
 
 Chrome on Linux rounds the width of each letter to whole pixels, GPUI does not. "Low Red Country" in the player bar is 116 px wide instead of 119. That is
 what the font says, so nothing was done about it.
 
-## The shadow of the player bar
+## Shadows of translucent things
 
-GPUI draws a shadow also behind its element, CSS cuts it out there. Behind the translucent bar it made the light theme darker by nine steps.
-`ui/shadow.rs` draws it only around the bar.
+GPUI draws a shadow also behind its element, CSS cuts it out there. Behind the translucent player bar it made the light theme darker by nine steps.
+`shadow_around` in `ui/shadow.rs` draws it only around the element: bar, panel, round buttons, the marked place in the sidebar.
+
+## States that views share
+
+A cached view is drawn again when it is notified itself, not when some other entity that it reads has changed. A block with a state of its own therefore
+makes it with a function that also watches it for the view, like `SliderState::new`. Without that, the time over the position sometimes stood still.
 
 ## Keys
 
