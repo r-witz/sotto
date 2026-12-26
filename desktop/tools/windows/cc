@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# The C compiler for the library: zig with its own Windows headers when the target is Windows, otherwise clang.
+arguments=() windows=
+for argument in "$@"; do
+    case $argument in
+    --target=x86_64-pc-windows-gnu*) windows=1 ;;
+    *) arguments+=("$argument") ;;
+    esac
+done
+[ -z "$windows" ] || exec zig cc -target x86_64-windows-gnu -Wno-unused-command-line-argument "${arguments[@]}"
+exec clang "$@"

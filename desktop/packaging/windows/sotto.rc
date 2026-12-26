@@ -1,0 +1,28 @@
+// The icon and the version of sotto.exe. build.rs writes version.h.
+#include "version.h"
+
+1 ICON "../../assets/shared/app-icon/windows/sotto.ico"
+
+1 VERSIONINFO
+FILEVERSION VERSION_NUMBERS
+PRODUCTVERSION VERSION_NUMBERS
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", "Sotto"
+            VALUE "ProductName", "Sotto"
+            VALUE "InternalName", "sotto"
+            VALUE "OriginalFilename", "sotto.exe"
+            VALUE "FileVersion", VERSION
+            VALUE "ProductVersion", VERSION
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

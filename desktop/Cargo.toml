@@ -1,0 +1,78 @@
+[package]
+name = "sotto-desktop"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "The desktop app of the Sotto music player"
+publish = false
+default-run = "sotto"
+
+[[bin]]
+name = "sotto"
+path = "src/main.rs"
+
+[dependencies]
+# Pinned to one revision, because it has a blur behind elements that no release has yet: see docs/decisions.md.
+gpui = { git = "https://github.com/zed-industries/gpui", rev = "8e37b98bb35a9961fbf341323298d80291c0b84b", default-features = false, features = ["font-kit", "wayland", "x11", "image"] }
+gpui_platform = { git = "https://github.com/zed-industries/gpui", rev = "8e37b98bb35a9961fbf341323298d80291c0b84b", default-features = false, features = ["font-kit", "wayland", "x11", "image"] }
+# Reads the grain, which is a PNG file.
+image = { version = "0.25", default-features = false, features = ["png"] }
+# The calendar of this computer, for "Yesterday" and "Monday". GPUI has it too.
+jiff = "1"
+sotto = { path = "../backend/bindings/rust" }
+
+# Characters and words, as a user sees them, for the text field.
+unicode-segmentation = "1"
+
+# Streams of messages, from the system to the window.
+futures = { version = "0.3", default-features = false, features = ["std"] }
+
+# Media keys on Linux. souvlaki, which knows all three systems, wakes up a hundred times a second there.
+[target.'cfg(target_os = "linux")'.dependencies]
+mpris-server = "0.11"
+# Asks the desktop for less motion and more contrast. GPUI uses it too.
+ashpd = { version = "0.14", default-features = false, features = ["async-io", "settings"] }
+# Settings of the memory allocator.
+libc = "0.2"
+# The keyring. GPUI uses it too.
+oo7 = { version = "0.7.3", default-features = false, features = ["async-std", "native_crypto"] }
+
+# Media keys on Windows and macOS.
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+souvlaki = { version = "0.9.3", default-features = false }
+# The keyring. This version still has a plain interface to both systems.
+keyring = { version = "3.6", default-features = false, features = ["apple-native", "windows-native"] }
+
+# Less motion and more contrast, and the cover that souvlaki leaves behind. GPUI uses these versions too.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Media", "Storage_Streams", "Win32_Foundation", "Win32_System_WinRT", "Win32_UI_Accessibility", "Win32_UI_WindowsAndMessaging"] }
+raw-window-handle = "0.6"
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["NSAccessibility", "NSWorkspace"] }
+
+# The icon and the version of sotto.exe. GPUI uses it too.
+[build-dependencies]
+embed-resource = "3"
+
+[dev-dependencies]
+gpui = { git = "https://github.com/zed-industries/gpui", rev = "8e37b98bb35a9961fbf341323298d80291c0b84b", default-features = false, features = ["test-support"] }
+
+# Our changes to GPUI. vendor/README.md says what they are, and when they can go.
+[patch."https://github.com/zed-industries/gpui"]
+gpui_platform_linux = { path = "vendor/gpui_platform_linux" }
+gpui_platform_windows = { path = "vendor/gpui_platform_windows" }
+gpui_renderer_d3d11 = { path = "vendor/gpui_renderer_d3d11" }
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+panic = "abort"
+strip = true

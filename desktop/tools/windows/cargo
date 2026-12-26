@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# cargo for Windows programs, on Linux: tools/windows/cargo build. Needs neither Microsoft's SDK nor mingw. docs/windows.md says what it does need.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+target=x86_64-pc-windows-gnu
+if [ ! -d "$("${RUSTC:-rustc}" --print target-libdir --target $target)" ]; then
+    echo "This Rust has no standard library for $target. Add it with rustup, or name another rustc with RUSTC." >&2 && exit 1
+fi
+command=${1:?a command of cargo, such as build}
+shift
+export CARGO_BUILD_TARGET=$target CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=$here/link
+# Programs of the build itself run on Linux, so they are compiled as always: these flags are only for the target.
+export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="-Cdlltool=$(command -v llvm-dlltool) -Clinker-flavor=gcc ${RUSTFLAGS:-}"
+unset RUSTFLAGS
+export CC=$here/cc AR=$here/ar RC_x86_64_pc_windows_gnu=llvm-windres
+exec cargo "$command" "$@"

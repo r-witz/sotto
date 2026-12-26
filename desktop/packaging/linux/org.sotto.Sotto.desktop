@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Sotto
+GenericName=Music Player
+Comment=Play your music collection
+Exec=sotto
+Icon=org.sotto.Sotto
+Terminal=false
+Categories=AudioVideo;Audio;Player;Music;
+Keywords=music;audio;player;flac;album;playlist;navidrome;jellyfin;plex;
+StartupNotify=true
+StartupWMClass=org.sotto.Sotto
+SingleMainWindow=true

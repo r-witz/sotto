@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# llvm-ar. For this target Rust looks for libNAME.a, but the library's build script makes NAME.lib, so there are both.
+llvm-ar "$@" || exit
+if [ "$1" = rcs ] && [[ $2 == *.lib ]]; then cp "$2" "$(dirname "$2")/lib$(basename "$2" .lib).a"; fi
