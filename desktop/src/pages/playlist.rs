@@ -192,7 +192,10 @@ impl Render for PlaylistPage {
         let editing = self.edit.is_some();
         let count = row.tracks();
         let covers: Vec<CoverId> = row.covers().collect();
-        let info = format!("{}, {}", texts::count_tracks(count.into()), format::length(row.length()));
+        let mut info = texts::count_tracks(count.into());
+        if count > 0 {
+            info = format!("{info}, {}", format::length(row.length()));
+        }
         let head = hero(self.picture(&covers, &theme, cx), self.title(&theme, cx), [hero::line(info, &theme).into_any_element()], &theme);
         let play = move |shuffle: bool, cx: &mut App| {
             let _ = Music::library(cx).play(playlist, None, shuffle);

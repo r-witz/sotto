@@ -90,7 +90,7 @@ fn artist_tile(artist: ArtistId, side: Pixels, cx: &App) -> Option<Tile> {
     let track = Music::playing(cx).filter(|playing| playing.artist == Some(artist)).map(|_| Music::player(cx).playing);
     let open = move |window: &mut Window, cx: &mut App| Router::go(Route::Artist(artist), window, cx);
     let play = move |_: &mut Window, cx: &mut App| play(artist.into(), cx);
-    let detail = texts::count_albums(row.albums().into());
+    let detail = music_of(row.albums(), row.tracks());
     let tile = Tile::new(format!("artist-{}", artist.get()), row.cover(), side, menus::artist_name(row.name()), detail, open, play)
         .artist()
         .playing(track)
@@ -116,4 +116,9 @@ fn placed(tile: Tile, place: Option<Place>) -> AnyElement {
         Some(place) => tile.place(place).into_any_element(),
         None => tile.into_any_element(),
     }
+}
+
+/// How much music there is of an artist. Some have only tracks, on albums of others or on none.
+pub fn music_of(albums: u32, tracks: u32) -> String {
+    if albums > 0 { texts::count_albums(albums.into()) } else { texts::count_tracks(tracks.into()) }
 }

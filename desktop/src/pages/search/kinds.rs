@@ -2,7 +2,7 @@
 use crate::menus;
 use crate::music::{Music, Thing};
 use crate::pages::grid::{Kind, Shape};
-use crate::pages::tiles::Second;
+use crate::pages::tiles::{Second, music_of};
 use crate::router::{Route, Router};
 use crate::shared::tokens::{Sizes, columns};
 use crate::shared::{format, icons, texts};
@@ -65,7 +65,7 @@ impl Kind for FoundArtist {
     fn tile(self, _: Pixels, _: Option<String>, _: Second, place: Place, cx: &App) -> Option<AnyElement> {
         let artist = self.artist;
         let row = Music::library(cx).row(artist)?;
-        let detail = if row.albums() > 0 { texts::count_albums(row.albums().into()) } else { texts::count_tracks(row.tracks().into()) };
+        let detail = music_of(row.albums(), row.tracks());
         let id = format!("found-artist-{}", artist.get());
         let open = move |window: &mut Window, cx: &mut App| Router::go(Route::Artist(artist), window, cx);
         let row = ItemRow::new(id, Picture::Artist(row.cover()), menus::artist_name(row.name()), detail, open).artist().find(self.find);
