@@ -307,8 +307,9 @@ typedef enum sotto_sort {
     SOTTO_SORT_YEAR,          // newest first
     SOTTO_SORT_COUNT          // artists: most albums first
 } sotto_sort;
-// HERE: on this device. HIRES: more than 16 bits and more than 48 kHz, or DSD.
-typedef enum sotto_filter { SOTTO_FILTER_NONE = 0, SOTTO_FILTER_HERE, SOTTO_FILTER_HIRES } sotto_filter;
+// HERE: on this device. HIRES: more than 16 bits and more than 48 kHz, or DSD. ALONE: tracks without an album, for the
+// page of an artist, where the albums do not show them; of artists, those with such tracks; no albums.
+typedef enum sotto_filter { SOTTO_FILTER_NONE = 0, SOTTO_FILTER_HERE, SOTTO_FILTER_HIRES, SOTTO_FILTER_ALONE } sotto_filter;
 // Lists all things of one kind (what: tracks, albums, artists, playlists, genres or decades) that belong to something
 // (of and id). find: words that must occur in them, or "". For example:
 //   sotto_get_list(s, SOTTO_ALBUM, SOTTO_EVERYTHING, 0, SOTTO_SORT_ADDED, SOTTO_FILTER_NONE, "")   the Albums page

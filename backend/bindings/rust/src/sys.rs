@@ -157,6 +157,7 @@ pub const SOTTO_SORT_COUNT: u32 = 5;
 pub const SOTTO_FILTER_NONE: u32 = 0;
 pub const SOTTO_FILTER_HERE: u32 = 1;
 pub const SOTTO_FILTER_HIRES: u32 = 2;
+pub const SOTTO_FILTER_ALONE: u32 = 3;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct sotto_mark {

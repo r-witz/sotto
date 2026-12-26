@@ -102,10 +102,12 @@ static bool album_of(const so_query *q, u32 b) { // is it of this genre or decad
 static bool album_passes(const so_query *q, u32 b) {
     if (q->filter == SOTTO_FILTER_HERE && !(album(q->l, b)->flags & B_HERE)) return false;
     if (q->filter == SOTTO_FILTER_HIRES && !(album(q->l, b)->flags & B_HIRES)) return false;
+    if (q->filter == SOTTO_FILTER_ALONE && !(album(q->l, b)->flags & B_LOOSE)) return false;
     return album_of(q, b);
 }
 static inline bool track_passes(const so_query *q, const so_track *x) {
     if (q->filter == SOTTO_FILTER_HERE) return (x->flags & (T_HERE | T_GONE)) == T_HERE;
+    if (q->filter == SOTTO_FILTER_ALONE) return part(q->l, x->part)->flags & P_LOOSE;
     const so_format *f = q->filter == SOTTO_FILTER_HIRES ? format(q->l, x->format) : NULL;
     return !f || f->codec == SOTTO_CODEC_DSD || (f->bits > 16 && f->rate > 48000);
 }
@@ -147,12 +149,13 @@ static u32 *wanted_rows(so_library *l, const so_query *q, u32 what) {
             if (has_words(q, what, i)) in[i / 32] |= 1u << i % 32;
     }
     if (what != SOTTO_TRACK || !q->filter) return in;
-    bool here = q->filter == SOTTO_FILTER_HERE;
+    bool here = q->filter == SOTTO_FILTER_HERE, alone = q->filter == SOTTO_FILTER_ALONE;
     _Static_assert(SO_ROWS % 32 == 0, "32 rows are always in one piece");
     for (u32 at = 0; at < count; at += 32) {
         const so_track *x = track(l, at);
         u32 bits = 0, n = SO_MIN(count - at, 32u);
         if (here) for (u32 i = 0; i < n; i++) bits |= (u32)((x[i].flags & (T_HERE | T_GONE)) == T_HERE) << i;
+        else if (alone) for (u32 i = 0; i < n; i++) bits |= (u32)track_passes(q, x + i) << i;
         else for (u32 i = 0, last = UINT32_MAX, was = 0; i < n; i++) { // neighbours mostly have the same format
             if (x[i].format != last) { last = x[i].format; was = track_passes(q, x + i); }
             bits |= was << i;

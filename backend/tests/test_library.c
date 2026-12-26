@@ -1316,14 +1316,14 @@ static void same_lists(void) {
 static bool shown_track(so_library *l, u32 filter, u32 t) {
     sotto_track x;
     so_library_tracks(l, &t, 1, &x);
-    return !filter || (filter == SOTTO_FILTER_HERE ? x.here : x.format.codec == SOTTO_CODEC_DSD || (x.format.bits > 16 && x.format.rate > 48000));
+    return !filter || (filter == SOTTO_FILTER_ALONE ? !x.album : filter == SOTTO_FILTER_HERE ? x.here : x.format.codec == SOTTO_CODEC_DSD || (x.format.bits > 16 && x.format.rate > 48000));
 }
 static bool shown_album(so_library *l, u32 filter, u32 of, u32 id, u32 a) {
     const so_album *b = album(l, a);
     if (!b->tracks || (l->saves_albums && !(b->flags & (B_LIKED | B_LOOSE)))) return false;
     if (of == SOTTO_GENRE && !(b->families >> (id - 1) & 1)) return false;
     if (of == SOTTO_DECADE && so_decade(b->year) != id) return false;
-    return !filter || b->flags & (filter == SOTTO_FILTER_HERE ? B_HERE : B_HIRES);
+    return !filter || b->flags & (filter == SOTTO_FILTER_ALONE ? B_LOOSE : filter == SOTTO_FILTER_HERE ? B_HERE : B_HIRES);
 }
 static bool shown_artist(so_library *l, u32 filter, u32 of, u32 id, u32 a) {
     bool any = false;
@@ -1364,7 +1364,7 @@ static void every_list(void) {
                     ALBUM_ADDED }, { 0, ARTIST_ADDED, ARTIST_NAME, ARTIST_NAME, ARTIST_ADDED, ARTIST_COUNT } };
                 for (u32 i = 1; i < all->count && what <= SOTTO_ARTIST && sort; i++)
                     CHECK(so_compare(l, orders[what][sort], all->ids[i - 1], all->ids[i]) <= 0, "list %u of %u by %u, place %u", what, of, sort, i);
-                for (u32 filter = 0; filter < 3; filter++) for (u32 f = 0; f < SO_LEN(finds); f++) {
+                for (u32 filter = 0; filter <= SOTTO_FILTER_ALONE; filter++) for (u32 f = 0; f < SO_LEN(finds); f++) {
                     sotto_list *is = so_library_list(l, what, of, id, sort, filter, finds[f]);
                     u32 at = 0, wrong = UINT32_MAX;
                     for (u32 forgive = 0; forgive < 2 && !at && wrong == UINT32_MAX; forgive++) {

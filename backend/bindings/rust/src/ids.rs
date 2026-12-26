@@ -77,8 +77,9 @@ numbers! {
         DSD = SOTTO_CODEC_DSD, MP3 = SOTTO_CODEC_MP3, AAC = SOTTO_CODEC_AAC, VORBIS = SOTTO_CODEC_VORBIS, OPUS = SOTTO_CODEC_OPUS, WMA = SOTTO_CODEC_WMA, OTHER = SOTTO_CODEC_OTHER }
     /// The order of a list. `OWN` is the order of an album or a playlist, and newest first for the albums of an artist.
     Sort(u32) { OWN = SOTTO_SORT_OWN, ADDED = SOTTO_SORT_ADDED, NAME = SOTTO_SORT_NAME, ARTIST = SOTTO_SORT_ARTIST, YEAR = SOTTO_SORT_YEAR, COUNT = SOTTO_SORT_COUNT }
-    /// Restricts a list. `HERE` keeps what is on this device, `HIRES` what has more than 16 bits and 48 kHz, or is DSD.
-    Filter(u32) { NONE = SOTTO_FILTER_NONE, HERE = SOTTO_FILTER_HERE, HIRES = SOTTO_FILTER_HIRES }
+    /// Restricts a list. `HERE` keeps what is on this device, `HIRES` what has more than 16 bits and 48 kHz, or is DSD,
+    /// `ALONE` tracks that belong to no album.
+    Filter(u32) { NONE = SOTTO_FILTER_NONE, HERE = SOTTO_FILTER_HERE, HIRES = SOTTO_FILTER_HIRES, ALONE = SOTTO_FILTER_ALONE }
     /// What happens after the last track.
     Repeat(u32) { OFF = SOTTO_REPEAT_OFF, ALL = SOTTO_REPEAT_ALL, ONE = SOTTO_REPEAT_ONE }
     /// A section of the home page.

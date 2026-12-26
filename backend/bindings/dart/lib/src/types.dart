@@ -128,6 +128,9 @@ enum Filter {
 
   /// More than 16 bits and 48 kHz, or DSD.
   hires,
+
+  /// Tracks that belong to no album, which the albums of an artist do not show.
+  alone,
 }
 
 enum Section { added, playlists, unplayed, forgotten, artists }

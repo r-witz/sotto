@@ -14,7 +14,7 @@ export declare const Event: { readonly SOURCE: 1; readonly SIGN_IN: 2; readonly 
   readonly PLAYLISTS: 10; readonly HOME: 11; readonly PICTURE: 12; readonly LYRICS: 13; readonly DOWNLOADS: 14; readonly PROBLEM: 15; readonly COVERS: 16 };
 export declare const Source: { readonly NONE: 0; readonly LOCAL: 1; readonly NAVIDROME: 2; readonly JELLYFIN: 3; readonly PLEX: 4 };
 export declare const Sort: { readonly OWN: 0; readonly ADDED: 1; readonly NAME: 2; readonly ARTIST: 3; readonly YEAR: 4; readonly COUNT: 5 };
-export declare const Filter: { readonly NONE: 0; readonly HERE: 1; readonly HIRES: 2 };
+export declare const Filter: { readonly NONE: 0; readonly HERE: 1; readonly HIRES: 2; readonly ALONE: 3 };
 export declare const Codec: { readonly UNKNOWN: 0; readonly PCM: 1; readonly FLAC: 2; readonly ALAC: 3; readonly WAVPACK: 4; readonly APE: 5; readonly DSD: 6; readonly MP3: 7; readonly AAC: 8; readonly VORBIS: 9;
   readonly OPUS: 10; readonly WMA: 11; readonly OTHER: 12 };
 export declare const Home: { readonly ADDED: 0; readonly PLAYLISTS: 1; readonly UNPLAYED: 2; readonly FORGOTTEN: 3; readonly ARTISTS: 4 };
