@@ -112,6 +112,7 @@ void main() {
     expect(s.search('song 3 of 2').tracks.first.title, 'Song 3 of 2');
     final words = s.search('words of album 4');
     expect(words.lyrics.first.albumTitle, 'Album 4');
+    expect(words.lines.first, (index: 0, text: 'words of album 4', time: const Duration(milliseconds: 500)));
     expect(words.lines, hasLength(words.lyrics.length));
     const text = '🎹 Sigur Rós – Ágætis';
     expect([for (final (a, b) in Sotto.highlight(text, 'ros')) text.substring(a, b)], ['Rós']);

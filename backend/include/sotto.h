@@ -429,8 +429,12 @@ typedef struct sotto_results {
     uint32_t best_kind;       // SOTTO_NOTHING if no result is clearly the best
     sotto_id best;
     sotto_list tracks, albums, artists, playlists; // best first
+    const uint32_t *matches;  // for each of playlists, how many of tracks it holds; 0: it is here for its title
     sotto_list lyrics;        // tracks where only the lyrics contain the words
-    const uint32_t *lines;    // for each entry of lyrics, the index of the line
+    // For each of lyrics: the index of the line, the line, and when it begins, in ms (UINT32_MAX: not known).
+    const uint32_t *lines;
+    const char *const *texts;
+    const uint32_t *times;
 } sotto_results;
 // limit: the most results of each kind; 0: 50. Right after a large library was opened, results may still be missing.
 // Search again at SOTTO_EVENT_LIBRARY, as you do for lists.

@@ -103,6 +103,13 @@ impl Results {
     pub fn lyrics(&self) -> &[TrackId] { let l = &self.all().lyrics; unsafe { slice(l.ids, l.count) } }
     /// The number of the matching line, for each track of [`lyrics`](Results::lyrics).
     pub fn lines(&self) -> &[u32] { unsafe { slice(self.all().lines, self.all().lyrics.count) } }
+    /// The matching line itself, for each track of [`lyrics`](Results::lyrics), and when it begins, in ms. `None` when the time is not known.
+    pub fn found_lines(&self) -> impl ExactSizeIterator<Item = (&str, Option<u32>)> {
+        let all = self.all();
+        (0..all.lyrics.count as usize).map(move |i| unsafe { (text(*all.texts.add(i)), Some(*all.times.add(i)).filter(|&t| t != u32::MAX)) })
+    }
+    /// For each of [`playlists`](Results::playlists), how many of [`tracks`](Results::tracks) it holds. 0: it was found by its title.
+    pub fn matches(&self) -> &[u32] { unsafe { slice(self.all().matches, self.all().playlists.count) } }
 }
 
 /// The queue in playing order, with past tracks first.

@@ -122,7 +122,10 @@ u32 so_library_albums(so_library *l, const sotto_id *ids, u32 count, sotto_album
 u32 so_library_artists(so_library *l, const sotto_id *ids, u32 count, sotto_artist *out);
 u32 so_library_playlists(so_library *l, const sotto_id *ids, u32 count, sotto_playlist *out);
 u32 so_library_tiles(so_library *l, u32 kind, const sotto_id *ids, u32 count, sotto_tile *out);
-sotto_results *so_library_search(so_library *l, const char *text, u32 limit);
+sotto_results *so_library_search(so_library *l, const char *text, u32 limit); // texts are still the whole lyrics, and times are not known
+// Puts the lines and their times into the results. Parsing 50 songs takes a while, so this is done without the lock. NULL:
+// no memory, and r is freed.
+sotto_results *so_library_found_lines(sotto_results *r);
 // After opening: puts a few rows at a time into the search index; false when nothing is left to do. Until then, a
 // search first does all that is left.
 bool so_library_work(so_library *l);

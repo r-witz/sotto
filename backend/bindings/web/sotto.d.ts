@@ -74,9 +74,12 @@ export declare class List<R> {
 export interface Mark { index: number; value: number }
 export interface Results {
   best: Row | null; tracks: List<Track>; albums: List<Album>; artists: List<Artist>; playlists: List<Playlist>;
+  /** For each of `playlists`, how many of `tracks` it holds. 0: it was found by its title. */
+  matches: Uint32Array;
+  /** Tracks that match only in their lyrics. */
   lyrics: List<Track>;
-  /** The number of the matching line, for each track of `lyrics`. */
-  lines: Uint32Array;
+  /** For each of `lyrics`, the matching line: its number, the line itself, and when it begins, in ms (null: not known). */
+  lines: { index: number; text: string; time: number | null }[];
 }
 
 export interface SourceState { type: Source; name: string; address: string; user: string; canDownload: boolean; canChooseQuality: boolean; savesAlbums: boolean; connected: boolean }

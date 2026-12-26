@@ -268,8 +268,11 @@ final class sotto_results extends Struct {
   external sotto_list albums;
   external sotto_list artists;
   external sotto_list playlists;
+  external Pointer<Uint32> matches;
   external sotto_list lyrics;
   external Pointer<Uint32> lines;
+  external Pointer<Pointer<Char>> texts;
+  external Pointer<Uint32> times;
 }
 
 final class sotto_download_state extends Struct {

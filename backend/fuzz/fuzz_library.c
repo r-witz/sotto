@@ -1411,7 +1411,7 @@ static void step(const u8 *a) { // six bytes: what to do, and with what
     case 38: { // things that only have to keep working
         static const char *const words[] = { "one", "a", "x", "", "rain", "\xff", "hits b", "2" };
         for (u32 s = 0; s < SOTTO_HOME_SECTIONS; s++) { sotto_list *x = so_library_home(l, s, a[1] % 9, id); MUST(x); mix_list(0, x); }
-        sotto_results *r = so_library_search(l, words[a[2] % SO_LEN(words)], a[3] % 20);
+        sotto_results *r = so_library_found_lines(so_library_search(l, words[a[2] % SO_LEN(words)], a[3] % 20));
         MUST(r);
         for (u32 i = 0; i < r->tracks.count; i++) MUST(so_there(l, r->tracks.ids[i]));
         for (u32 i = 0; i < r->albums.count; i++) MUST(visible(SOTTO_ALBUM, r->albums.ids[i]) == r->albums.ids[i]);

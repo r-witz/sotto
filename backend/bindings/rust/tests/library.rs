@@ -92,6 +92,8 @@ fn list_search_change() {
     let first = rows.get(0).unwrap();
     assert!(library.track_path(tracks[0]).unwrap().starts_with(&music) && format!("{first:?}").contains(first.title()));
     assert!(library.search(first.title(), 0).tracks().iter().any(|&id| library.row(id).unwrap().title() == first.title()));
+    let found = library.search("a", 0);
+    assert!(found.found_lines().len() == found.lyrics().len() && found.matches().len() == found.playlists().len());
     let album = library.row(first.album().unwrap()).unwrap();
     assert_eq!(library.list::<TrackId>(first.album().unwrap(), Sort::OWN, Filter::NONE, "").len(), album.tracks() as usize);
     assert_eq!(library.length_of(&library.list(first.album().unwrap(), Sort::OWN, Filter::NONE, "")), album.length());

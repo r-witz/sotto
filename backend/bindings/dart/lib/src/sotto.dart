@@ -324,8 +324,12 @@ final class Sotto implements Finalizable {
       _copy(t.albums, _readAlbums),
       _copy(t.artists, _readArtists),
       _copy(t.playlists, _readPlaylists),
+      Uint32List.fromList(t.matches.asTypedList(t.playlists.count)),
       _copy(t.lyrics, _readTracks),
-      Uint32List.fromList(t.lines.asTypedList(t.lyrics.count)),
+      [
+        for (var i = 0; i < t.lyrics.count; i++)
+          (index: t.lines[i], text: textAt(t.texts[i]), time: t.times[i] == 0xffffffff ? null : Duration(milliseconds: t.times[i])),
+      ],
     );
     sotto_free_results(r);
     return results;
@@ -795,7 +799,7 @@ final class _Page<T> {
 
 /// What a search found, the best matches first.
 final class Results {
-  Results._(this.best, this.tracks, this.albums, this.artists, this.playlists, this.lyrics, this.lines);
+  Results._(this.best, this.tracks, this.albums, this.artists, this.playlists, this.matches, this.lyrics, this.lines);
 
   /// The best match of all, or [Item.nothing] when nothing stands out.
   final Item best;
@@ -804,9 +808,12 @@ final class Results {
   final Rows<Artist> artists;
   final Rows<Playlist> playlists;
 
-  /// Tracks that match only in their lyrics, and in [lines] the number of the matching line of each.
+  /// For each of [playlists], how many of [tracks] it holds. 0: it was found by its title.
+  final List<int> matches;
+
+  /// Tracks that match only in their lyrics, and in [lines] the matching line of each: its number, the line itself, and when it begins (null: not known).
   final Rows<Track> lyrics;
-  final List<int> lines;
+  final List<({int index, String text, Duration? time})> lines;
 }
 
 /// The queue in playing order, with past tracks first. Entries have numbers of their own, because a track can be in the queue twice.

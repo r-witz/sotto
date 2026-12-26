@@ -231,6 +231,7 @@ static void show_search(const char *text) {
     show_rows("Artists", &r->artists);
     show_rows("Playlists", &r->playlists);
     show_rows("In the lyrics", &r->lyrics);
+    for (uint32_t i = 0; i < r->lyrics.count; i++) printf("%6s  %s\n", r->times[i] == UINT32_MAX ? "" : time_of(r->times[i]), r->texts[i]);
     if (!shown_count) printf("Nothing found\n");
     sotto_free_results(r);
 }

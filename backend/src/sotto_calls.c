@@ -288,7 +288,13 @@ SOTTO_API const char *sotto_track_path(sotto *s, sotto_id track) {
 }
 SOTTO_API sotto_results *sotto_search(sotto *s, const char *text, uint32_t limit) {
     index_first(s);
-    ASK(sotto_results *, so_library_search(s->place->library, text ? text : "", limit ? limit : 50));
+    so_enter(s);
+    so_place *p = so_hold(s); // the texts belong to its library
+    sotto_results *r = so_library_search(p->library, text ? text : "", limit ? limit : 50);
+    so_leave(s);
+    r = so_library_found_lines(r);
+    so_drop(p);
+    return r;
 }
 SOTTO_API sotto_list *sotto_recent_searches(sotto *s) { ASK(sotto_list *, so_library_recent_searches(s->place->library)); }
 SOTTO_API sotto_list *sotto_pins(sotto *s) { ASK(sotto_list *, so_library_pins(s->place->library)); }

@@ -102,13 +102,15 @@ unsafe extern "C" fn sotto_free_queue(q: *mut sotto_queue) { let q = unsafe { Bo
 #[unsafe(no_mangle)]
 unsafe extern "C" fn sotto_search(_: *mut sotto, _: *const c_char, _: u32) -> *mut sotto_results {
     let part = |ids: &[u32]| { let l = list(ids, &[]); *unsafe { Box::from_raw(l) } };
-    Box::into_raw(Box::new(sotto_results { best_kind: SOTTO_ALBUM, best: 4, tracks: part(&[3]), albums: part(&[4, 5]), artists: part(&[]), playlists: part(&[]), lyrics: part(&[1]), lines: Box::into_raw(vec![12u32].into_boxed_slice()).cast() }))
+    let numbers = |all: &[u32]| Box::into_raw(all.to_vec().into_boxed_slice()).cast();
+    Box::into_raw(Box::new(sotto_results { best_kind: SOTTO_ALBUM, best: 4, tracks: part(&[3]), albums: part(&[4, 5]), artists: part(&[]), playlists: part(&[]), lyrics: part(&[1, 2]), lines: numbers(&[12, 3]), times: numbers(&[1500, u32::MAX]), matches: numbers(&[]),
+        texts: Box::into_raw(vec![c"a line".as_ptr(), c"another".as_ptr()].into_boxed_slice()).cast() }))
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn sotto_free_results(r: *mut sotto_results) {
     let r = unsafe { Box::from_raw(r) };
     for l in [r.tracks, r.albums, r.artists, r.playlists, r.lyrics] { unsafe { drop_slice(l.ids, l.count) } }
-    unsafe { drop_slice(r.lines, 1) }
+    unsafe { drop_slice(r.lines, 2); drop_slice(r.times, 2); drop_slice(r.texts, 2); drop_slice(r.matches, 0) }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn sotto_get_cover(s: *mut sotto, cover: u32, side: u32, out: *mut sotto_picture) -> i32 {
@@ -175,7 +177,8 @@ fn rows_and_lists() {
     let (queue, found) = (library.queue(), library.search("x", 0));
     drop(library);
     assert_eq!((queue.tracks()[2].get(), queue.entries()[2].get(), queue.current()), (1, 9, Some(1)));
-    assert_eq!((found.best().is_some(), found.tracks().len(), found.albums().len(), found.artists().len(), found.lines()), (true, 1, 2, 0, &[12][..]));
+    assert_eq!((found.best().is_some(), found.tracks().len(), found.albums().len(), found.artists().len(), found.lines(), found.matches().len()), (true, 1, 2, 0, &[12, 3][..], 0));
+    assert_eq!(found.found_lines().collect::<Vec<_>>(), [("a line", Some(1500)), ("another", None)]);
     std::thread::spawn(move || drop((queue, found, ids))).join().unwrap();
 }
 #[test]

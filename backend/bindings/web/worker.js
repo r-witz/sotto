@@ -10,6 +10,7 @@ const BUDGET = 8, RATE = 48000, CHANNELS = 2, ROOM = 65536;
 const FADE = 1000; // ms that the output keeps running after a pause, for samples on their way and the end of the fade
 const MARKS = 512; // the most marks for a scroll bar
 const HOME = 4; // the number of sections that can be ordered on the home page. The fifth is only shown until something has been played
+const ANY = 0xffffffff;
 const BAD_ARGUMENT = -1, NO_MEMORY = -2, NOT_FOUND = -4, NOT_ALLOWED = -5, NOT_SUPPORTED = -12;
 
 let native, x, V, s = 0, out, disk, files, http, output;
@@ -196,7 +197,9 @@ const calls = {
     if (!at) throw new Problem(NO_MEMORY);
     const r = native.struct('sotto_results', at), all = { best: r.bestKind ? rows(V.SOTTO_MIXED, new Uint32Array([r.best]), new Uint8Array([r.bestKind]))[0] : null };
     for (const what of ['tracks', 'albums', 'artists', 'playlists', 'lyrics']) all[what] = list(r[what], first);
-    all.lines = native.numbers(r.lines, r.lyrics.count);
+    const { count } = r.lyrics, times = native.numbers(r.times, count), texts = native.numbers(r.texts, count);
+    all.lines = Array.from(native.numbers(r.lines, count), (index, i) => ({ index, text: native.peek(texts[i]), time: times[i] === ANY ? null : times[i] }));
+    all.matches = native.numbers(r.matches, r.playlists.count);
     x.sotto_free_results(at);
     return all;
   },

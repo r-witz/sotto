@@ -1135,7 +1135,7 @@ static void no_memory(void) {
                 so_library_playlist_add(l, p, SOTTO_ALBUM, 1);
                 so_library_pin(l, SOTTO_ALBUM, 1, true);
             }
-            so_free(so_library_search(l, "one", 5));
+            so_free(so_library_found_lines(so_library_search(l, "one", 5)));
             for (u32 s = 0; s < SOTTO_HOME_SECTIONS; s++) so_free(so_library_home(l, s, 5, 0));
             so_free(so_library_similar(l, SOTTO_ALBUM, 1, 5));
             so_free(so_library_similar(l, SOTTO_ARTIST, 1, 5));
@@ -1964,12 +1964,31 @@ static void lyrics_first(void) { // a name that lacks one of the words must not 
     t[11].lyrics = SO_STR("one line\nwords of silver album 3 here\n");
     so_library *l = library_with(&d, t, 12, 0);
     // the words are not in a row in the lyrics: the names with three of the four words are found
-    sotto_results *r = so_library_search(l, "words silver album 3", 0);
+    sotto_results *r = so_library_found_lines(so_library_search(l, "words silver album 3", 0));
     CHECK(r && r->tracks.count == 11 && !r->lyrics.count, "%u %u", r->tracks.count, r->lyrics.count);
     so_free(r);
-    r = so_library_search(l, "silver album 3", 0);
+    r = so_library_found_lines(so_library_search(l, "silver album 3", 0));
     CHECK(r && !r->tracks.count && !r->albums.count && r->lyrics.count == 1 && r->lyrics.ids[0] == id_of(l, t[11].key) && r->lines[0] == 1, "%u %u %u",
         r->tracks.count, r->albums.count, r->lyrics.count);
+    CHECK(!strcmp(r->texts[0], "words of silver album 3 here") && r->times[0] == UINT32_MAX, "%s %u", r->texts[0], r->times[0]);
+    so_free(r);
+    t[10].lyrics = SO_STR("[00:03.50]second gold line\n[00:01.00]first line");
+    t[11].lyrics = SO_STR("la\n\nsome gold\n");
+    t[10].modified++;
+    t[11].modified++;
+    scan(l, t, 12, false, NULL);
+    u32 list = so_library_new_playlist(l, "Mine"), gold = so_library_new_playlist(l, "Gold");
+    for (u32 i = 0; i < 3; i++) so_library_playlist_add(l, list, SOTTO_TRACK, id_of(l, t[i].key));
+    so_library_playlist_add(l, gold, SOTTO_TRACK, id_of(l, t[0].key));
+    r = so_library_found_lines(so_library_search(l, "gold", 0));
+    CHECK(r && r->lyrics.count == 2 && r->playlists.count == 1 && !r->matches[0]);
+    for (u32 i = 0; r && i < r->lyrics.count; i++) {
+        bool timed = r->lyrics.ids[i] == id_of(l, t[10].key);
+        CHECK(r->times[i] == (timed ? 3500 : UINT32_MAX) && !strcmp(r->texts[i], timed ? "second gold line" : "some gold"), "%u %s", r->times[i], r->texts[i]);
+    }
+    so_free(r);
+    r = so_library_search(l, "words album", 0);
+    CHECK(r && r->playlists.count == 2 && r->playlists.ids[0] == list && r->matches[0] == 3 && r->matches[1] == 1);
     so_free(r);
     r = so_library_search(l, "words album 3", 0); // names with all words stay
     CHECK(r && r->tracks.count == 11 && r->albums.count == 1);

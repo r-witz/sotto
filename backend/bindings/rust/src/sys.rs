@@ -276,8 +276,11 @@ pub struct sotto_results {
     pub albums: sotto_list,
     pub artists: sotto_list,
     pub playlists: sotto_list,
+    pub matches: *const u32,
     pub lyrics: sotto_list,
     pub lines: *const u32,
+    pub texts: *const *const c_char,
+    pub times: *const u32,
 }
 pub const SOTTO_MOST_PINS: u32 = 9;
 pub const SOTTO_HOME_ADDED: u32 = 0;

@@ -222,6 +222,47 @@ static u32 best_of(const so_library *l, u32 kind, const so_hit *hit, u32 count, 
     return folded.size >= 3 && (first >= second + WELL_AHEAD || others < 3) ? best : 0;
 }
 
+// The results are one block: sotto_results, the texts of the lines, then eight arrays of numbers: the ids of five kinds, the
+// lines, their times, and the matches of the playlists. so_library_found_lines puts the letters of the texts behind them.
+enum { OF_LYRICS = 4, LINES, TIMES, MATCHES, ARRAYS };
+static size_t size_of(u32 limit) { return sizeof(sotto_results) + (size_t)limit * (sizeof(char *) + ARRAYS * 4); }
+static const char **texts_of(sotto_results *r) { return (const char **)(void *)(r + 1); }
+static u32 *numbers_of(sotto_results *r, u32 limit, u32 array) { return (u32 *)(void *)(texts_of(r) + limit) + (size_t)array * limit; }
+static void set_pointers(sotto_results *r, u32 limit) {
+    sotto_list *list[5] = { &r->tracks, &r->albums, &r->artists, &r->playlists, &r->lyrics };
+    for (u32 k = 0; k < 5; k++) list[k]->ids = numbers_of(r, limit, k);
+    r->lines = numbers_of(r, limit, LINES);
+    r->times = numbers_of(r, limit, TIMES);
+    r->matches = numbers_of(r, limit, MATCHES);
+    r->texts = texts_of(r);
+}
+sotto_results *so_library_found_lines(sotto_results *r) {
+    u32 count = r ? r->lyrics.count : 0, limit = r ? (u32)(r->albums.ids - r->tracks.ids) : 0;
+    if (!count) return r;
+    so_lyrics *y = so_alloc(count, sizeof *y);
+    size_t size = 0;
+    for (u32 i = 0; y && i < count; i++) {
+        if (so_lyrics_parse(so_str_of(r->texts[i]), &y[i])) y[i] = (so_lyrics){ 0 };
+        size += (r->lines[i] < y[i].count ? strlen(y[i].lines[r->lines[i]]) : 0) + 1;
+    }
+    sotto_results *all = y ? so_resize(r, size_of(limit) + size, 1) : NULL;
+    if (!all) so_free(r);
+    else set_pointers(all, limit);
+    char *to = all ? (char *)all + size_of(limit) : NULL;
+    for (u32 i = 0; y && i < count; i++) {
+        if (all) {
+            bool known = all->lines[i] < y[i].count;
+            const char *s = known ? y[i].lines[all->lines[i]] : "";
+            size = strlen(s) + 1;
+            texts_of(all)[i] = memcpy(to, s, size);
+            numbers_of(all, limit, TIMES)[i] = known && y[i].timed ? y[i].times[all->lines[i]] : UINT32_MAX;
+            to += size;
+        }
+        so_free(y[i].lines);
+    }
+    so_free(y);
+    return all;
+}
 sotto_results *so_library_search(so_library *l, const char *text_, u32 limit) {
     while (!l->early && so_library_work(l)) {}
     so_settle(l);
@@ -229,13 +270,12 @@ sotto_results *so_library_search(so_library *l, const char *text_, u32 limit) {
     char words[256], folded_room[SO_FOLD_ROOM(256)];
     so_str q = { words, so_text_clean(so_str_of(text_), words, sizeof words) }, folded = { folded_room, 0 };
     folded.size = so_text_fold(q, folded_room, sizeof folded_room, NULL);
-    // One block: the results, then the ids of five kinds, then the line numbers.
-    sotto_results *r = so_alloc(1, sizeof *r + (size_t)limit * 6 * 4);
+    sotto_results *r = so_alloc(1, size_of(limit));
     so_hit *hit = so_alloc((size_t)limit * 4, sizeof *hit), *held = hit + (hit ? limit * 3 : 0); // held: for playlists, how many of the found tracks they hold
     so_line_hit *line = so_alloc(limit, sizeof *line);
     u32 *in = so_alloc(so_count(l, TRACKS) / 32 + 1, 4), *ids, n[5] = { 0 };
     if (!r || !hit || !line || !in) { so_free(r); r = NULL; goto end; }
-    ids = (u32 *)(void *)(r + 1);
+    ids = numbers_of(r, limit, 0);
     if (l->lines && folded.size) {
         u32 lines = so_lines_find(l->lines, l->scratch, q, line, limit), found = 0;
         // The second round allows a missing word. It only runs when nothing has all of them.
@@ -270,14 +310,16 @@ sotto_results *so_library_search(so_library *l, const char *text_, u32 limit) {
             if (i < limit) { held[i] = (so_hit){ p, (float)inside }; to[i] = p; n[3] = SO_MIN(n[3] + 1, limit); }
         }
         for (u32 i = 0; i < lines; i++) if (!(in[line[i].doc / 32] >> line[i].doc % 32 & 1)) {
-            ids[4 * limit + n[4]] = line[i].doc;
-            ids[5 * limit + n[4]++] = line[i].line;
+            texts_of(r)[n[OF_LYRICS]] = text(l, more(l, line[i].doc)->lyrics);
+            numbers_of(r, limit, OF_LYRICS)[n[OF_LYRICS]] = line[i].doc;
+            numbers_of(r, limit, LINES)[n[OF_LYRICS]++] = line[i].line;
         }
+        for (u32 i = titles; i < n[3]; i++) numbers_of(r, limit, MATCHES)[i] = (u32)held[i].score;
     }
     static const u8 kinds[5] = { SOTTO_TRACK, SOTTO_ALBUM, SOTTO_ARTIST, SOTTO_PLAYLIST, SOTTO_TRACK };
     sotto_list *list[5] = { &r->tracks, &r->albums, &r->artists, &r->playlists, &r->lyrics };
-    for (u32 k = 0; k < 5; k++) *list[k] = (sotto_list){ .kind = kinds[k], .count = n[k], .ids = ids + k * limit };
-    r->lines = ids + 5 * limit;
+    for (u32 k = 0; k < 5; k++) *list[k] = (sotto_list){ .kind = kinds[k], .count = n[k] };
+    set_pointers(r, limit);
 end:
     so_free(hit);
     so_free(line);
