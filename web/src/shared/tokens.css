@@ -159,6 +159,7 @@
   --grid-column-gap: 22px;
   --grid-row-gap: 28px;
   --stack-row-gap: 44px;
+  --stack-row-gap-tight: 28px;
   --stack-top: 18px;
   --people-column-gap: 22px;
   --people-row-gap: 26px;

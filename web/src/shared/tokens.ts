@@ -61,6 +61,7 @@ export const headerIcon = [42,36,36];
 export const gridColumnGap = [15,22,22];
 export const gridRowGap = [26,28,28];
 export const stackRowGap = 44;
+export const stackRowGapTight = 28;
 export const stackTop = 18;
 export const peopleColumnGap = [14,22,22];
 export const peopleRowGap = [20,26,26];
