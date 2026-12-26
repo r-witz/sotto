@@ -25,6 +25,7 @@ u32 so_stream_test_k = 1024;  // tests make this small, and with it all the size
 #define SAVE_EACH (8u * 1024 * SO_STREAM_K) // the map of a download is saved after this much, so a power cut loses no more
 #define LATER 300000          // ms until a download that failed for lack of a connection or of space gets one more try
 #define PATIENCE 60000        // ms that a read waits without any progress
+#define JUST_NOW 3000         // ms after a failed request in which other files are not asked for, if the server is known to be away
 #define UNUSED 8              // how many unfinished files without readers are kept, in case somebody comes back to them
 
 typedef struct range { u64 from, to; } range;
@@ -34,6 +35,7 @@ typedef struct line {         // a request
     u64 id, from, at, to;     // at: where the next byte goes; to: the end, UNKNOWN for whatever comes
     u64 had;                  // bytes of the file that were here when it began
     u32 version, renewed;
+    double since;             // when it began
     i32 problem;
     bool begun, again;        // again: the server ignored the range and sends the whole file, so the bytes that we have must match
     bool open_end;            // the server did not say how long the answer is, so an answer that was cut off looks complete
@@ -86,7 +88,10 @@ struct so_streams {
     u64 poke, timer;
     u32 renewed;              // counts the calls of so_streams_retry: a refusal of an older request is then ignored
     void (*changed)(void *user, u64 name);
-    void *user;
+    void (*answer)(void *user, bool answered, double silent);
+    void *user, *answer_user;
+    bool lost;                // the server cannot be reached, see so_streams_connected
+    double failed_at;         // when a request last got no answer
 };
 
 #if defined(SO_TEST)
@@ -520,6 +525,10 @@ static void on_done(void *user, const so_answer *a) {
     entry *e = l->of;
     so_streams *s = e->home;
     so_lock(&s->lock);
+    // After 429 the server only wants to be asked less often.
+    bool failed_now = (a->problem == SOTTO_NO_CONNECTION && a->status != 429) || a->problem == SOTTO_NOT_TRUSTED, answered = !a->problem && l->begun;
+    double silent = so_now() - SO_MAX(l->since, e->progress);
+    if (failed_now && heard(e)) s->failed_at = so_now(); // what loads in the background says nothing to somebody who presses play
     if (e->main == l) e->main = NULL; else e->side = NULL;
     if (l->version == e->version) {
         i32 problem = l->problem ? l->problem : a->problem;
@@ -551,6 +560,7 @@ static void on_done(void *user, const so_answer *a) {
     so_free(l);
     so_cond_all(&s->news);
     so_unlock(&s->lock);
+    if (s->answer && (failed_now || answered)) s->answer(s->answer_user, answered, silent);
     poke(s);
 }
 
@@ -676,7 +686,7 @@ static void start_line(so_streams *s, const action *a) {
     if (url) {
         so_lock(&s->lock);
         e->mapped = version;
-        *l = (line){ .of = e, .from = a->from, .at = a->from, .to = a->to, .had = e->got, .version = e->version, .renewed = s->renewed };
+        *l = (line){ .of = e, .from = a->from, .at = a->from, .to = a->to, .had = e->got, .version = e->version, .renewed = s->renewed, .since = so_now() };
         *(a->side ? &e->side : &e->main) = l;
         so_unlock(&s->lock);
         u64 id = so_net_ask(s->net, &(so_ask){ .url = url, .headers = headers, .direct = true, .once = true, .background = background, .patience = 12000,
@@ -927,6 +937,10 @@ static bool wait_for_news(reader *r, double since) {
     return true;
 }
 
+// The server is away, and that was seen just now: whoever opens a file need not wait. If it was seen some time ago, a
+// new request finds out.
+static bool away(const so_streams *s) { return s->lost && s->failed_at && so_now() - s->failed_at < JUST_NOW; }
+
 // For manual mode with a host that has http_now: gets a few bytes at once. With the lock.
 static bool fetch_now(entry *e, u64 at) {
     so_streams *s = e->home;
@@ -984,6 +998,7 @@ static int64_t io_read(void *user, uint64_t at, void *bytes, size_t size) {
         // The token is no longer valid. A new one may come soon (so_streams_retry), and until then what is here plays
         // on.
         if (e->problem && !(can_wait(s) && (e->problem == SOTTO_SIGN_IN || e->problem == SOTTO_NOT_ALLOWED))) break;
+        if (r->stop && away(s)) break; // it is still being opened
         if (can_wait(s) ? !wait_for_news(r, since) : !fetch_now(e, at)) break;
     }
     so_unlock(&s->lock);
@@ -1028,6 +1043,7 @@ i32 so_stream_io(so_streams *s, const so_stream_from *from, const volatile bool 
     while (!e->whole && (e->old || (e->size == UNKNOWN && !e->got))) { // the first answer tells how long the file is
         r->version = e->version;
         if (e->problem) { problem = e->problem; break; }
+        if (away(s)) { problem = SOTTO_NO_CONNECTION; break; }
         if (!can_wait(s)) { problem = SO_STREAM_NOT_YET; break; }
         if (!wait_for_news(r, since)) { problem = SOTTO_NO_CONNECTION; break; }
     }
@@ -1118,6 +1134,15 @@ void so_streams_on_change(so_streams *s, void (*changed_file)(void *user, u64 na
     s->user = user;
     so_unlock(&s->lock);
 }
+void so_streams_on_answer(so_streams *s, void (*answer)(void *user, bool answered, double silent), void *user) { s->answer = answer; s->answer_user = user; }
+void so_streams_connected(so_streams *s, bool on) {
+    so_lock(&s->lock);
+    s->lost = !on;
+    so_cond_all(&s->news);
+    so_unlock(&s->lock);
+    if (on) so_streams_retry(s);
+}
+void so_streams_ask(so_streams *s) { so_lock(&s->lock); s->failed_at = 0; so_unlock(&s->lock); }
 void so_streams_metered(so_streams *s, bool on) { so_lock(&s->lock); s->metered = on; so_unlock(&s->lock); poke(s); }
 void so_streams_retry(so_streams *s) {
     so_lock(&s->lock);

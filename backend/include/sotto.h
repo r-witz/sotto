@@ -232,7 +232,7 @@ typedef struct sotto_source {
     int32_t can_download;     // show Download
     int32_t can_choose_quality;
     int32_t saves_albums;     // albums can be liked: show the heart on them, and the Albums page lists only liked ones. Always 0 in this version
-    int32_t connected;        // the server answered the last request. Ask again at SOTTO_EVENT_SCAN
+    int32_t connected;        // 0: the server has not answered for some seconds. Sotto keeps looking for it. SOTTO_EVENT_SCAN tells of changes
 } sotto_source;
 SOTTO_API void sotto_get_source(sotto *s, sotto_source *out);
 // These two choose a source. SOTTO_SIGN_IN: nobody has signed in to such a server yet, so call sotto_sign_in instead.
@@ -252,6 +252,7 @@ SOTTO_API int32_t sotto_add_folder(sotto *s, const char *path);
 SOTTO_API int32_t sotto_remove_folder(sotto *s, const char *path);
 // Looks for changes in the source. Only files whose size or date has changed are read again, or all of them if thorough
 // is 1. SOTTO_NOT_FOUND: there is no source.
+// Nothing looks for changes by itself, so call this after sotto_open and whenever the app comes to the front.
 SOTTO_API int32_t sotto_scan(sotto *s, int32_t thorough);
 
 typedef struct sotto_scan_state {

@@ -57,6 +57,13 @@ typedef struct so_stream_state { bool running; u64 size, done; i32 problem; bool
 void so_stream_get(so_streams *s, u64 name, so_stream_state *out);
 // Called on the thread of so_net_turn when a download has changed.
 void so_streams_on_change(so_streams *s, void (*changed)(void *user, u64 name), void *user);
+// Called on the thread of so_net_turn after a request: whether the server answered it, and for how many ms it had been
+// silent. Not called when that is not clear, for example after a page of a hotel.
+void so_streams_on_answer(so_streams *s, void (*answer)(void *user, bool answered, double silent), void *user);
+// false: the server cannot be reached for some time already. Until this is called with true, a file that is not here
+// fails to open with SOTTO_NO_CONNECTION as soon as one more request fails, instead of waiting for a minute.
+void so_streams_connected(so_streams *s, bool on);
+void so_streams_ask(so_streams *s); // the user wants to play: the next file is asked for in any case, even if a request failed just now
 void so_streams_metered(so_streams *s, bool on);                    // while on, downloads wait
 void so_streams_retry(so_streams *s);                               // tries again now what had failed, for example when the connection is back
 #if defined(SO_TEST)

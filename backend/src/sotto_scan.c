@@ -274,6 +274,7 @@ void so_scan_turn(sotto *s, u32 todo) {
         const char *mark = p->rebuilt ? NULL : so_library_note(p->library, "mark");
         bool thorough = s->scan_thorough || p->rebuilt;
         s->scan_wanted = s->scan_thorough = false;
+        s->rescan_at = 0;
         so_leave(s);
         so_server_sync(p->server, mark, thorough);
     }

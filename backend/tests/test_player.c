@@ -226,7 +226,7 @@ static void test_failing(void)
         so_player_set_repeat(w.p, repeat);
         PLAY(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
         listen(&w, 1000, false);
-        for (u32 i = 1; i <= 10; i++) CHECK(w.told[i] == 1, "kind %u track %u told %u times", k, i, w.told[i]);
+        for (u32 i = 1; i <= 10; i++) CHECK(w.told[i] == (kinds[k] != OFFLINE || i == 1), "kind %u track %u told %u times", k, i, w.told[i]);
         CHECK(!get().playing && get().track == 1 && w.opens <= 20, "track %u, %u opened", get().track, w.opens);
         u32 opens = w.opens;
         listen(&w, 5000, false);

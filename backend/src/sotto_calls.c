@@ -408,6 +408,13 @@ sotto_list *so_tracks_of(so_library *l, u32 kind, sotto_id id) {
     if (one) { one->kind = SOTTO_TRACK; one->ids = (sotto_id *)(one + 1); }
     return one;
 }
+static void ask_server(sotto *s) { // the user wants to play, so a server that did not answer just now is asked once more
+    so_enter(s);
+    so_place *p = so_hold(s);
+    so_leave(s);
+    if (p->streams) so_streams_ask(p->streams);
+    so_drop(p);
+}
 static i32 play(sotto *s, const sotto_id *tracks, u32 count, u32 start, bool shuffle, u32 from, sotto_id from_id) { // holding `order`
     if (!count) return SOTTO_NOT_FOUND;
     if (start >= count) start = shuffle ? SOTTO_ANY : 0;
@@ -418,6 +425,7 @@ static i32 play(sotto *s, const sotto_id *tracks, u32 count, u32 start, bool shu
         so_changed_something(s);
         so_leave(s);
     }
+    ask_server(s);
     return so_player_play(s->player, tracks, count, start, shuffle, from, from_id) ? SOTTO_OK : SOTTO_NO_MEMORY;
 }
 SOTTO_API int32_t sotto_play(sotto *s, uint32_t kind, sotto_id id, uint32_t start, int32_t shuffle) {
@@ -463,9 +471,9 @@ SOTTO_API uint32_t sotto_play_last(sotto *s, uint32_t kind, sotto_id id) { retur
 SOTTO_API uint32_t sotto_queue_remove(sotto *s, uint32_t entry) { return undo_player(s, so_player_remove(s->player, entry)); }
 SOTTO_API uint32_t sotto_queue_move(sotto *s, uint32_t entry, uint32_t before) { return undo_player(s, so_player_move(s->player, entry, before)); }
 SOTTO_API uint32_t sotto_queue_clear(sotto *s) { return undo_player(s, so_player_clear(s->player)); }
-SOTTO_API void sotto_queue_go(sotto *s, uint32_t entry) { so_player_go(s->player, entry); }
+SOTTO_API void sotto_queue_go(sotto *s, uint32_t entry) { ask_server(s); so_player_go(s->player, entry); }
 SOTTO_API sotto_queue *sotto_get_queue(sotto *s) { return so_player_queue(s->player); }
-SOTTO_API void sotto_set_playing(sotto *s, int32_t playing) { so_player_set_playing(s->player, playing != 0); }
+SOTTO_API void sotto_set_playing(sotto *s, int32_t playing) { if (playing) ask_server(s); so_player_set_playing(s->player, playing != 0); }
 SOTTO_API void sotto_next(sotto *s) { so_player_next(s->player); }
 SOTTO_API void sotto_previous(sotto *s) { so_player_previous(s->player); }
 SOTTO_API void sotto_seek(sotto *s, uint32_t position) { so_player_seek(s->player, position); }

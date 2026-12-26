@@ -109,6 +109,13 @@ static void fetched(void *user, const so_answer *a) {
     so_free(f->from);
     so_free(f);
 }
+static void answered(void *user, const so_answer *a) {
+    const so_fetch *f = user;
+    so_place *p = f->home->place;
+    bool good = !cover_problem(a), lost = (a->problem == SOTTO_NO_CONNECTION && a->status != 429) || a->problem == SOTTO_NOT_TRUSTED;
+    if (f->source == p->seed && (good || lost)) so_heard_of(p, good, 0);
+    fetched(user, a);
+}
 static void fetch_pictures(sotto *s, so_place *p) {
     so_enter(s);
     so_fetch *all = s->fetches;
@@ -119,7 +126,7 @@ static void fetch_pictures(sotto *s, so_place *p) {
         char *url = p->server && f->source == p->seed ? so_server_cover_url(p->server, f->from, f->side) : NULL;
         f->next = s->fetching; // only this thread uses the list
         s->fetching = f;
-        if (!url || !so_net_get(s->net, url, so_server_headers(p->server), fetched, f)) fetched(f, &(so_answer){ .problem = SOTTO_NO_CONNECTION });
+        if (!url || !so_net_get(s->net, url, so_server_headers(p->server), answered, f)) fetched(f, &(so_answer){ .problem = SOTTO_NO_CONNECTION });
         so_forget_text(url); // the address may contain a token
     }
 }
@@ -454,7 +461,7 @@ i32 so_place_sound(so_place *p, sotto_id track, const volatile bool *stop, so_so
     out->remote = true;
     r = problem_of(ae_source_open_io(&(ae_io){ io, io_read, io->inner.size, io_close, io_interrupt }, &out->source));
     if (!r) so_stream_opened(&io->inner); // after a failure io is closed already
-    return r;
+    return r == SOTTO_NOT_FOUND ? SOTTO_NO_CONNECTION : r; // the file is there, as its beginning came, but reading failed
 }
 
 static void prefetch(sotto *s, so_place *p) { // loads the next track while the radio is awake

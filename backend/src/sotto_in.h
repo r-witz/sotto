@@ -67,6 +67,9 @@ typedef struct so_place {
     so_server *server;
     so_streams *streams;
     bool connected;
+    // For connected: when the server last answered, since when it does not (0: it does), and how many syncs in a row
+    // have failed for lack of a connection.
+    double answered_at, lost_at; u32 lost;
     so_import *import;              // not NULL while a scan or a sync runs
     bool import_failed;             // something did not get into the import, so nothing may be removed at its end
     // The library was damaged, and not all of the music is known. Until a whole import has ended well, nothing that the
@@ -252,6 +255,8 @@ void so_tell_covers(so_place *p);
 bool so_end_import(so_place *p, i32 problem, bool ok);
 void so_put_tracks(void *user, const so_track_in *t, u32 count);
 void so_stream_changed(void *user, u64 name);
+// Every kind of request tells here whether the server answered. silent: for how many ms it had not. On the core thread.
+void so_heard_of(void *user, bool answered, double silent);
 bool so_setting_is_of(const so_setting *t, char group, const char *folder);
 i32 so_open_local(sotto *s, const char *path, const volatile bool *stop, ae_source **out);
 void so_correct_length(so_place *p, sotto_id track, u32 told, const ae_source *source);

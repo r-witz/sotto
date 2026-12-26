@@ -262,10 +262,12 @@ static void complain(so_player *p, bad *b, sotto_id track, i32 problem) // tells
     write_note(p, (note){ .type = SOTTO_EVENT_PROBLEM, .id = track, .problem = problem });
 }
 
-static bool too_many_misses(so_player *p, u32 entry)
+// Without a connection this goes through the whole queue, because a download may come late in it. That is quick, as
+// opening then fails at once.
+static bool too_many_misses(so_player *p, u32 entry, i32 problem)
 {
     if (!p->misses++) p->miss_entry = entry;
-    return p->misses >= SO_MIN(p->q.count, (u32)MOST_MISSES);
+    return p->misses >= (problem == SOTTO_NO_CONNECTION ? p->q.count : SO_MIN(p->q.count, (u32)MOST_MISSES));
 }
 
 // ---------------------------------------------------------------------------------------------------------------- loads
@@ -457,8 +459,9 @@ static void sync(so_player *p)
         if (!p->cur || p->cur->state != FAILED || !p->playing) break;
         sotto_id track = p->cur->item.track;
         i32 problem = p->cur->problem;
-        complain(p, remember_bad(p, track, problem, !can_get_better(problem)), track, problem);
-        if (too_many_misses(p, p->cur->item.entry) || !step(p, true)) { // back to the first of them, so that play tries again from there
+        bad *b = remember_bad(p, track, problem, !can_get_better(problem));
+        if (problem != SOTTO_NO_CONNECTION || !p->misses) complain(p, b, track, problem); // a lost connection is reported once, not for each track
+        if (too_many_misses(p, p->cur->item.entry, problem) || !step(p, true)) { // back to the first of them, so that play tries again from there
             so_queue_go(&p->q, p->miss_entry);
             p->misses = 0;
             stop(p);
@@ -519,7 +522,7 @@ static void sync(so_player *p)
 static void passed(so_player *p)
 {
     load *n = p->next;
-    bool missed = over(p, true), stop_now = missed && too_many_misses(p, p->cur->item.entry);
+    bool missed = over(p, true), stop_now = missed && too_many_misses(p, p->cur->item.entry, SOTTO_BAD_FILE);
     for (u32 i = 0; i <= p->q.count && step(p, i); i++) {
         so_item x = p->q.item[p->q.current];
         if (x.entry == n->item.entry) break;
@@ -539,7 +542,7 @@ static void passed(so_player *p)
 static void finished(so_player *p)
 {
     bool missed = over(p, true);
-    if ((missed && too_many_misses(p, p->cur->item.entry)) || !step(p, false)) {
+    if ((missed && too_many_misses(p, p->cur->item.entry, SOTTO_BAD_FILE)) || !step(p, false)) {
         p->ended = true;
         p->misses = 0;
         stop(p);

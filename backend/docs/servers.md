@@ -22,6 +22,12 @@ exists twice. Nothing is lost.
 
 **Playing.** Tracks play while they arrive, and are kept in the cache. Downloads are kept until they are removed.
 
+**No connection.** When a server has not answered for five seconds, or a sync has failed, `connected` of
+`sotto_get_source` becomes 0. The queue then goes on to the next track that is on the device, or stops where it was if
+there is none, and one `SOTTO_EVENT_PROBLEM` with `SOTTO_NO_CONNECTION` names the first track that could not be played.
+A track that already plays waits up to a minute for more. Sotto looks for the server after 5 seconds, then less and less
+often, at least every 5 minutes, and at once when a track is played.
+
 ## What each server can do
 
 | | Navidrome, Subsonic | Jellyfin | Plex |

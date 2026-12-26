@@ -561,6 +561,7 @@ static void switch_source(sotto *s) {
     so_set_setting(s, 's', "source", (char[]){ (char)('0' + type) }, 1);
     so_emit(s, SOTTO_EVENT_SOURCE, SOTTO_NOTHING, 0, 0);
     s->scan_wanted = true;
+    s->rescan_at = 0;
     so_poke(s, DO_SCAN);
     so_leave(s);
     so_unlock(&s->order);

@@ -1097,6 +1097,64 @@ static void lists_far(void) {
     sotto_close(s);
     fake_free(&k);
 }
+// The server is gone while a queue plays: the app hears of it without asking, the queue goes on to the first track that
+// is here, or stops in its place, and the server is found again without a call.
+static void server_gone(bool hand) {
+    front f;
+    fake k;
+    front_init(&f);
+    fake_start(&k, &f, !hand);
+    sotto *s = open_it(&f, at(hand ? "data gone hand" : "data gone"), NULL, hand);
+    sotto_source o;
+    sotto_player now;
+    sotto_download_state d;
+    f.s = s;
+#define FAILS(percent) do { so_lock(&k.lock); k.failing = (percent); so_unlock(&k.lock); memset(f.count, 0, sizeof f.count); } while (0)
+#define SOON(so) do { if (hand) PUMP_UNTIL_(&f, &k, so); else WAIT(&f, 10000, so); } while (0)
+    CHECK(!sotto_sign_in(s, SOTTO_SOURCE_NAVIDROME, "http://far.invalid", "me", "the password"));
+    SOON(count_of(s, SOTTO_TRACK) == FAR_TRACKS && !scanning(s));
+    CHECK((sotto_get_source(s, &o), o.connected));
+    sotto_list *all = sotto_get_list(s, SOTTO_TRACK, SOTTO_EVERYTHING, 0, SOTTO_SORT_OWN, SOTTO_FILTER_NONE, "");
+    CHECK(all && all->count == FAR_TRACKS);
+    sotto_download(s, SOTTO_TRACK, all->ids[20], 1);
+    SOON((sotto_get_download(s, SOTTO_TRACK, all->ids[20], &d), d.done == 1));
+
+    FAILS(100);
+    CHECK(!sotto_play_tracks(s, all->ids, 25, 3, 0, SOTTO_NOTHING, 0));
+    SOON((sotto_get_source(s, &o), !o.connected) && f.count[SOTTO_EVENT_SCAN]);
+    SOON((sotto_get_player(s, &now), now.track == all->ids[20] && now.playing && !now.waiting));
+    CHECK(f.count[SOTTO_EVENT_PROBLEM] == 1 && f.last[SOTTO_EVENT_PROBLEM].problem == SOTTO_NO_CONNECTION &&
+            f.last[SOTTO_EVENT_PROBLEM].kind == SOTTO_TRACK && f.last[SOTTO_EVENT_PROBLEM].id == all->ids[3],
+        "%u problems", f.count[SOTTO_EVENT_PROBLEM]);
+    SOON((sotto_get_player(s, &now), !now.playing) && f.count[SOTTO_EVENT_PROBLEM] == 2); // the tracks after it are not here
+    CHECK(now.track == all->ids[21], "track %u", now.track);
+
+    // Known to be away: the answer comes at once, and once the server is back, pressing play is enough.
+    double begun = so_now();
+    memset(f.count, 0, sizeof f.count);
+    CHECK(!sotto_play_tracks(s, all->ids, 5, 0, 0, SOTTO_NOTHING, 0));
+    SOON((sotto_get_player(s, &now), !now.playing) && f.count[SOTTO_EVENT_PROBLEM]);
+    CHECK(now.track == all->ids[0] && so_now() - begun < 2000, "track %u after %.0f ms", now.track, so_now() - begun);
+    FAILS(0);
+    sotto_set_playing(s, 1);
+    SOON((sotto_get_player(s, &now), now.track == all->ids[0] && now.playing && !now.waiting));
+    SOON((sotto_get_source(s, &o), o.connected));
+    SOON(!scanning(s));
+    sotto_set_playing(s, 0);
+
+    // Nothing plays and nobody asks: a sync finds the server.
+    FAILS(100);
+    CHECK(!sotto_scan(s, 0));
+    SOON((sotto_get_source(s, &o), !o.connected));
+    FAILS(0);
+    SOON((sotto_get_source(s, &o), o.connected));
+    CHECK(!f.count[SOTTO_EVENT_PROBLEM]);
+    sotto_free_list(all);
+    fake_stop(&k, !hand);
+    sotto_close(s);
+    fake_free(&k);
+}
+static void gone(void) { server_gone(false); server_gone(true); }
 static void accounts(void) {
     front f;
     fake k;
@@ -1873,6 +1931,7 @@ int main(int argc, char **argv) {
     part(only, "left", left_while_loading, 390);
     part(only, "far", far_by_hand, 16);
     part(only, "lists", lists_far, 24);
+    part(only, "gone", gone, 0);
     part(only, "disk", full_disk, 31);
     part(only, "accounts", accounts, 45);
     part(only, "damage", damage, 1007);

@@ -41,15 +41,39 @@ static void server_progress(void *user, u32 done, u32 total) {
     if (p == p->home->place) { p->home->scan_state.done = done; p->home->scan_state.total = total; so_tell_progress(p->home, false); }
     so_leave(p->home);
 }
+// One lost request means little on a phone. So the server counts as gone when it was silent for five seconds, or when a
+// sync has given up. Then syncs look for it, less and less often: they also try its other addresses.
+static void connected(so_place *p, bool on) { // without the lock
+    sotto *s = p->home;
+    so_enter(s);
+    bool was = p->connected;
+    p->connected = on;
+    if (on) { p->lost_at = 0; p->lost = 0; p->answered_at = so_now(); }
+    if (was != on && p == s->place) so_emit(s, SOTTO_EVENT_SCAN, SOTTO_NOTHING, 0, 0);
+    so_leave(s);
+    if (was != on && p->streams) so_streams_connected(p->streams, on);
+}
+void so_heard_of(void *user, bool answered, double silent) {
+    so_place *p = place_of(user);
+    sotto *s = p->home;
+    double now = so_now();
+    so_enter(s);
+    if (!answered && !p->lost_at) p->lost_at = SO_MAX(now - silent, p->answered_at);
+    bool on = answered || (p->connected && now - p->lost_at < 5000);
+    // The first loss, or it is back: a sync finds another address, or sends what has waited.
+    if (p == s->place && !s->scan_state.running && !s->scan_wanted && (answered ? !p->connected : !s->rescan_at)) { s->rescan_at = now; so_poke(s, DO_LOOK); }
+    so_leave(s);
+    if (answered || !on) connected(p, on);
+}
 static void server_end(void *user, i32 problem) {
     so_place *p = place_of(user);
     // SO_SYNC_AGAIN: all went well, but nothing may be removed, and the mark stays as it was, so that the next sync
     // reads everything again.
     bool told = p->import != NULL; // likes and playlists reach the library only at the end of the import
+    bool on = problem != SOTTO_NO_CONNECTION && problem != SOTTO_NOT_TRUSTED;
+    connected(p, on); // before the event at the end of the import
     so_enter(p->home);
-    bool back = !p->connected;
-    p->connected = problem != SOTTO_NO_CONNECTION && problem != SOTTO_NOT_TRUSTED; // before the event at the end of the import
-    back = back && p->connected;
+    if (!on && p == p->home->place) p->home->rescan_at = so_now() + SO_MIN(5000u << SO_MIN(p->lost++, 6u), 300000u);
     so_leave(p->home);
     bool whole = so_end_import(p, problem == SO_SYNC_AGAIN ? SOTTO_OK : problem, !problem);
     so_enter(p->home);
@@ -59,7 +83,6 @@ static void server_end(void *user, i32 problem) {
     // Something did not get into the library: the next sync asks for it again.
     else if (!problem) so_server_known(p->server, so_library_note(p->library, "mark"));
     so_leave(p->home);
-    if (back && p->streams) so_streams_retry(p->streams);
 }
 static u32 id_in(so_str name) { // "+17" is playlist 17, which has no key at the server yet
     u32 id = 0;
@@ -362,6 +385,7 @@ i32 so_place_open(sotto *s, u32 type, so_place **out) {
         read_untold(p);
         so_leave(s);
         so_streams_on_change(p->streams, so_stream_changed, p);
+        so_streams_on_answer(p->streams, so_heard_of, p);
     }
     r = SOTTO_OK;
     *out = p;
