@@ -12,7 +12,13 @@ void main() {
   tearDownAll(TestApp.clean);
 
   const large = Size(390, 844), small = Size(360, 740);
-  for (final (size, theme, textScale) in const [(large, 'dark', 1.0), (large, 'light', 1.0), (small, 'dark', 1.0), (small, 'light', 1.0), (small, 'dark', 2.0)]) {
+  for (final (size, theme, textScale) in const [
+    (large, 'dark', 1.0),
+    (large, 'light', 1.0),
+    (small, 'dark', 1.0),
+    (small, 'light', 1.0),
+    (small, 'dark', 2.0),
+  ]) {
     final wide = size.width.round(), name = textScale == 1 ? '$wide-$theme' : '$wide-$theme-large-text';
     testWidgets(name, (tester) async {
       final app = await TestApp.start(tester, size: size, theme: theme, textScale: textScale);

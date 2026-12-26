@@ -28,7 +28,13 @@ final class TestApp {
   /// Call this in tearDownAll.
   static void clean() => _folder.deleteSync(recursive: true);
 
-  static Future<TestApp> start(WidgetTester tester, {Size size = const Size(390, 844), String theme = 'dark', double textScale = 1, bool lessMotion = false}) async {
+  static Future<TestApp> start(
+    WidgetTester tester, {
+    Size size = const Size(390, 844),
+    String theme = 'dark',
+    double textScale = 1,
+    bool lessMotion = false,
+  }) async {
     tester.view
       ..devicePixelRatio = 1
       ..physicalSize = size
