@@ -2,6 +2,16 @@
 export const phoneMax = 760;
 export const narrowMax = 1040;
 
+// Fading masks: position from 0 to 1, opacity.
+export const backdropLibraryPhoneMask = [[0,1],[0.34,0.6],[0.7,0]];
+export const backdropPagePhoneMask = [[0,1],[0.3,1],[0.72,0]];
+export const backdropDesktopMask = [[0,1],[0.34,0.72],[0.86,0]];
+export const tileBlurMask = [[0.36,0],[0.74,1]];
+export const wideTileBlurMask = [[0.3,0],[0.72,1]];
+export const tileShadeMask = [[0.4,0],[0.66,0.34],[1,0.64]];
+export const lyricsFadeMask = [[0,0],[1,1]];
+export const dockMask = [[0,0],[0.62,1]];
+
 // Milliseconds.
 export const pressTime = 150;
 export const playPressTime = 160;
