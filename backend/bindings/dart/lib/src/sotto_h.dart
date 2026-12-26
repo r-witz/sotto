@@ -347,6 +347,8 @@ final class sotto_output extends Struct {
   external int rate;
   @Uint32()
   external int bits;
+  @Uint32()
+  external int type;
 }
 
 final class sotto_sound extends Struct {

@@ -411,6 +411,9 @@ final class PlayerState {
   final Item from;
 }
 
+/// [other]: not known, which it always is outside Linux. [builtIn]: a sound card in the computer. [screen]: over HDMI or DisplayPort.
+enum OutputType { other, builtIn, usb, bluetooth, screen }
+
 typedef Output = ({
   /// '' stands for the output that the system chooses.
   String id,
@@ -425,6 +428,8 @@ typedef Output = ({
   /// The highest rate and number of bits it accepts. 0 when unknown.
   int rate,
   int bits,
+
+  OutputType type,
 });
 
 /// Settings for all outputs. The quality is the maximum kbps for streaming, or 0 for the original file. qualityMobile applies on a metered connection.

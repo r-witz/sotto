@@ -82,6 +82,8 @@ numbers! {
     Filter(u32) { NONE = SOTTO_FILTER_NONE, HERE = SOTTO_FILTER_HERE, HIRES = SOTTO_FILTER_HIRES, ALONE = SOTTO_FILTER_ALONE }
     /// What happens after the last track.
     Repeat(u32) { OFF = SOTTO_REPEAT_OFF, ALL = SOTTO_REPEAT_ALL, ONE = SOTTO_REPEAT_ONE }
+    /// What an output is. `OTHER`: not known, which it always is outside Linux. `BUILT_IN`: a sound card in the computer. `SCREEN`: over HDMI or DisplayPort.
+    OutputKind(u32) { OTHER = SOTTO_OUTPUT_OTHER, BUILT_IN = SOTTO_OUTPUT_BUILT_IN, USB = SOTTO_OUTPUT_USB, BLUETOOTH = SOTTO_OUTPUT_BLUETOOTH, SCREEN = SOTTO_OUTPUT_SCREEN }
     /// A section of the home page.
     Section(u32) { ADDED = SOTTO_HOME_ADDED, PLAYLISTS = SOTTO_HOME_PLAYLISTS, UNPLAYED = SOTTO_HOME_UNPLAYED, FORGOTTEN = SOTTO_HOME_FORGOTTEN, ARTISTS = SOTTO_HOME_ARTISTS }
 }

@@ -206,6 +206,8 @@ impl<'l> Output<'l> {
     pub fn rate(&self) -> u32 { self.raw.rate }
     /// The highest number of bits it accepts. 0 when unknown.
     pub fn bits(&self) -> u32 { self.raw.bits }
+    /// What it is, for a picture.
+    pub fn kind(&self) -> OutputKind { OutputKind(self.raw.r#type) }
 }
 impl std::fmt::Debug for Output<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.debug_struct("Output").field("id", &self.id()).field("name", &self.name()).field("in_use", &self.in_use()).finish() }

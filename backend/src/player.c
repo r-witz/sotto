@@ -1397,6 +1397,18 @@ u32 so_player_output_count(so_player *p)
     return n;
 }
 
+// PulseAudio and PipeWire have ids such as alsa_output.usb-Maker_Model-00.analog-stereo and bluez_output.00_11_22_33_44_55.1.
+// Cards of ALSA have "USB Audio" or "HDMI 0" in their names.
+static u32 output_type(const char *id, const char *name)
+{
+    static const struct { const char *in_id, *in_name; u32 type; } sign[] = { { "bluez_", NULL, SOTTO_OUTPUT_BLUETOOTH }, { ".hdmi-", "HDMI", SOTTO_OUTPUT_SCREEN },
+        { NULL, "DisplayPort", SOTTO_OUTPUT_SCREEN }, { "alsa_output.usb-", "USB", SOTTO_OUTPUT_USB }, { "alsa_output.", NULL, SOTTO_OUTPUT_BUILT_IN },
+        { "hw:", NULL, SOTTO_OUTPUT_BUILT_IN } };
+    for (u32 i = 0; i < SO_LEN(sign); i++)
+        if ((sign[i].in_id && strstr(id, sign[i].in_id)) || (sign[i].in_name && strstr(name, sign[i].in_name))) return sign[i].type;
+    return SOTTO_OUTPUT_OTHER;
+}
+
 i32 so_player_output(so_player *p, u32 index, sotto_output *out)
 {
     enter(p);
@@ -1412,11 +1424,12 @@ i32 so_player_output(so_player *p, u32 index, sotto_output *out)
         const setting *s = &p->settings[setting_of(p, p->chosen, "")];
         out->id = p->chosen;
         out->name = s->name;
+        out->type = output_type(out->id, out->name);
     } else if (ok) {
         const char *id = index ? so_pool_intern(p->names, so_str_of(o->id)) : "", *name = o ? so_pool_intern(p->names, so_str_of(o->name)) : "";
         ok = id && name;
         *out = (sotto_output){ .id = id ? id : "", .name = name ? name : "", .present = 1, .in_use = id && !strcmp(id, in_use(p)) };
-        if (o) { out->is_default = o->is_default; out->can_direct = o->can_direct; out->rate = o->rate; out->bits = o->bits; }
+        if (o) { out->is_default = o->is_default; out->can_direct = o->can_direct; out->rate = o->rate; out->bits = o->bits; out->type = output_type(o->id, o->name); }
     }
     leave(p);
     return ok ? SOTTO_OK : SOTTO_NOT_FOUND;

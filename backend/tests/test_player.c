@@ -834,6 +834,17 @@ static bool past_mixer(void) { so_lock(&cards.lock); bool r = cards.last_direct;
 static bool as_dop(void) { so_lock(&cards.lock); bool r = cards.last_dop; so_unlock(&cards.lock); return r; }
 static u32 open_card(void) { so_lock(&cards.lock); u32 r = cards.open ? cards.open->which + 1 : 0; so_unlock(&cards.lock); return r; } // 0: none
 
+static void test_output_types(void)
+{
+    static const struct { const char *id, *name; u32 type; } of[] = { { "alsa_output.usb-Topping_E30-00.analog-stereo", "E30 Analog Stereo", SOTTO_OUTPUT_USB },
+        { "alsa_output.pci-0000_00_1f.3.analog-stereo", "Built-in Audio Analog Stereo", SOTTO_OUTPUT_BUILT_IN },
+        { "alsa_output.pci-0000_01_00.1.hdmi-stereo-extra1", "Navi 21 Digital Stereo (HDMI 2)", SOTTO_OUTPUT_SCREEN },
+        { "alsa_output.pci-0000_00_1f.3-platform-skl.HiFi__HDMI1__sink", "Controller HDMI / DisplayPort 1 Output", SOTTO_OUTPUT_SCREEN },
+        { "bluez_output.AC_80_0A_11_22_33.1", "Headphones", SOTTO_OUTPUT_BLUETOOTH }, { "bluez_sink.AC_80_0A_11_22_33.a2dp_sink", "USB", SOTTO_OUTPUT_BLUETOOTH },
+        { "hw:CARD=E30,DEV=0", "E30, USB Audio", SOTTO_OUTPUT_USB }, { "hw:CARD=PCH,DEV=0", "HDA Intel PCH, ALC295 Analog", SOTTO_OUTPUT_BUILT_IN },
+        { "hw:CARD=PCH,DEV=3", "HDA Intel PCH, HDMI 0", SOTTO_OUTPUT_SCREEN }, { "tunnel.living-room", "Living room", SOTTO_OUTPUT_OTHER } };
+    for (u32 i = 0; i < SO_LEN(of); i++) CHECK(output_type(of[i].id, of[i].name) == of[i].type, "%s: %u", of[i].id, output_type(of[i].id, of[i].name));
+}
 static void test_outputs(void)
 {
     so_player *p = with_cards();
@@ -1590,6 +1601,7 @@ int main(int argc, char **argv) // arguments: seconds of stress, and the name of
     RUN("path", test_path());
     RUN("random", test_random(seconds * 5));
     no_world();
+    RUN("output types", test_output_types());
     RUN("outputs", test_outputs());
     RUN("outside", test_outside());
     RUN("dsd", test_dsd());

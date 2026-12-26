@@ -330,6 +330,11 @@ pub struct sotto_queue {
     pub tracks: *const sotto_id,
     pub entries: *const u32,
 }
+pub const SOTTO_OUTPUT_OTHER: u32 = 0;
+pub const SOTTO_OUTPUT_BUILT_IN: u32 = 1;
+pub const SOTTO_OUTPUT_USB: u32 = 2;
+pub const SOTTO_OUTPUT_BLUETOOTH: u32 = 3;
+pub const SOTTO_OUTPUT_SCREEN: u32 = 4;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct sotto_output {
@@ -341,6 +346,7 @@ pub struct sotto_output {
     pub can_direct: i32,
     pub rate: u32,
     pub bits: u32,
+    pub r#type: u32,
 }
 pub const SOTTO_EQ_BANDS: u32 = 10;
 #[repr(C)]

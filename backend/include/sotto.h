@@ -562,12 +562,15 @@ SOTTO_API uint32_t sotto_queue_clear(sotto *s);                                 
 // ---------------------------------------------------------------------------------------------------------------
 // Sound
 
+// OTHER: not known, which it always is outside Linux. BUILT_IN: a sound card in the computer. SCREEN: over HDMI or DisplayPort.
+typedef enum sotto_output_type { SOTTO_OUTPUT_OTHER = 0, SOTTO_OUTPUT_BUILT_IN, SOTTO_OUTPUT_USB, SOTTO_OUTPUT_BLUETOOTH, SOTTO_OUTPUT_SCREEN } sotto_output_type;
 typedef struct sotto_output {
     const char *id;           // "": the output that the system chooses
     const char *name;
     int32_t in_use, present, is_default;
     int32_t can_direct;       // can play the samples of the file unchanged, without the mixer of the system
     uint32_t rate, bits;      // the highest it accepts; 0: not known
+    uint32_t type;            // sotto_output_type, for a picture
 } sotto_output;
 SOTTO_API uint32_t sotto_output_count(sotto *s);
 SOTTO_API int32_t sotto_get_output(sotto *s, uint32_t index, sotto_output *out); // index SOTTO_ANY: the one in use

@@ -494,6 +494,7 @@ final class Sotto implements Finalizable {
       canDirect: t.can_direct != 0,
       rate: t.rate,
       bits: t.bits,
+      type: OutputType.values[t.type],
     );
   }
 

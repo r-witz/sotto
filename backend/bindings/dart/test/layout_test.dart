@@ -54,6 +54,7 @@ void main() {
     'sotto_codec': ('SOTTO_CODEC_', Codec.values),
     'sotto_repeat': ('SOTTO_REPEAT_', Repeat.values),
     'sotto_dsd': ('SOTTO_DSD_', Dsd.values),
+    'sotto_output_type': ('SOTTO_OUTPUT_', OutputType.values),
   };
   for (final (prefix, values) in enums.values) {
     lines.addAll([for (final v in values) 'IS($prefix${snake(v.name)}, ${v.index});']);
