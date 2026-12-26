@@ -1,5 +1,6 @@
 // The menu of a track.
 import { Kind, type Track } from 'sotto';
+import { artistOf } from '$/app/names';
 import { router } from '$/app/router.svelte';
 import { isLiked, toggleLike } from '$/backend/likes.svelte';
 import * as text from '$/shared/texts';
@@ -11,7 +12,7 @@ export async function openTrackMenu(place: Place, track: Track, extra: MenuItem[
   const go = (path: string) => () => router.go(path);
   openMenu(place, {
     label: track.title,
-    head: { cover: track.cover, title: track.title, detail: track.artistName },
+    head: { cover: track.cover, title: track.title, detail: artistOf(track) },
     items: [
       { large: true, on: liked, icon: liked ? 'heart-fill' : 'heart', text: liked ? text.menuLiked : text.menuLike, run: () => void toggleLike(track) },
       addToPlaylist(place, thing),

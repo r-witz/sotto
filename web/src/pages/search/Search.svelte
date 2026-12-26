@@ -1,6 +1,7 @@
 <script lang="ts">
 import { Kind, type Id } from 'sotto';
 import { layout } from '$/app/layout.svelte';
+import { artistDetail, artistOf } from '$/app/names';
 import { href, router } from '$/app/router.svelte';
 import { scroller } from '$/app/scroller.svelte';
 import { ALL, LYRICS, search } from '$/app/search.svelte';
@@ -125,7 +126,7 @@ async function forget(kind: Kind, id: Id, said: string) {
           <li>
             <a class="line" href={href('/artist/' + artist.id)}>
               <span class="art round"><Cover cover={artist.cover} size={rowArtistCover} round /></span>
-              <span class="words"><b class="cut"><Marked text={artist.name || text.unknownArtist} query={words} /></b><small>{text.countAlbums(artist.albums)}</small></span>
+              <span class="words"><b class="cut"><Marked text={artist.name || text.unknownArtist} query={words} /></b><small>{artistDetail(artist)}</small></span>
             </a>
           </li>
         {/each}
@@ -145,7 +146,7 @@ async function forget(kind: Kind, id: Id, said: string) {
           <li>
             <button type="button" class="line" onclick={() => void sing(i)}>
               <span class="art"><Cover cover={track.cover} size={rowRecentCover} /></span>
-              <span class="words"><span class="cut"><Marked text={line} query={words} /></span><small class="cut">{track.title}, {track.artistName}</small></span>
+              <span class="words"><span class="cut"><Marked text={line} query={words} /></span><small class="cut">{track.title}, {artistOf(track)}</small></span>
               {#if from !== null}<span class="num">{time(from)}</span>{/if}
             </button>
           </li>

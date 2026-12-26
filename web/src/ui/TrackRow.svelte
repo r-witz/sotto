@@ -2,7 +2,7 @@
 // A track in a list. On an album the number and the title are enough; elsewhere it also has its cover, artist, album and quality.
 import type { Track } from 'sotto';
 import { layout } from '$/app/layout.svelte';
-import { shortFormat } from '$/app/names';
+import { artistOf, shortFormat } from '$/app/names';
 import { href } from '$/app/router.svelte';
 import { library } from '$/backend/library.svelte';
 import { isLiked, toggleLike } from '$/backend/likes.svelte';
@@ -60,10 +60,10 @@ const menu = (event: MouseEvent, place: Element | { x: number; y: number }) => {
     </button>
     <button type="button" class="title" tabindex="-1" disabled={onremove !== undefined} onclick={() => (layout.phone ? press() : onselect?.())} ondblclick={() => { if (!layout.phone) play(); }}>
       {#if !short}<span class="art"><Cover cover={track.cover} size={layout.size(rowCover)} /></span>{/if}
-      <span class="words"><b class="cut">{track.title}</b>{#if !short && layout.phone}<small class="cut">{track.artistName}</small>{/if}</span>
+      <span class="words"><b class="cut">{track.title}</b>{#if !short && layout.phone}<small class="cut">{artistOf(track)}</small>{/if}</span>
     </button>
     {#if !short && !layout.phone}
-      {#if track.artist}<a class="cell cut" tabindex="-1" href={href('/artist/' + track.artist)}><Marked text={track.artistName} {query} /></a>{:else}<span class="cell cut">{track.artistName}</span>{/if}
+      {#if track.artist}<a class="cell cut" tabindex="-1" href={href('/artist/' + track.artist)}><Marked text={track.artistName} {query} /></a>{:else}<span class="cell cut">{artistOf(track)}</span>{/if}
       {#if track.album}<a class="cell album cut" tabindex="-1" href={href('/album/' + track.album)}>{track.albumTitle}</a>{:else}<span class="cell album"></span>{/if}
       <span class="cell quality num">{shortFormat(track.format)}</span>
     {/if}
