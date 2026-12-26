@@ -209,11 +209,13 @@ class _PageFrameState extends State<PageFrame> {
             ],
           ),
         ),
-        Positioned.fill(
-          top: safe.top + PageFrame.bar + 8,
-          bottom: sizes.pageBottom + safe.bottom - 8,
-          child: FastScroll(scroll: _scroll, rush: _rush, name: _placeName),
-        ),
+        // Not while the page is edited: the handles are at the same edge.
+        if (widget.above == null)
+          Positioned.fill(
+            top: safe.top + PageFrame.bar + 8,
+            bottom: sizes.pageBottom + safe.bottom - 8,
+            child: FastScroll(scroll: _scroll, rush: _rush, name: _placeName),
+          ),
         if (widget.above case final above?)
           Positioned(top: safe.top + sizes.pageTop, right: 16, child: above)
         else if (tools == null)
