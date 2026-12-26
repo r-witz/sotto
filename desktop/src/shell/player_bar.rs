@@ -179,6 +179,8 @@ impl Render for PlayerBar {
             .flex()
             .items_center()
             .gap(px(between_groups))
+            // First, so that the open volume lies over it.
+            .child(self.position.clone().cached(line))
             .child(left)
             .child(self.buttons(parts, &theme, cx))
             .child(
@@ -196,6 +198,5 @@ impl Render for PlayerBar {
                             .action(|_, _, cx| Stage::turn_panel(cx)),
                     ),
             )
-            .child(self.position.clone().cached(line))
     }
 }
