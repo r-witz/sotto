@@ -7,13 +7,15 @@ import { href } from '$/app/router.svelte';
 import { isLiked, toggleLike } from '$/backend/likes.svelte';
 import { player } from '$/backend/player.svelte';
 import { openTrackMenu } from '$/menus/track';
+import { problemFileMissing } from '$/shared/texts';
 import { time } from '$/shared/format';
-import { playerLike, playerLiked, playerMoreFor, playerPause, playerPlayTrack } from '$/shared/texts';
+import { playerLike, playerLiked, playerMoreFor, playerPause, playerPlayTrack, playlistMoveTrack, playlistRemoveTrack } from '$/shared/texts';
 import { rowCover } from '$/shared/tokens';
 import Bars from './Bars.svelte';
 import Cover from './Cover.svelte';
 import Icon from './Icon.svelte';
 import IconButton from './IconButton.svelte';
+import { say, type MenuItem } from './overlay.svelte';
 
 interface Props {
   track: Track | undefined;
@@ -24,29 +26,36 @@ interface Props {
   selected?: boolean;
   /** The Tab key stops at the buttons. */
   reach?: boolean;
+  /** What its menu has besides the usual. */
+  extra?: MenuItem[];
   onselect?(): void;
   onplay(): void;
+  /** While its playlist is edited: the row has a cross, and does not play. */
+  onremove?(): void;
+  /** The same: it has a handle, which the list follows. */
+  movable?: boolean;
 }
-let { track, number, short = false, selected = false, reach = false, onselect, onplay }: Props = $props();
+let { track, number, short = false, selected = false, reach = false, extra, onselect, onplay, onremove, movable }: Props = $props();
 
 const current = $derived(track !== undefined && player.state.track === track.id);
 const liked = $derived(track !== undefined && isLiked(track));
 const tabindex = $derived(reach ? 0 : -1);
-const press = () => (current ? player.toggle() : onplay());
-const menu = (event: MouseEvent, place: Element | { x: number; y: number }) => { event.preventDefault(); if (track) openTrackMenu(place, track); };
+const play = () => (track!.gone ? say(problemFileMissing(track!.title)) : onplay());
+const press = () => (current ? player.toggle() : play());
+const menu = (event: MouseEvent, place: Element | { x: number; y: number }) => { event.preventDefault(); if (track) openTrackMenu(place, track, extra); };
 </script>
 
 <div
-  class={['track', short ? 'short' : 'full', { current, selected, gone: track?.gone }]}
+  class={['track', short ? 'short' : 'full', { current, selected, gone: track?.gone, edited: onremove }]}
   role="presentation"
-  oncontextmenu={(event) => menu(event, { x: event.clientX, y: event.clientY })}
+  oncontextmenu={(event) => onremove ? event.preventDefault() : menu(event, { x: event.clientX, y: event.clientY })}
 >
   {#if track}
-    <button type="button" class="number num" {tabindex} aria-label={current && player.playing ? playerPause : playerPlayTrack(track.title)} onclick={press}>
+    <button type="button" class="number num" {tabindex} disabled={onremove !== undefined} aria-label={current && player.playing ? playerPause : playerPlayTrack(track.title)} onclick={press}>
       {#if current}<span class="bars"><Bars /></span>{:else}<span class="digits">{number}</span>{/if}
       <span class="symbol"><Icon name={current && player.playing ? 'pause' : 'play'}/></span>
     </button>
-    <button type="button" class="title" tabindex="-1" onclick={() => (layout.phone ? press() : onselect?.())} ondblclick={() => { if (!layout.phone) onplay(); }}>
+    <button type="button" class="title" tabindex="-1" disabled={onremove !== undefined} onclick={() => (layout.phone ? press() : onselect?.())} ondblclick={() => { if (!layout.phone) play(); }}>
       {#if !short}<span class="art"><Cover cover={track.cover} size={layout.size(rowCover)} /></span>{/if}
       <span class="words"><b class="cut">{track.title}</b>{#if !short && layout.phone}<small class="cut">{track.artistName}</small>{/if}</span>
     </button>
@@ -56,12 +65,16 @@ const menu = (event: MouseEvent, place: Element | { x: number; y: number }) => {
       <span class="cell quality num">{shortFormat(track.format)}</span>
     {/if}
     <span class="tools">
+      {#if onremove}<IconButton icon="close" look="row" label={playlistRemoveTrack(track.title)} {tabindex} onclick={onremove} />
+      {:else}
       {#if !layout.phone}
         <IconButton icon={liked ? 'heart-fill' : 'heart'} look="row" label={liked ? playerLiked : playerLike} on={liked} pressed={liked} {tabindex} onclick={() => toggleLike(track)} />
       {/if}
       <IconButton icon="more" look="row" label={playerMoreFor(track.title)} menu {tabindex} onclick={(event) => menu(event, event.currentTarget)} />
+      {/if}
     </span>
-    {#if short || !layout.phone}<span class="length num">{time(track.length)}</span>{/if}
+    {#if movable}<button type="button" class="grip" data-grip {tabindex} aria-label={playlistMoveTrack(track.title)}><Icon name="grip" /></button>
+    {:else if short || !layout.phone}<span class="length num">{time(track.length)}</span>{/if}
   {/if}
 </div>
 
@@ -88,11 +101,14 @@ const menu = (event: MouseEvent, place: Element | { x: number; y: number }) => {
   .track:focus-within .tools, .tools:has(:global(.on)) { opacity: 1; }
   .number:focus-visible .symbol { visibility: visible; }
   .number:focus-visible :is(.digits, .bars) { visibility: hidden; }
+  .edited .tools { opacity: 1; }
+  .edited .title { cursor: inherit; }
+  .grip { width: 40px; height: 36px; margin-right: -10px; justify-self: end; display: grid; place-items: center; color: var(--text3); cursor: grab; touch-action: none; }
   @media (hover: hover) {
     .track:hover { background: var(--row-on); }
     .track:hover .tools { opacity: 1; }
-    .track:hover .symbol { visibility: visible; }
-    .track:hover :is(.digits, .bars) { visibility: hidden; }
+    .track:not(.edited):hover .symbol { visibility: visible; }
+    .track:not(.edited):hover :is(.digits, .bars) { visibility: hidden; }
     a.cell:hover { color: var(--text); }
   }
   @container main (max-width: 900px) {
@@ -110,5 +126,8 @@ const menu = (event: MouseEvent, place: Element | { x: number; y: number }) => {
     .title { align-self: stretch; }
     .tools { width: auto; opacity: 1; }
     .short .tools { order: 1; margin-left: -10px; }
+    .edited.full { grid-template-columns: minmax(0, 1fr) auto 40px; }
+    .edited .tools { margin-right: -4px; }
+    .grip { height: 44px; margin-right: 0; }
   }
 </style>

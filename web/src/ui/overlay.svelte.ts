@@ -1,6 +1,6 @@
 // What lies over the page: one menu or dialog at a time, and one message.
 import type { Component } from 'svelte';
-import type { Change, Id } from 'sotto';
+import type { Change, Id, Playlist } from 'sotto';
 import type { IconName } from '$/shared/icons';
 import { library } from '$/backend/library.svelte';
 import { messageCannotUndo, messageUndo } from '$/shared/texts';
@@ -10,6 +10,8 @@ export interface MenuItem {
   text: string;
   detail?: string;
   icon?: IconName;
+  /** Its cover, in the place of the icon. */
+  playlist?: Playlist;
   /** Chosen: a tick, or the accent colour on a large button. */
   on?: boolean;
   /** One of the buttons side by side at the top. */
@@ -18,16 +20,18 @@ export interface MenuItem {
   danger?: boolean;
   run(): void;
 }
-/** A line above some items. */
-export interface MenuHeading { heading: string }
+/** A line of text above some items: small, or as the title of the menu. */
+export interface MenuHeading { heading: string; title?: boolean }
+/** A thin line between two groups. */
+export interface MenuLine { line: true }
 export interface MenuContent {
   /** For screen readers. */
   label: string;
   /** What the menu is about. */
-  head?: { cover: Id; title: string; detail: string; round?: boolean; liked?: boolean };
+  head?: { cover: Id; title: string; detail: string; round?: boolean; playlist?: Playlist };
   /** Something longer to read above the items. */
   intro?: Component;
-  items: readonly (MenuItem | MenuHeading)[];
+  items: readonly (MenuItem | MenuHeading | MenuLine)[];
 }
 /** Where a menu opens: next to an element, or at the pointer. */
 export type Place = Element | { x: number; y: number };

@@ -1,8 +1,10 @@
 <script lang="ts">
 // A menu: next to what opened it on a wide window, from the bottom edge on a phone.
 import { layout } from '$/app/layout.svelte';
+import { navPlaylistCover } from '$/shared/tokens';
 import Icon from './Icon.svelte';
 import MenuHead from './MenuHead.svelte';
+import PlaylistCover from './PlaylistCover.svelte';
 import { closeOverlay, type MenuContent, type MenuItem, type Place } from './overlay.svelte';
 
 let { place, content }: { place: Place; content: MenuContent } = $props();
@@ -10,6 +12,7 @@ let { place, content }: { place: Place; content: MenuContent } = $props();
 /** The distance to the edges of the window. */
 const EDGE = 12;
 const isItem = (entry: MenuContent['items'][number]): entry is MenuItem => 'run' in entry;
+const covers = $derived(layout.phone ? 36 : navPlaylistCover);
 const large = $derived(content.items.filter(isItem).filter((item) => item.large));
 const rest = $derived(content.items.filter((entry) => !isItem(entry) || !entry.large));
 
@@ -56,12 +59,14 @@ function key(event: KeyboardEvent) {
   {#each rest as entry, i (i)}
     {#if isItem(entry)}
       <button type="button" class={['item', { danger: entry.danger }]} role={entry.on === undefined ? 'menuitem' : 'menuitemradio'} aria-checked={entry.on} onclick={() => choose(entry)}>
-        {#if entry.icon}<Icon name={entry.icon} />{/if}
-        <span class="words">{entry.text}{#if entry.detail}<small>{entry.detail}</small>{/if}</span>
+        {#if entry.playlist}<span class="cover" style:width="{covers}px" style:height="{covers}px"><PlaylistCover playlist={entry.playlist} size={covers} /></span>
+        {:else if entry.icon}<Icon name={entry.icon} />{/if}
+        <span class="words">{entry.text}{#if entry.detail}<small class="cut">{entry.detail}</small>{/if}</span>
         {#if entry.on}<span class="tick"><Icon name="check" /></span>{/if}
       </button>
+    {:else if 'line' in entry}<hr>
     {:else}
-      <h4>{entry.heading}</h4>
+      <h4 class={{ title: entry.title }}>{entry.heading}</h4>
     {/if}
   {/each}
 </div>
@@ -84,11 +89,15 @@ function key(event: KeyboardEvent) {
   .item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--menu-item); padding: 6px 10px; border-radius: var(--menu-item-radius); font: var(--type-menu-item); }
   .item:focus-visible { background: var(--fill); outline: 0; border-radius: var(--menu-item-radius); }
   .item :global(svg) { width: var(--menu-item-icon); height: var(--menu-item-icon); color: var(--text2); }
+  .item .cover :global(svg) { width: 46%; height: 46%; color: var(--text3); }
   .item .tick :global(svg) { color: var(--text); }
   .danger, .danger :global(svg) { color: var(--danger); }
   .words { flex: 1; min-width: 0; }
   small { display: block; font: var(--type-menu-item-detail); color: var(--text2); }
+  .cover { flex: none; border-radius: var(--nav-playlist-cover-radius); overflow: hidden; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 6px 10px; }
   h4 { font: var(--type-menu-heading); color: var(--text2); padding: 8px 10px 4px; }
+  .title { font: var(--type-menu-title); color: var(--text); padding: 8px 10px; }
   @media (hover: hover) { .large button:hover { background: var(--fill2); } .item:hover { background: var(--fill); } }
   @media (max-width: 760px) {
     .menu {

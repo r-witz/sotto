@@ -1,7 +1,8 @@
 // What the menus of albums, playlists, artists and tracks have in common.
-import { Kind, type Id, type Playlist } from 'sotto';
+import { Kind, LIKED, type Id } from 'sotto';
 import { library } from '$/backend/library.svelte';
 import * as text from '$/shared/texts';
+import { allPlaylists, makePlaylist } from './playlist.svelte';
 import { openMenu, say, sayChange, type MenuItem, type Place } from '$/ui/overlay.svelte';
 
 export interface Thing { kind: Kind; id: Id; name: string }
@@ -29,16 +30,17 @@ export const queueItems = ({ kind, id, name }: Thing): MenuItem[] => [
 ];
 
 async function choosePlaylist(place: Place, { kind, id }: Thing): Promise<void> {
-  const { api } = library, list = await api.list(Kind.PLAYLIST, { first: 1000 });
-  const playlists: Playlist[] = [];
-  for (let i = 0; i < list.count; i++) { const playlist = list.row(i); if (playlist?.canEdit) playlists.push(playlist); }
-  const add = (playlist: Id, title: string) => sayChange(text.messageAddedToPlaylist(title), api.playlistAdd(playlist, kind, id));
+  const all = await allPlaylists();
+  const add = (playlist: Id, title: string) => sayChange(text.messageAddedToPlaylist(title), library.api.playlistAdd(playlist, kind, id));
   openMenu(place, {
     label: text.playlistAddTo,
     items: [
-      { heading: text.playlistAddTo },
-      { icon: 'plus', text: text.menuNewPlaylist, run: async () => { const title = text.playlistNewName; await add(await api.newPlaylist(title), title); } },
-      ...playlists.map(({ id: playlist, title, tracks }) => ({ icon: 'list' as const, text: title, detail: text.countTracks(tracks), run: () => void add(playlist, title) })),
+      { heading: text.playlistAddTo, title: true },
+      { icon: 'plus', text: text.menuNewPlaylist, run: async () => { const made = await makePlaylist(all); if (made.id) await add(made.id, made.title); } },
+      { line: true },
+      // To like something there is the heart.
+      ...all.filter((playlist) => playlist.canEdit && playlist.id !== LIKED)
+        .map((playlist) => ({ playlist, text: playlist.title, detail: text.countTracks(playlist.tracks), run: () => void add(playlist.id, playlist.title) })),
     ],
   });
 }

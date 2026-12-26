@@ -2,13 +2,13 @@
 // The top of a menu: what it is about.
 import { menuCover } from '$/shared/tokens';
 import Cover from './Cover.svelte';
-import LikedCover from './LikedCover.svelte';
+import PlaylistCover from './PlaylistCover.svelte';
 import type { MenuContent } from './overlay.svelte';
 let { head }: { head: NonNullable<MenuContent['head']> } = $props();
 </script>
 
 <div class="head">
-  <span class={['art', { round: head.round }]}>{#if head.liked}<LikedCover />{:else}<Cover cover={head.cover} size={menuCover} round={head.round} />{/if}</span>
+  <span class={['art', { round: head.round }]}>{#if head.playlist}<PlaylistCover playlist={head.playlist} size={menuCover} />{:else}<Cover cover={head.cover} size={menuCover} round={head.round} />{/if}</span>
   <span class="words"><b class="cut">{head.title}</b><small class="cut">{head.detail}</small></span>
 </div>
 

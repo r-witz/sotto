@@ -1,5 +1,6 @@
 // Which address shows which page.
 import album from '$/pages/album';
+import artist from '$/pages/artist';
 import { albums, artists, playlists } from '$/pages/overview';
 import playlist from '$/pages/playlist';
 import { sources } from '$/sources/part';
@@ -13,6 +14,7 @@ const routes: [path: RegExp, page: Entry][] = [
   [/^\/artists$/, artists],
   [/^\/playlists$/, playlists],
   [/^\/album\/(\d+)$/, album],
+  [/^\/artist\/(\d+)$/, artist],
   [/^\/playlist\/(\d+)$/, playlist],
   [/^\/settings$/, () => sources.load().then(({ settings }) => settings)],
 ];

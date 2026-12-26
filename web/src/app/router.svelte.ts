@@ -34,6 +34,9 @@ class Router {
   readonly #tops = new Map<string, number>(JSON.parse(sessionStorage.getItem(PLACES) ?? '[]'));
   /** Counts the ways that were begun, because only the last one counts. */
   #ways = 0;
+  /** Counts how often a page was read again, and which of these is shown: an older one never takes the place of a newer one. */
+  #reads = 0;
+  #read = 0;
   #stop = () => {};
 
   start(): void {
@@ -94,8 +97,9 @@ class Router {
   async reload(): Promise<void> {
     const { shown } = this;
     if (!shown) return;
-    const data = await shown.page.load(shown.id, shown.data);
-    if (this.shown !== shown) return;
+    const read = ++this.#reads, data = await shown.page.load(shown.id, shown.data);
+    if (this.shown?.key !== shown.key || read < this.#read) return;
+    this.#read = read;
     if (data === null) return this.go('/albums', { replace: true });
     this.shown = { ...shown, data };
   }
