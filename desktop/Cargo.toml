@@ -53,9 +53,11 @@ objc2-app-kit = { version = "0.3.2", default-features = false, features = ["NSAc
 [dev-dependencies]
 gpui = { git = "https://github.com/zed-industries/gpui", rev = "8e37b98bb35a9961fbf341323298d80291c0b84b", default-features = false, features = ["test-support"] }
 
-# Without this, a keyboard without a layout crashes the app at the start. vendor/README.md says when it can go.
+# Our changes to GPUI. vendor/README.md says what they are, and when they can go.
 [patch."https://github.com/zed-industries/gpui"]
 gpui_platform_linux = { path = "vendor/gpui_platform_linux" }
+gpui_platform_windows = { path = "vendor/gpui_platform_windows" }
+gpui_renderer_d3d11 = { path = "vendor/gpui_renderer_d3d11" }
 
 [profile.dev]
 opt-level = 1

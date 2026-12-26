@@ -10,4 +10,10 @@ Only `src/linux/wayland/client.rs` and `Cargo.toml` differ from that revision. I
 
 Delete this folder and the lines below `[patch]` in `Cargo.toml` as soon as the revision of GPUI that the app uses contains #494.
 
-GPUI belongs to its authors and is under the Apache License 2.0, see `gpui_platform_linux/LICENSE-APACHE`.
+## gpui_renderer_d3d11 and gpui_platform_windows
+
+The parts of GPUI for Windows, from the same revision. The first commit of each folder is GPUI's unchanged source, so `git log -p` on the folder shows exactly
+what is ours. In `Cargo.toml` the values are written out that GPUI has in its workspace. None of the changes is in GPUI: its main branch was searched on
+26 December 2026. `docs/windows.md` says how to build with them.
+
+GPUI belongs to its authors and is under the Apache License 2.0, see `LICENSE-APACHE` in each folder.
