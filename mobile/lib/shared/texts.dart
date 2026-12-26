@@ -325,6 +325,7 @@ abstract final class Texts {
   static const problemNoOutputAny = 'No speakers found';
   static String problemOutputBusy(String output) => 'Another app is using $output';
   static const problemNoOutputDetail = 'Choose another output.';
+  static const problemChooseAnother = 'Choose another';
   static const problemFolderMissing = 'A folder can’t be found';
   static const problemFolderNotAllowed = 'Sotto can’t open this folder';
   static String problemBadFile(String name) => '“$name” is damaged or in an unknown format';
