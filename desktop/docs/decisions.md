@@ -60,7 +60,7 @@ Windows and macOS, a small window says that Sotto runs already.
 
 ## Messages
 
-One at a time, for 6 seconds, or 10 while a screen reader is active. What can be undone happens on the screen at once, but the library hears of a removed folder
+One at a time, for 2.2 seconds, for 5 when there is something to press, and for 10 while a screen reader is active. What can be undone happens on the screen at once, but the library hears of a removed folder
 only when the message is gone: a folder that comes back would have to be read again. Closing the app also counts as gone.
 
 ## Less motion and more contrast

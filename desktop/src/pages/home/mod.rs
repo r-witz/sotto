@@ -10,7 +10,7 @@ mod when;
 use super::first;
 use super::frame::{frame, title};
 use crate::menus;
-use crate::music::{Music, Thing};
+use crate::music::{Health, Music, Thing};
 use crate::router::Router;
 use crate::shared::tokens::effects;
 use crate::shared::{icons, texts};
@@ -29,28 +29,47 @@ pub struct HomePage {
     editing: Option<Editing>,
     /// The library has news, which wait until nothing is held any more.
     stale: bool,
+    /// There was enough music to show when the content was read, so a scan leaves it alone until it ends.
+    settled: bool,
+}
+
+/// Whether the page can stay as it is while a scan finds more.
+fn enough(content: &Content, cx: &App) -> bool {
+    !Health::first_scan(cx) && content.parts.iter().any(|part| !part.things.is_empty())
 }
 
 impl HomePage {
     pub fn new(scroll: ScrollHandle, _: &mut Window, cx: &mut Context<Self>) -> Self {
         cx.subscribe(&Music::entity(cx), |this, _, event, cx| match event {
-            Event::Home | Event::Library | Event::Source | Event::Playlists(_) | Event::Track(_) => {
+            Event::Library => {
                 this.stale = true;
                 this.freshen(cx);
             }
-            Event::Player | Event::Scan => cx.notify(),
+            Event::Home | Event::Source | Event::Playlists(_) | Event::Track(_) => {
+                (this.stale, this.settled) = (true, false);
+                this.freshen(cx);
+            }
+            Event::Scan => {
+                this.freshen(cx);
+                cx.notify();
+            }
+            Event::Player => cx.notify(),
             _ => {}
         })
         .detach();
-        Self { scroll, content: Content::read(cx), editing: None, stale: false }
+        let content = Content::read(cx);
+        let settled = enough(&content, cx);
+        Self { scroll, content, editing: None, stale: false, settled }
     }
 
-    /// Reads what is new, unless something is being moved.
+    /// Reads what is new, unless something is being moved, or a scan would exchange the tiles under the pointer every second.
     fn freshen(&mut self, cx: &mut Context<Self>) {
         let holding = self.editing.as_ref().is_some_and(|editing| editing.moving.is_some());
-        if self.stale && !holding {
+        let growing = self.settled && Music::library(cx).scan_state().running;
+        if self.stale && !holding && !growing {
             self.stale = false;
             self.content = Content::read(cx);
+            self.settled = enough(&self.content, cx);
             cx.notify();
         }
     }
