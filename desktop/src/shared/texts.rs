@@ -764,6 +764,11 @@ pub fn player_queue_left(tracks: &str, length: &str) -> String {
     format!("{} · {} left", tracks, length)
 }
 
+/// player.queueCount
+pub fn player_queue_count(tracks: &str, length: &str) -> String {
+    format!("{}, {}", tracks, length)
+}
+
 /// player.lastTrack
 pub fn player_last_track() -> &'static str {
     "Last track"
@@ -902,6 +907,11 @@ pub fn menu_go_to_artist() -> &'static str {
 /// menu.removeFromPlaylist
 pub fn menu_remove_from_playlist() -> &'static str {
     "Remove from playlist"
+}
+
+/// menu.removeFromQueue
+pub fn menu_remove_from_queue() -> &'static str {
+    "Remove from queue"
 }
 
 /// menu.showFile
