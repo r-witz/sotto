@@ -6,9 +6,9 @@ use crate::router::{Moved, Route, Router};
 use crate::search::Search;
 use crate::shared::{icons, texts};
 use crate::theme::{Layout, Theme, Typed, shadows};
-use crate::ui::{Action, Icon, ShadowAround, control, icon, mosaic};
+use crate::ui::{Action, Icon, Link, ShadowAround, control, icon, mosaic};
 use gpui::{
-    AnyElement, Bounds, Context, Div, IntoElement, MouseButton, Pixels, Render, Role, SharedString, Stateful, StyleRefinement, Window, div,
+    AnyElement, App, Bounds, Context, Div, IntoElement, MouseButton, Pixels, Render, Role, SharedString, Stateful, StyleRefinement, Window, div,
     prelude::*, px,
 };
 use sotto::{CoverId, Event, Filter, Item, PlaylistId, Sort};
@@ -152,7 +152,7 @@ impl Render for Sidebar {
         if !wide {
             column = column.child(page("nav-playlists", texts::nav_playlists(), icons::LIST, Route::Playlists, window, cx));
         }
-        if wide && !self.playlists.is_empty() {
+        if wide {
             let here = Router::route(cx);
             let rows: Vec<_> = self
                 .playlists
@@ -177,9 +177,11 @@ impl Render for Sidebar {
                     })
                 })
                 .collect();
+            // The way to all of them, and to the button that makes a new one.
+            let open = |window: &mut Window, cx: &mut App| Router::go(Route::Playlists, window, cx);
             let heading = div().flex_none().mt(px(22.)).mx(px(10.)).mb(px(6.)).typed(theme.types.nav_heading).text_color(theme.colours.text3);
             column = column
-                .child(heading.child(texts::nav_playlists()))
+                .child(heading.flex().child(Link::new("nav-playlists", texts::nav_playlists(), Some(open))))
                 .child(div().id("playlists").flex_1().min_h_0().overflow_y_scroll().flex().flex_col().children(rows));
         } else {
             column = column.child(div().flex_1());

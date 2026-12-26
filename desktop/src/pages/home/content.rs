@@ -76,7 +76,7 @@ fn some_albums(cx: &App) -> Vec<Thing> {
 pub fn title(section: Section) -> (&'static str, Option<Route>) {
     match section {
         Section::ADDED => (texts::home_recently_added(), Some(Route::Albums)),
-        Section::PLAYLISTS => (texts::home_your_playlists(), None),
+        Section::PLAYLISTS => (texts::home_your_playlists(), Some(Route::Playlists)),
         Section::UNPLAYED => (texts::home_not_played_yet(), None),
         Section::ARTISTS => (texts::home_your_artists(), Some(Route::Artists)),
         _ => (texts::home_not_played_in_a_while(), None),
