@@ -10,9 +10,11 @@ mod services;
 pub use mpris::{connect, raise_other};
 #[cfg(not(target_os = "linux"))]
 pub use services::connect;
+#[cfg(windows)]
+pub use services::raise_other;
 
-/// Asks a copy of the app that already runs to come to the front. macOS does that itself, and on Windows the notice says it.
-#[cfg(not(target_os = "linux"))]
+/// Asks a copy of the app that already runs to come to the front. macOS does that itself.
+#[cfg(target_os = "macos")]
 pub async fn raise_other() -> bool {
     false
 }

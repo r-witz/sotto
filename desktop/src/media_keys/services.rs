@@ -14,6 +14,8 @@ use std::time::Duration;
 /// Appears in the system. When it does not want that, the app works without media keys.
 pub fn connect(window: AnyWindowHandle, cx: &mut App) {
     let place = place(window, cx);
+    #[cfg(windows)]
+    mark(place);
     let Ok(mut controls) = MediaControls::new(PlatformConfig { display_name: texts::app_name(), dbus_name: "sotto", hwnd: place }) else { return };
     // The system calls from threads of its own.
     let (send, mut commands) = mpsc::unbounded();
@@ -210,6 +212,56 @@ fn obey(command: MediaControlEvent, window: AnyWindowHandle, cx: &mut App) {
         }
         // The app opens no addresses.
         _ => {}
+    }
+}
+
+/// Another copy of the app finds the window by this property. Titles and classes of windows can be the same in other programs.
+#[cfg(windows)]
+const MARK: windows::core::PCWSTR = windows::core::w!("org.sotto.Sotto");
+
+#[cfg(windows)]
+fn mark(place: Option<*mut c_void>) {
+    use windows::Win32::{Foundation::HANDLE, Foundation::HWND, UI::WindowsAndMessaging::SetPropW};
+    if let Some(place) = place {
+        // SAFETY: the window is open. The value is only a number, and it goes with the window.
+        let _ = unsafe { SetPropW(HWND(place), MARK, Some(HANDLE(1 as *mut c_void))) };
+    }
+}
+
+/// Brings the window of a copy of the app that already runs to the front.
+#[cfg(windows)]
+pub async fn raise_other() -> bool {
+    use windows::Win32::Foundation::{HWND, LPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        EnumWindows, GetPropW, IsHungAppWindow, IsIconic, SW_RESTORE, SetForegroundWindow, ShowWindowAsync, SwitchToThisWindow,
+    };
+    use windows::core::BOOL;
+    unsafe extern "system" fn look(window: HWND, found: LPARAM) -> BOOL {
+        // SAFETY: `found` is the address of the variable below, which lives longer than the search.
+        unsafe {
+            let marked = !GetPropW(window, MARK).is_invalid();
+            if marked {
+                *(found.0 as *mut HWND) = window;
+            }
+            BOOL::from(!marked)
+        }
+    }
+    let mut window = HWND::default();
+    // SAFETY: `look` only runs during this call. A window that has closed since then makes the other calls fail, which is all they do.
+    unsafe {
+        // An error only says that the search ended early, which it does when it finds the window.
+        let _ = EnumWindows(Some(look), LPARAM(&raw mut window as isize));
+        if window.is_invalid() || IsHungAppWindow(window).as_bool() {
+            return false;
+        }
+        if IsIconic(window).as_bool() {
+            let _ = ShowWindowAsync(window, SW_RESTORE);
+        }
+        // Windows may refuse that to a program without a window. Then this one does what Alt+Tab does.
+        if !SetForegroundWindow(window).as_bool() {
+            SwitchToThisWindow(window, true);
+        }
+        true
     }
 }
 
