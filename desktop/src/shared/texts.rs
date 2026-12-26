@@ -1929,6 +1929,11 @@ pub fn output_this_browser() -> &'static str {
     "In this browser"
 }
 
+/// output.yourPhone
+pub fn output_your_phone() -> &'static str {
+    "your phone"
+}
+
 /// output.system
 pub fn output_system() -> &'static str {
     "Same as system"
