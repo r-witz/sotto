@@ -46,13 +46,15 @@ static void server_end(void *user, i32 problem) {
     // SO_SYNC_AGAIN: all went well, but nothing may be removed, and the mark stays as it was, so that the next sync
     // reads everything again.
     bool told = p->import != NULL; // likes and playlists reach the library only at the end of the import
+    so_enter(p->home);
+    bool back = !p->connected;
+    p->connected = problem != SOTTO_NO_CONNECTION && problem != SOTTO_NOT_TRUSTED; // before the event at the end of the import
+    back = back && p->connected;
+    so_leave(p->home);
     bool whole = so_end_import(p, problem == SO_SYNC_AGAIN ? SOTTO_OK : problem, !problem);
     so_enter(p->home);
     if (told && p == p->home->place)
         for (u32 i = 0; i < 3; i++) so_emit(p->home, (u32[]){ SOTTO_EVENT_LIKES, SOTTO_EVENT_PLAYLISTS, SOTTO_EVENT_HOME }[i], SOTTO_NOTHING, 0, 0);
-    bool before = p->connected;
-    p->connected = problem != SOTTO_NO_CONNECTION && problem != SOTTO_NOT_TRUSTED;
-    bool back = p->connected && !before;
     if (whole) so_library_set_note(p->library, "mark", so_server_mark(p->server));
     // Something did not get into the library: the next sync asks for it again.
     else if (!problem) so_server_known(p->server, so_library_note(p->library, "mark"));

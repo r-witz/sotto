@@ -14,6 +14,7 @@ typedef struct fake {
     fake_ask *asks; u32 count, room;
     u32 slow;                       // longest delay of an answer, in ms
     u32 failing;                    // percentage of requests that get no connection
+    bool strange;                   // these fail because the certificate is not trusted, which is not tried again
     u32 spoils, spoil;              // this many of the next answers are bad, and in which way: see bad_answer
     bool list_gone;                 // its playlist was deleted
     u32 lists_made, lists_deleted, lists_changed; // how many times each
@@ -213,7 +214,7 @@ static inline void fake_answer(fake *k, fake_ask *a) { // the lock is held only 
     if (!failing && bad_answer(k, a, body, &size, &problem)) { free(body); return; }
     half = SO_MIN(half, size);
     if (!failing) { sotto_http_head(s, a->id, 200, headers); sotto_http_body(s, a->id, body, half); sotto_http_body(s, a->id, body + half, size - half); }
-    sotto_http_done(s, a->id, failing ? SOTTO_NO_CONNECTION : problem);
+    sotto_http_done(s, a->id, failing ? k->strange ? SOTTO_NOT_TRUSTED : SOTTO_NO_CONNECTION : problem);
     free(body);
 }
 // Manual mode: reads a piece of a track at once.

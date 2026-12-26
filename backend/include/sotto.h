@@ -231,7 +231,7 @@ typedef struct sotto_source {
     int32_t can_download;     // show Download
     int32_t can_choose_quality;
     int32_t saves_albums;     // albums can be liked: show the heart on them, and the Albums page lists only liked ones. Always 0 in this version
-    int32_t connected;        // the server answered the last request
+    int32_t connected;        // the server answered the last request. Ask again at SOTTO_EVENT_SCAN
 } sotto_source;
 SOTTO_API void sotto_get_source(sotto *s, sotto_source *out);
 // These two choose a source. SOTTO_SIGN_IN: nobody has signed in to such a server yet, so call sotto_sign_in instead.

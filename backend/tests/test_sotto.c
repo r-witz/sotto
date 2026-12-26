@@ -422,6 +422,18 @@ static void change_of_source(void) {
         WAIT(&f, 5000, !scanning(s) && count_of(s, SOTTO_TRACK) == FAR_TRACKS);
         WAIT(&f, 5000, sotto_get_lyrics(s, 10 + r, &words) == 1);
     }
+    // At the event that tells the end of a sync, "connected" is up to date.
+    for (u32 r = 0; r < 40; r++) {
+        sotto_scan_state now;
+        sotto_source it;
+        i32 end = r % 2 ? SOTTO_OK : SOTTO_NOT_TRUSTED;
+        double until = so_now() + 5000;
+        so_lock(&k.lock); k.slow = 0; k.failing = r % 2 ? 0 : 100; k.strange = true; so_unlock(&k.lock);
+        CHECK(!sotto_scan(s, 0));
+        do sotto_get_scan(s, &now); while ((now.running || now.problem != end) && so_now() < until);
+        sotto_get_source(s, &it);
+        CHECK(now.problem == end && it.connected == !end, "round %u: %d, %d", r, now.problem, it.connected);
+    }
     fake_stop(&k, true);
     sotto_close(s);
     fake_free(&k);
@@ -1847,7 +1859,7 @@ int main(int argc, char **argv) {
     part(only, "refused", covers_refused, 47);
     part(only, "hand", by_hand, 130);
     part(only, "progress", progress, 0);
-    part(only, "source", change_of_source, 290);
+    part(only, "source", change_of_source, 370);
     part(only, "twice", asked_twice, 400);
     part(only, "left", left_while_loading, 390);
     part(only, "far", far_by_hand, 16);
