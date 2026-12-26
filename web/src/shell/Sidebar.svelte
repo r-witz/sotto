@@ -25,14 +25,16 @@ void read();
 $effect(() => library.onChange(['source', 'library', 'playlists', 'likes'], read));
 </script>
 
-{#snippet link(to: string, icon: IconName, name: string)}
-  <a class={['link', { on: path === to }]} href={href(to)} title={name} aria-current={path === to ? 'page' : undefined}><Icon name={icon} /><span>{name}</span></a>
+{#snippet link(to: string, icon: IconName, name: string, on = path === to, narrow = false)}
+  <a class={['link', { on, narrow }]} href={href(to)} title={name} aria-current={on ? 'page' : undefined}><Icon name={icon} /><span>{name}</span></a>
 {/snippet}
 
 <nav class="side" aria-label={text.navMain}>
   <svg class="logo" role="img" aria-label={text.appName}><use href="#i-wordmark" /></svg>
   <a class="find" href={href('/search')} aria-label={text.navSearch}><Icon name="search" /><span>{text.navSearch}</span><kbd aria-hidden="true">/</kbd></a>
   {#each links as { path: to, icon, name } (to)}{@render link(to, icon, name)}{/each}
+  <!-- The narrow bar has no room for the playlists themselves. -->
+  {@render link('/playlists', 'list', text.navPlaylists, path === '/playlists' || path?.startsWith('/playlist/'), true)}
   <h2>{text.navPlaylists}</h2>
   <ul>
     {#each { length: playlists?.count ?? 0 }, i}
@@ -65,6 +67,7 @@ $effect(() => library.onChange(['source', 'library', 'playlists', 'likes'], read
   kbd { font: var(--type-key); }
   .link { height: var(--nav-item); padding: 0 10px; border-radius: var(--nav-item-radius); display: flex; align-items: center; gap: 11px; flex: none; color: var(--text2); font: var(--type-nav-item); }
   .link > :global(svg) { width: var(--nav-icon); height: var(--nav-icon); }
+  .narrow { display: none; }
   .playlist { height: var(--nav-playlist); font: var(--type-nav-playlist); }
   .on { background: var(--nav-on); box-shadow: var(--shadow-nav-on); color: var(--text); font: var(--type-nav-item-on); }
   .on > :global(svg) { color: var(--at); }
@@ -77,5 +80,6 @@ $effect(() => library.onChange(['source', 'library', 'playlists', 'likes'], read
     .logo, h2, ul, .link span, .find span, kbd { display: none; }
     .find { width: 44px; height: 40px; padding: 0; justify-content: center; }
     .link { width: 44px; padding: 0; justify-content: center; }
+    .narrow { display: flex; }
   }
 </style>

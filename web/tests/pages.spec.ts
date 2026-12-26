@@ -64,6 +64,19 @@ test('the library is there after a reload', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Choose folders' })).toBeVisible();
 });
 
+test.describe('in a narrow window', () => {
+  test.use({ size: { width: 900, height: 700 } });
+
+  test('the bar of icons leads to the playlists', async ({ page }) => {
+    await openLibrary(page);
+    const bar = page.getByRole('navigation').first();
+    await expect(bar.getByRole('link', { name: 'Playlists' })).toBeVisible();
+    await expect(bar.getByRole('link', { name: 'Search' })).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 700 });
+    await expect(bar.getByRole('link', { name: 'Playlists' })).toBeHidden();
+  });
+});
+
 test.describe('on a phone', () => {
   test.use({ size: { width: 390, height: 844 } });
 
