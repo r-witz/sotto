@@ -54,14 +54,8 @@ class Segments extends StatelessWidget {
                         selected: i == chosen,
                         radius: inner,
                         child: Center(
-                          // With large text the names get smaller before one of them is cut.
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Words(name, types.segment, color: i == chosen ? palette.text : palette.text2),
-                            ),
-                          ),
+                          // Three names stand beside each other on every phone, so they cannot grow without end.
+                          child: Words.line(name, types.segment, color: i == chosen ? palette.text : palette.text2, largest: 1.35),
                         ),
                       ),
                     ),

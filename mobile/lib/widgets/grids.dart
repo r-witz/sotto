@@ -47,7 +47,8 @@ final class Division {
           context,
         )
       : _of(
-          Columns.people(_page(context), phone: true),
+          // Large text gets one column less, or only the first word of a name could be read.
+          Columns.people(_page(context), phone: true) - (MediaQuery.textScalerOf(context).scale(10) >= 15 ? 1 : 0),
           sizes.peopleColumnGap,
           sizes.peopleRowGap,
           (width) => ArtistTile.height(context, width),

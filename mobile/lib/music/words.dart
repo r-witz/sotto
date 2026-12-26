@@ -41,6 +41,10 @@ extension AlbumWords on sotto.Album {
       [if (year > 0) '$year', if (genre.isNotEmpty) genre, Texts.countTracks(tracks), if (discs > 1) Texts.countDiscs(discs), lengthOf(length)].join(', ');
 }
 
+extension TrackWords on sotto.Track {
+  String get by => artistName.isEmpty ? Texts.unknownArtist : artistName;
+}
+
 extension TileWords on sotto.Tile {
   String get title => name.isEmpty ? Texts.searchBeforeNineteenSeventy : name;
 }

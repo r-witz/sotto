@@ -37,6 +37,16 @@ void makeMany(String folder, int count) {
   }
 }
 
+/// Writes files with missing tags: an album without an artist, a track of The Lanterns without an album, and one with nothing at all.
+void makeOdd(String folder) {
+  void file(String name, Map<String, String> tags) => File('$folder/$name')
+    ..createSync(recursive: true)
+    ..writeAsBytesSync(_song(tags, seconds: 2));
+  file('nobody/1.wav', {'TIT2': 'By Nobody', 'TALB': 'Lost Tape', 'TRCK': '1'});
+  file('loose/loose.wav', {'TIT2': 'Loose Track', 'TPE1': 'The Lanterns'});
+  file('bare/bare.wav', {'TIT2': 'Bare Track'});
+}
+
 /// A WAV file of silence with an ID3 tag.
 Uint8List _song(Map<String, String> tags, {required int seconds}) {
   final frames = BytesBuilder();

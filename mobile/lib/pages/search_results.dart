@@ -137,10 +137,10 @@ class SearchResults extends StatelessWidget {
         side: sizes.rowRecentCover,
         title: line.text,
         titleType: types.lyricMatch,
-        detail: Texts.playerTitleAndArtist(track.title, track.artistName),
+        detail: Texts.playerTitleAndArtist(track.title, track.by),
         detailType: types.queueHead,
         end: time == null ? null : timeOf(time),
-        label: '${line.text}, ${Texts.playerTitleAndArtist(track.title, track.artistName)}',
+        label: '${line.text}, ${Texts.playerTitleAndArtist(track.title, track.by)}',
         find: find,
         onMenu: () => showTrackMenu(context, track),
         // It starts where the words are sung.
@@ -173,7 +173,7 @@ class _BestState extends State<_Best> implements CoverSource {
   Widget build(BuildContext context) {
     final sotto = Music.of(context).sotto, palette = context.palette, item = widget.item, row = sotto.row(item);
     if (row == null) return const SizedBox();
-    final by = row.about, name = row.name;
+    final by = item.kind == Kind.track && row.subtitle.isEmpty ? Texts.unknownArtist : row.about, name = row.name;
     final picture = Art.of(sotto, row), track = item.kind == Kind.track ? sotto.track(item.id) : null;
     final detail = switch (item.kind) {
       Kind.album => Texts.searchAlbumBy(by),

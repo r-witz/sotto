@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sotto/sotto.dart';
+import 'package:sotto_app/app/app.dart';
 import 'package:sotto_app/pages/album_page.dart';
 import 'package:sotto_app/pages/artist_page.dart';
 import 'package:sotto_app/pages/playlist_page.dart';
@@ -39,6 +40,42 @@ void main() {
   }
 
   List<String> tracks(TestApp app, Item of) => [for (final t in app.sotto.tracks(of: of)) t.title];
+
+  for (final (name, size, theme, scale) in const [
+    ('390-dark', Size(390, 844), 'dark', 1.0),
+    ('360-light', Size(360, 740), 'light', 1.0),
+    ('360-dark-large-text', Size(360, 740), 'dark', 2.0),
+  ]) {
+    testWidgets('looks: $name', (tester) async {
+      final app = await TestApp.start(tester, size: size, theme: theme, textScale: scale), albums = app.sotto.albums();
+      final id = app.sotto.newPlaylist('Evening');
+      for (final album in albums.take(4)) {
+        app.sotto.addToPlaylist(id, album);
+      }
+      app.sotto
+        ..rememberSearch(albums[3])
+        ..rememberSearch(Item(Kind.playlist, id));
+      Future<void> look(String page) => expectLater(find.byType(SottoApp), matchesGoldenFile('goldens/$page-$name.png'));
+      await app.tap(words(Texts.navLibrary));
+      await app.tap(words(Texts.searchArtists));
+      await look('artists');
+      await app.tap(words('Ada Moreau'));
+      await look('artist');
+      await app.back();
+      await app.tap(words(Texts.searchPlaylists));
+      await look('playlists');
+      await app.tap(words('Evening'));
+      await look('playlist');
+      await app.tap(label(Texts.playerMoreFor('Evening')));
+      await app.tap(words(Texts.menuEdit));
+      await look('playlist-edit');
+      await app.tap(words(Texts.navSearch));
+      await look('search');
+      await type(app, 'paper 7'); // of several equal tracks, any can be the first
+      await look('search-results');
+      await app.close();
+    });
+  }
 
   testWidgets('the order of a list is kept, and each list has its own', (tester) async {
     final app = await TestApp.start(tester);
@@ -113,6 +150,21 @@ void main() {
     expect(find.byType(AlbumPage).hitTestable(), findsOneWidget);
     await tester.scrollUntilVisible(words(Texts.albumDisc(2)), 200, scrollable: find.byType(Scrollable).hitTestable().first);
     expect(words(Texts.albumDisc(1)), findsOneWidget);
+    await app.close();
+  });
+
+  testWidgets('what has no artist or no album', (tester) async {
+    final app = await TestApp.start(tester, odd: true);
+    await app.tap(words(Texts.navLibrary));
+    await app.tap(words(Texts.searchArtists));
+    await app.tap(words('The Lanterns'));
+    await tester.scrollUntilVisible(words(Texts.unknownWithoutAlbum), 200, scrollable: find.byType(Scrollable).hitTestable().first);
+    await app.settle();
+    expect(words('Loose Track'), findsWidgets);
+    await app.tap(words(Texts.navSearch));
+    await type(app, 'bare');
+    expect(words(Texts.unknownArtist), findsOneWidget);
+    expect(words(Texts.searchTrackBy(Texts.unknownArtist)), findsOneWidget);
     await app.close();
   });
 

@@ -4,6 +4,7 @@ import 'package:sotto/sotto.dart' show Item, Kind, Track;
 import '../app/nav.dart';
 import '../app/place.dart';
 import '../music/music.dart';
+import '../music/words.dart';
 import '../player/player_sheet.dart';
 import '../shared/texts.dart';
 import '../widgets/artwork.dart';
@@ -24,7 +25,7 @@ Future<void> showTrackMenu(BuildContext context, Track track, {VoidCallback? onR
     context,
     picture: Art(track.cover),
     title: track.title,
-    subtitle: track.artistName,
+    subtitle: track.by,
     items: [
       MenuItem.big(liked ? SottoIcons.heartFill : SottoIcons.heart, liked ? Texts.menuLiked : Texts.menuLike, () => sotto.like(track, !liked), on: liked),
       ...sharedItems(context, track, track.title),

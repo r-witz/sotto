@@ -88,7 +88,7 @@ class CoverTrackRow extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: _Titles(track.title, track.artistName, current: current, find: find),
+          child: _Titles(track.title, track.by, current: current, find: find),
         ),
         const SizedBox(width: 4),
       ],
@@ -109,7 +109,7 @@ class EditTrackRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
-    label: '${track.title}, ${track.artistName}',
+    label: '${track.title}, ${track.by}',
     customSemanticsActions: {
       CustomSemanticsAction(label: Texts.playlistRemoveTrack(track.title)): onRemove,
       ...moves,
@@ -129,7 +129,7 @@ class EditTrackRow extends StatelessWidget {
                       dimension: sizes.rowCover,
                       child: Cover(track.cover, radius: sizes.rowCoverRadius, ring: false),
                     ),
-                    Expanded(child: _Titles(track.title, track.artistName, current: false)),
+                    Expanded(child: _Titles(track.title, track.by, current: false)),
                   ],
                 ),
               ),

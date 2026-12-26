@@ -35,6 +35,7 @@ final class TestApp {
     double textScale = 1,
     bool lessMotion = false,
     int more = 0,
+    bool odd = false,
   }) async {
     tester.view
       ..devicePixelRatio = 1
@@ -52,12 +53,16 @@ final class TestApp {
         ..setNote('theme', theme)
         ..use(SourceType.local)
         ..addFolder('${_folder.path}/music');
+      if (odd) {
+        makeOdd('${_folder.path}/odd');
+        sotto.addFolder('${_folder.path}/odd');
+      }
       if (more > 0) {
         makeMany('${_folder.path}/more', more);
         sotto.addFolder('${_folder.path}/more');
       }
       final late = DateTime.now().add(const Duration(seconds: 20));
-      while (sotto.source.type != SourceType.local || sotto.scanState.running || sotto.albums().length < albums.length + more) {
+      while (sotto.source.type != SourceType.local || sotto.scanState.running || sotto.albums().length < albums.length + more + (odd ? 1 : 0)) {
         if (DateTime.now().isAfter(late)) throw StateError('The library was not read');
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }
