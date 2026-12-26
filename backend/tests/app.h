@@ -18,7 +18,7 @@ static inline const char *at(const char *name) {
 static inline sotto *open_with(front *f, const char *data, bool manual, void (*change)(sotto_host *, sotto_config *)) {
     sotto_host host = { .user = f, .wake = front_wake };
     if (f->fake) { host.http = fake_http; host.http_cancel = fake_cancel; host.secret_get = fake_secret; host.secret_set = fake_keep_secret; }
-    sotto_config c = { .size = sizeof c, .data_folder = data, .host = &host, .silent = 1, .manual = manual };
+    sotto_config c = { .layout = SOTTO_LAYOUT, .data_folder = data, .host = &host, .silent = 1, .manual = manual };
     if (change) change(&host, &c);
     sotto *s = NULL;
     f->woken = false;

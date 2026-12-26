@@ -1,10 +1,12 @@
 // Made from include/sotto.h by tool/generate.dart. The names are those of C.
 // No call is a leaf: some call the host on the same thread, which posts to the isolate.
-// ignore_for_file: camel_case_types, non_constant_identifier_names
+// ignore_for_file: camel_case_types, constant_identifier_names, non_constant_identifier_names
 @DefaultAsset('package:sotto/sotto.dart')
 library;
 
 import 'dart:ffi';
+
+const SOTTO_LAYOUT = 825907373;
 
 final class sotto extends Opaque {}
 
@@ -41,7 +43,7 @@ final class sotto_host extends Struct {
 
 final class sotto_config extends Struct {
   @Uint32()
-  external int size;
+  external int layout;
   external Pointer<Char> data_folder;
   external Pointer<Char> cache_folder;
   external Pointer<Char> device_name;
@@ -417,6 +419,8 @@ final class sotto_lyrics extends Struct {
   external Pointer<Pointer<Char>> lines;
 }
 
+@Native<Uint32 Function()>()
+external int sotto_layout();
 @Native<Pointer<Char> Function(Int32)>()
 external Pointer<Char> sotto_problem_text(int problem);
 @Native<Int32 Function(Pointer<sotto_config>, Pointer<Pointer<sotto>>)>()

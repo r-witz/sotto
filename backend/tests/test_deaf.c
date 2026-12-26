@@ -286,7 +286,7 @@ static sotto *start(front *f)
     front_init(f);
     sotto_host host = { .user = f, .wake = front_wake };
     sotto *s = NULL;
-    CHECK(sotto_open(&(sotto_config){ .size = sizeof(sotto_config), .data_folder = data, .host = &host }, &s) == SOTTO_OK && s);
+    CHECK(sotto_open(&(sotto_config){ .layout = SOTTO_LAYOUT, .data_folder = data, .host = &host }, &s) == SOTTO_OK && s);
     if (!s) exit(1);
     return f->s = s;
 }

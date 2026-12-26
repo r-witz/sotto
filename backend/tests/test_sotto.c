@@ -22,7 +22,7 @@ static u64 picture_memory; // for the next open_it
 static sotto *open_it(front *f, const char *data, const sotto_files *files, bool manual) {
     sotto_host host = { .user = f, .wake = front_wake, .files = files };
     if (f->fake) { host.http = fake_http; host.http_cancel = fake_cancel; host.secret_get = fake_secret; host.secret_set = fake_keep_secret; }
-    sotto_config c = { .size = sizeof c, .data_folder = data, .host = &host, .silent = 1, .manual = manual, .picture_memory = picture_memory };
+    sotto_config c = { .layout = SOTTO_LAYOUT, .data_folder = data, .host = &host, .silent = 1, .manual = manual, .picture_memory = picture_memory };
     sotto *s = NULL;
     f->woken = false; // discard what the previous one still had to say
     i32 r = sotto_open(&c, &s);
@@ -52,7 +52,8 @@ static void daily_use(void) {
     front_init(&f);
     sotto *s = open_it(&f, at("data"), NULL, false);
     sotto *second = NULL;
-    CHECK(sotto_open(&(sotto_config){ .size = sizeof(sotto_config), .data_folder = at("data") }, &second) == SOTTO_IN_USE && !second);
+    CHECK(sotto_open(&(sotto_config){ .layout = SOTTO_LAYOUT, .data_folder = at("data") }, &second) == SOTTO_IN_USE && !second);
+    CHECK(sotto_open(&(sotto_config){ .layout = SOTTO_LAYOUT + 1, .data_folder = at("other") }, &second) == SOTTO_BAD_ARGUMENT && !second);
     use_files(&f);
     char here[4096]; // a path as it was typed, because the next start may be in another folder
     CHECK(getcwd(here, sizeof here) && !chdir(base) && !sotto_add_folder(s, "music") && !chdir(here) && !strcmp(sotto_folder(s, 0), at("music")), "%s",
@@ -1874,7 +1875,7 @@ static void full_disk(void) {
     front_init(&f);
     sotto_host host = { .user = &f, .wake = front_wake };
     s = NULL;
-    i32 r = sotto_open(&(sotto_config){ .size = sizeof(sotto_config), .data_folder = at("data full"), .host = &host, .silent = 1 }, &s);
+    i32 r = sotto_open(&(sotto_config){ .layout = SOTTO_LAYOUT, .data_folder = at("data full"), .host = &host, .silent = 1 }, &s);
     CHECK(!r == !!s, "%d", r);
     disk_full(false);
     if (s) { f.s = s; sotto_close(s); }
@@ -1888,7 +1889,7 @@ static void full_disk(void) {
     folder_make(at("locked"));
     CHECK(!chmod(at("locked"), 0500));
     s = NULL;
-    r = sotto_open(&(sotto_config){ .size = sizeof(sotto_config), .data_folder = at("locked"), .host = &host, .silent = 1 }, &s);
+    r = sotto_open(&(sotto_config){ .layout = SOTTO_LAYOUT, .data_folder = at("locked"), .host = &host, .silent = 1 }, &s);
     CHECK(!r == !!s && *sotto_problem_text(r), "%d", r);
     if (s) sotto_close(s);
     CHECK(!chmod(at("locked"), 0700));
@@ -1932,7 +1933,7 @@ int main(int argc, char **argv) {
     snprintf(base, sizeof base, "%s", work_make("sotto_test"));
     if (!strcmp(only, "write") && argc > 2) write_version(argv[2]);
     part(only, "versions", versions, 29);
-    part(only, "daily", daily_use, 87);
+    part(only, "daily", daily_use, 88);
     if (!system("ffmpeg -version > /dev/null 2>&1")) part(only, "formats", all_formats, 88); else printf("no ffmpeg here: the formats were not tested\n");
     part(only, "moved", moved_or_deleted, 12);
     part(only, "covers", covers_change, 29);

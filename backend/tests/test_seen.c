@@ -239,7 +239,7 @@ static void at_once(void) {
     char path[400];
     snprintf(path, sizeof path, "%s/app", base);
     sotto_host host = { .user = &f, .wake = wakes, .http = app_http, .http_cancel = app_cancel };
-    sotto_config c = { .size = sizeof c, .data_folder = path, .host = &host, .silent = 1, .manual = 1 };
+    sotto_config c = { .layout = SOTTO_LAYOUT, .data_folder = path, .host = &host, .silent = 1, .manual = 1 };
     CHECK(!sotto_open(&c, &s));
     f.s = s;
     sotto_track t = { 0 };

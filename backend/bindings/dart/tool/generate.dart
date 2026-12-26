@@ -62,11 +62,13 @@ void main() {
   final out = StringBuffer('''
 // Made from include/sotto.h by tool/generate.dart. The names are those of C.
 // No call is a leaf: some call the host on the same thread, which posts to the isolate.
-// ignore_for_file: camel_case_types, non_constant_identifier_names
+// ignore_for_file: camel_case_types, constant_identifier_names, non_constant_identifier_names
 @DefaultAsset('package:sotto/sotto.dart')
 library;
 
 import 'dart:ffi';
+
+const SOTTO_LAYOUT = ${numbers['SOTTO_LAYOUT']};
 
 final class sotto extends Opaque {}
 ''');

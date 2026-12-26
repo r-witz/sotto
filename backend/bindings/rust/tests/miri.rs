@@ -31,9 +31,11 @@ impl Fake {
     }
 }
 #[unsafe(no_mangle)]
+extern "C" fn sotto_layout() -> u32 { SOTTO_LAYOUT }
+#[unsafe(no_mangle)]
 unsafe extern "C" fn sotto_open(config: *const sotto_config, out: *mut *mut sotto) -> i32 {
     let c = unsafe { &*config };
-    assert!(c.size as usize == size_of::<sotto_config>() && unsafe { CStr::from_ptr(c.data_folder) }.to_bytes() == b"/data");
+    assert!(c.layout == SOTTO_LAYOUT && unsafe { CStr::from_ptr(c.data_folder) }.to_bytes() == b"/data");
     let fake = Fake { host: unsafe { *c.host }, state: Mutex::default() };
     if let Some(get) = fake.host.secret_get {
         let mut value = [0u8; 4];

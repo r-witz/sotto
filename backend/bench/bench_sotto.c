@@ -85,7 +85,7 @@ static sotto *open_at(front *f) {
     sotto *s;
     sotto_host host = { .user = f, .wake = front_wake };
     f->woken = false;
-    i32 r = sotto_open(&(sotto_config){ .size = sizeof(sotto_config), .data_folder = at("data"), .host = &host, .silent = 1 }, &s);
+    i32 r = sotto_open(&(sotto_config){ .layout = SOTTO_LAYOUT, .data_folder = at("data"), .host = &host, .silent = 1 }, &s);
     if (r) { fprintf(stderr, "%s\n", sotto_problem_text(r)); exit(1); }
     watched = &s->lock;
     return f->s = s;

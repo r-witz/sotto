@@ -3,10 +3,12 @@
 
 The file holds the offset of every struct field in the wasm32 build, the values of all enums and constants, and the types of all functions.
 
-gen_layout.py            writes the file
+It also writes the number SOTTO_LAYOUT into sotto.h, which changes with every struct, value and function.
+
+gen_layout.py            writes both
 gen_layout.py --check    fails if the file is out of date, and lets a C compiler (CC, default clang) verify every number in it
 """
-import json, os, re, subprocess, sys
+import json, os, re, subprocess, sys, zlib
 
 here = os.path.dirname(os.path.abspath(__file__))
 header, table = (os.path.join(here, "../include", name) for name in ("sotto.h", "sotto.wasm32.json"))
@@ -55,6 +57,11 @@ def read():
             "values": values, "structs": structs, "calls": calls}
 
 
+def number_of(made):  # the number for SOTTO_LAYOUT
+    all_ = {**made, "values": {k: v for k, v in made["values"].items() if k != "SOTTO_LAYOUT"}}
+    return zlib.crc32(json.dumps(all_, sort_keys=True).encode())
+
+
 def type_of(declaration):  # "const char *name" -> "char*"; an array argument counts as a pointer
     words = re.sub(r"\bconst\b", "", declaration)
     return re.search(r"\w+", words)[0] + "*" * (words.count("*") + words.count("["))
@@ -95,6 +102,7 @@ def check(made):
     compiler = os.environ.get("CC", "clang").split()
     done = subprocess.run(compiler + ["--target=wasm32", "-ffreestanding", "-fsyntax-only", "-x", "c", "-"], input="\n".join(lines), text=True)
     if done.returncode: raise SystemExit("gen_layout.py: a number is wrong")
+    if made["values"]["SOTTO_LAYOUT"] != number_of(made): raise SystemExit("gen_layout.py: SOTTO_LAYOUT is old: run tools/gen_layout.py")
     if not os.path.exists(table) or json.load(open(table, encoding="utf-8")) != made: raise SystemExit("gen_layout.py: sotto.wasm32.json is old: run tools/gen_layout.py")
     print("layout: %d structs, %d values, %d calls, %d checks, 0 failures" % (len(made["structs"]), len(made["values"]), len(made["calls"]), len(lines) - 3))
 
@@ -103,6 +111,9 @@ if __name__ == "__main__":
     result = read()
     if "--check" in sys.argv: check(result)
     else:
+        source, number = open(header, encoding="utf-8").read(), number_of(result)
+        result["values"]["SOTTO_LAYOUT"] = number
+        with open(header, "w", encoding="utf-8") as f: f.write(re.sub(r"(#define SOTTO_LAYOUT) \d+u", r"\1 %du" % number, source))
         with open(table, "w", encoding="utf-8") as f:
             f.write("{\n" + ",\n".join('"%s": %s' % (k, json.dumps(v) if isinstance(v, str) else "{\n" + ",\n".join("  %s: %s" % (json.dumps(n), json.dumps(x)) for n, x in v.items()) + "\n}")
                                         for k, v in result.items()) + "\n}\n")

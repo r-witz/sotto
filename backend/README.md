@@ -48,7 +48,7 @@ zig-out/bin/sotto-cli            # a small player for the terminal; type "help"
 int main(int argc, char **argv) {
     if (argc < 3) return 1; // a folder for Sotto's own data, and a folder with music
     sotto *s;
-    int32_t problem = sotto_open(&(sotto_config){ .size = sizeof(sotto_config), .data_folder = argv[1] }, &s);
+    int32_t problem = sotto_open(&(sotto_config){ .layout = SOTTO_LAYOUT, .data_folder = argv[1] }, &s);
     if (problem) { fprintf(stderr, "%s\n", sotto_problem_text(problem)); return 1; }
 
     sotto_use_files(s);

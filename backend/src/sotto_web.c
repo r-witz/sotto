@@ -22,7 +22,7 @@ static void secret_set(void *user, const char *key, const char *value) { (void)u
 __attribute__((visibility("default"))) int32_t sotto_web_open(const char *data, const char *cache, const char *device, uint64_t cache_bytes, uint64_t picture_memory,
     sotto **out) {
     sotto_host host = { .wake = wake, .http = http, .http_cancel = http_cancel, .http_now = http_now, .secret_get = secret_get, .secret_set = secret_set };
-    return sotto_open(&(sotto_config){ .size = sizeof(sotto_config), .data_folder = data, .cache_folder = cache, .device_name = device,
+    return sotto_open(&(sotto_config){ .layout = SOTTO_LAYOUT, .data_folder = data, .cache_folder = cache, .device_name = device,
         .host = &host, .manual = 1, .cache_bytes = cache_bytes, .picture_memory = picture_memory }, out);
 }
 // Called by bindings/web/worklet.js on the audio thread, where a second instance of this program runs in the same

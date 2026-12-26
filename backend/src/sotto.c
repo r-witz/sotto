@@ -830,12 +830,12 @@ static i32 open_all(sotto *s) {
     return SOTTO_OK;
 }
 
+SOTTO_API uint32_t sotto_layout(void) { return SOTTO_LAYOUT; }
 SOTTO_API int32_t sotto_open(const sotto_config *config, sotto **out) {
     if (!out) return SOTTO_BAD_ARGUMENT;
     *out = NULL;
-    sotto_config c = { 0 };
-    if (!config || config->size < offsetof(sotto_config, cache_folder) || !config->data_folder || !*config->data_folder) return SOTTO_BAD_ARGUMENT;
-    memcpy(&c, config, SO_MIN((size_t)config->size, sizeof c)); // the app may be built with an older or a newer sotto.h
+    if (!config || config->layout != SOTTO_LAYOUT || !config->data_folder || !*config->data_folder) return SOTTO_BAD_ARGUMENT;
+    sotto_config c = *config;
     sotto *s = so_alloc(1, sizeof *s);
     if (!s) return SOTTO_NO_MEMORY;
     so_mutex_init(&s->order);

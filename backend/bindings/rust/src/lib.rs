@@ -192,7 +192,11 @@ fn given_path(path: &Path) -> CString { given(path.as_os_str().as_encoded_bytes(
 impl Library {
     /// Opens the library in `data_folder`, or creates a new one. Fails with [`Problem::IN_USE`] when another program has the folder open. Damaged data is
     /// not an error: everything that can still be read is kept.
+    ///
+    /// # Panics
+    /// When the C library was built from another `sotto.h` than this crate: their structs would not match.
     pub fn open(config: Config) -> Result<Library, Problem> {
+        assert_eq!(unsafe { sys::sotto_layout() }, sys::SOTTO_LAYOUT, "libsotto was built from another sotto.h than this crate. Build both again.");
         let host = Arc::new(Host { bell: Bell::default(), secrets: config.secrets });
         let secrets = host.secrets.is_some();
         let calls = sys::sotto_host {
@@ -201,7 +205,7 @@ impl Library {
         };
         let (data, cache, device) = (given_path(&config.data_folder), config.cache_folder.as_deref().map(given_path), given(config.device_name));
         let c = sys::sotto_config {
-            size: size_of::<sys::sotto_config>() as u32, data_folder: data.as_ptr(), cache_folder: cache.as_ref().map_or(null(), |c| c.as_ptr()), device_name: device.as_ptr(),
+            layout: sys::SOTTO_LAYOUT, data_folder: data.as_ptr(), cache_folder: cache.as_ref().map_or(null(), |c| c.as_ptr()), device_name: device.as_ptr(),
             host: &calls, manual: 0, threads: i32::try_from(config.threads).unwrap_or(i32::MAX), silent: config.silent.into(), cache_bytes: config.cache_bytes,
             picture_memory: config.picture_memory,
         };

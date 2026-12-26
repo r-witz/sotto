@@ -465,7 +465,7 @@ int main(int argc, char **argv) {
     if (!wait_ready()) { fprintf(stderr, "no memory\n"); return 1; }
     sotto_host host = { .wake = wake };
     int32_t r = sotto_open(
-        &(sotto_config){ .size = sizeof(sotto_config), .data_folder = data, .device_name = "sotto-cli", .host = &host, .silent = silent }, &s);
+        &(sotto_config){ .layout = SOTTO_LAYOUT, .data_folder = data, .device_name = "sotto-cli", .host = &host, .silent = silent }, &s);
     if (r) { fprintf(stderr, "%s: %s\n", data, sotto_problem_text(r)); return 1; }
     if (i < argc) { // join the arguments to one command
         *line = 0;

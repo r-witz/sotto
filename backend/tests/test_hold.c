@@ -143,7 +143,7 @@ int main(int argc, char **argv) {
     front f;
     front_init(&f);
     sotto_host host = { .user = &f, .wake = front_wake, .files = &music };
-    sotto_config c = { .size = sizeof c, .data_folder = base, .host = &host, .silent = 1 };
+    sotto_config c = { .layout = SOTTO_LAYOUT, .data_folder = base, .host = &host, .silent = 1 };
     sotto *s;
     CHECK(!sotto_open(&c, &s));
     f.s = s;

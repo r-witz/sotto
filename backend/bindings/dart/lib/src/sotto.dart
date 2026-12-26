@@ -38,30 +38,32 @@ final class Sotto implements Finalizable {
     int pictureMemory = 0,
     int threads = 0,
     bool silent = false,
-  }) =>
-      using((a) {
-        final port = RawReceivePort();
-        final config = a<sotto_config>(), out = a<Pointer<sotto_dart>>();
-        config.ref
-          ..size = sizeOf<sotto_config>()
-          ..data_folder = a.text(dataFolder)
-          ..cache_folder = cacheFolder == null ? nullptr : a.text(cacheFolder)
-          ..device_name = deviceName == null ? nullptr : a.text(deviceName)
-          ..host = nullptr
-          ..manual = 0
-          ..threads = threads
-          ..silent = silent ? 1 : 0
-          ..cache_bytes = cacheBytes
-          ..picture_memory = pictureMemory;
-        final problem = Problem.of(sotto_dart_open(config, NativeApi.postCObject.cast(), port.sendPort.nativePort, out));
-        if (problem != Problem.ok) {
-          port.close();
-          throw SottoException(problem);
-        }
-        final s = Sotto._(out.value).._port = port;
-        port.handler = s._onMessage;
-        return s;
-      });
+  }) => using((a) {
+    if (sotto_layout() != SOTTO_LAYOUT) {
+      throw StateError('The libraries in native/out were built from another sotto.h than this package. Build them again with tool/build.sh.');
+    }
+    final port = RawReceivePort();
+    final config = a<sotto_config>(), out = a<Pointer<sotto_dart>>();
+    config.ref
+      ..layout = SOTTO_LAYOUT
+      ..data_folder = a.text(dataFolder)
+      ..cache_folder = cacheFolder == null ? nullptr : a.text(cacheFolder)
+      ..device_name = deviceName == null ? nullptr : a.text(deviceName)
+      ..host = nullptr
+      ..manual = 0
+      ..threads = threads
+      ..silent = silent ? 1 : 0
+      ..cache_bytes = cacheBytes
+      ..picture_memory = pictureMemory;
+    final problem = Problem.of(sotto_dart_open(config, NativeApi.postCObject.cast(), port.sendPort.nativePort, out));
+    if (problem != Problem.ok) {
+      port.close();
+      throw SottoException(problem);
+    }
+    final s = Sotto._(out.value).._port = port;
+    port.handler = s._onMessage;
+    return s;
+  });
 
   static final _closer = NativeFinalizer(Native.addressOf<NativeFunction<Void Function(Pointer<sotto_dart>)>>(sotto_dart_close).cast());
 

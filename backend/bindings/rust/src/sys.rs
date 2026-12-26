@@ -2,6 +2,7 @@
 #![allow(non_camel_case_types, missing_docs)]
 use core::ffi::{c_char, c_void};
 
+pub const SOTTO_LAYOUT: u32 = 825907373;
 #[repr(C)]
 pub struct sotto {
     _private: [u8; 0],
@@ -67,7 +68,7 @@ pub struct sotto_host {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct sotto_config {
-    pub size: u32,
+    pub layout: u32,
     pub data_folder: *const c_char,
     pub cache_folder: *const c_char,
     pub device_name: *const c_char,
@@ -419,6 +420,7 @@ pub struct sotto_lyrics {
 }
 
 unsafe extern "C" {
+    pub fn sotto_layout() -> u32;
     pub fn sotto_problem_text(problem: i32) -> *const c_char;
     pub fn sotto_open(config: *const sotto_config, out: *mut *mut sotto) -> i32;
     pub fn sotto_close(s: *mut sotto);

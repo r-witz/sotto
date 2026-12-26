@@ -54,6 +54,7 @@ async function open({ program, ffmpeg, layout, folder, device, cacheBytes, pictu
   http.connect(native, () => s);
   x = module.exports;
   V = table.values;
+  if (x.sotto_layout?.() >>> 0 !== V.SOTTO_LAYOUT) throw new Error('sotto.wasm was built from another sotto.h than sotto.wasm32.json. Build it again: zig build wasm');
   if (!(out = x.malloc(ROOM))) throw new Problem(NO_MEMORY);
   // Called directly, because it is not part of sotto.h and so not in the table.
   check(x.sotto_web_open(native.put('/data/keep'), native.put('/data/cache'), native.put(device), BigInt(cacheBytes), BigInt(pictureMemory), out));

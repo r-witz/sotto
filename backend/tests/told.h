@@ -74,7 +74,7 @@ static void start(const char *folder) {
     snprintf(path, sizeof path, "%s/%s", base, folder);
     front_init(&f);
     sotto_host host = { .user = &f, .wake = front_wake, .http = app_http, .http_cancel = app_cancel };
-    sotto_config c = { .size = sizeof c, .data_folder = path, .host = &host, .silent = 1, .manual = 1 };
+    sotto_config c = { .layout = SOTTO_LAYOUT, .data_folder = path, .host = &host, .silent = 1, .manual = 1 };
     CHECK(!sotto_open(&c, &s));
     f.s = s;
 }

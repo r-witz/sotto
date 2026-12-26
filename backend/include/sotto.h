@@ -43,6 +43,11 @@ extern "C" {
 #define SOTTO_API
 #endif
 
+// The number of the structs, values and functions below, made by tools/gen_layout.py. An app and a library that were built
+// with different numbers would read wrong memory, so sotto_open refuses that.
+#define SOTTO_LAYOUT 825907373u
+SOTTO_API uint32_t sotto_layout(void); // the number of the library
+
 typedef struct sotto sotto;
 typedef uint32_t sotto_id;
 
@@ -138,7 +143,7 @@ typedef struct sotto_host {
 } sotto_host;
 
 typedef struct sotto_config {
-    uint32_t size;               // sizeof(sotto_config)
+    uint32_t layout;             // SOTTO_LAYOUT
     const char *data_folder;     // for what must not be lost: likes, playlists, history, the library
     // For what may be deleted at any time: pictures and streamed music. Nothing else may use this folder.
     // NULL: a folder inside data_folder.
@@ -155,6 +160,7 @@ typedef struct sotto_config {
 } sotto_config;
 
 // Fails with
+// - SOTTO_BAD_ARGUMENT if there is no data folder, or if the app was built with another sotto.h (see SOTTO_LAYOUT)
 // - SOTTO_IN_USE or SOTTO_NO_MEMORY
 // - SOTTO_NOT_SUPPORTED if a newer version of the library wrote this data; nothing was changed
 // - SOTTO_NOT_ALLOWED, SOTTO_NOT_FOUND or SOTTO_BAD_FILE if the data folder cannot be created.

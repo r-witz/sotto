@@ -149,7 +149,7 @@ static void open_it(void) {
         .http_now = waits ? fake_now : NULL,
         .secret_get = fake_secret,
         .secret_set = fake_keep_secret };
-    sotto_config c = { .size = sizeof c, .data_folder = base, .host = &host, .silent = 1, .manual = 1 };
+    sotto_config c = { .layout = SOTTO_LAYOUT, .data_folder = base, .host = &host, .silent = 1, .manual = 1 };
     f.woken = false;
     i32 r = sotto_open(&c, &s);
     if (r && dry) { MUST(!s); so_fail_alloc(0); r = sotto_open(&c, &s); }
