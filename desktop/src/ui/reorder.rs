@@ -19,6 +19,8 @@ pub struct Reorder {
     held: Option<Held>,
     /// Rows that are not in their place now, by how far.
     away: HashMap<usize, Glide>,
+    /// How much of the page the player bar covers from below.
+    covered: f32,
 }
 
 struct Held {
@@ -38,6 +40,11 @@ struct Held {
 }
 
 impl Reorder {
+    /// For a list on a page that goes on behind the player bar, which covers so much of it from below.
+    pub fn behind_bar(covered: f32) -> Self {
+        Self { covered, ..Self::default() }
+    }
+
     pub fn held(&self) -> Option<usize> {
         self.held.as_ref().map(|held| held.index)
     }
@@ -148,7 +155,7 @@ impl Reorder {
             return self.cancel();
         }
         let bounds = scroll.bounds();
-        held.edge.draw(held.pointer, scroll, window);
+        held.edge.draw(held.pointer, scroll, self.covered, window);
         let top = f32::from(held.pointer.y - held.grip - bounds.top() - scroll.offset().y) - rows.top;
         let before = held.to;
         held.to = ((top / rows.height).round().max(0.) as usize).min(rows.count - 1);

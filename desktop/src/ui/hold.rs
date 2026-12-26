@@ -129,10 +129,11 @@ const NEAR: f32 = 90.;
 const FAST: f32 = 1100.;
 
 impl EdgeScroll {
-    /// For a view that is being drawn while something is held. Draws it again as long as the page moves.
-    pub fn draw(&mut self, pointer: Point<Pixels>, scroll: &ScrollHandle, window: &Window) {
+    /// For a view that is being drawn while something is held. Draws it again as long as the page moves. The player bar covers the page
+    /// from below by `covered`: what can be seen ends there.
+    pub fn draw(&mut self, pointer: Point<Pixels>, scroll: &ScrollHandle, covered: f32, window: &Window) {
         let (page, offset) = (scroll.bounds(), scroll.offset());
-        let (above, below) = (f32::from(pointer.y - page.top()), f32::from(page.bottom() - pointer.y));
+        let (above, below) = (f32::from(pointer.y - page.top()), f32::from(page.bottom() - pointer.y) - covered);
         let speed = edge_speed(above, below);
         let to = (offset.y - px(speed * self.last.map_or(0., |last| last.elapsed().as_secs_f32().min(0.05)))).clamp(-scroll.max_offset().y, px(0.));
         let more = if speed > 0. { offset.y > -scroll.max_offset().y } else { offset.y < px(0.) };

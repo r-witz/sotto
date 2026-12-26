@@ -17,6 +17,8 @@ pub const FIELD: &str = "Field";
 /// The button that empties the field, and the icon of a large field.
 const CLEAR: f32 = 26.;
 const LARGE_ICON: f32 = 19.;
+/// How much of the accent lies behind the letters that are selected. They stay as easy to read as the others.
+const SELECTED: f32 = 0.3;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum FieldEvent {
@@ -414,7 +416,7 @@ impl Render for Field {
                 window.with_content_mask(Some(gpui::ContentMask { bounds: mask }), |window| {
                     if focused && start != end {
                         let marked = Bounds::from_corners(point(start, place.top()), point(end, place.bottom()));
-                        window.paint_quad(fill(marked, theme.colours.on));
+                        window.paint_quad(fill(marked, gpui::Rgba { a: SELECTED, ..theme.accent.line }));
                     }
                     // A line that cannot be painted is one of a font that is gone. The rest of the field still works.
                     let _ = line.paint(point(place.left() - shift, place.top()), window.line_height(), gpui::TextAlign::Left, None, window, cx);

@@ -1,12 +1,13 @@
 //! A track in a list: number, title, heart, menu and length, and in a list of many albums also the cover, the artist, the album and the quality.
 use super::control::{Action, Press};
+use super::hold::Holds;
 use super::{Hold, IconButton, bars, control, cover, icon, marked, movable};
 use crate::shared::tokens::effects;
 use crate::shared::{format, icons, texts};
 use crate::theme::{Theme, Typed, mix, shadows};
 use gpui::{
-    AccessibleAction, AnyElement, App, Bounds, Div, ElementId, IntoElement, MouseButton, Pixels, Point, RenderOnce, Role, SharedString, Window, div,
-    prelude::*, px,
+    AccessibleAction, AnyElement, App, Bounds, DispatchPhase, Div, ElementId, Entity, IntoElement, MouseButton, MouseMoveEvent, Pixels, Point,
+    RenderOnce, Role, SharedString, Window, canvas, div, prelude::*, px,
 };
 use sotto::CoverId;
 use std::rc::Rc;
@@ -21,9 +22,6 @@ pub struct RowActions {
     /// Gets the place of the button, or of the pointer after a right click.
     pub menu: Action,
 }
-
-/// Gets what the pointer or the keyboard does with a row that it moves.
-pub type Holds = Rc<dyn Fn(Hold, &mut Window, &mut App)>;
 
 /// What takes the place of the heart, the menu and the length while a playlist is edited.
 #[derive(Clone)]
@@ -168,6 +166,23 @@ fn share(part: f32) -> Div {
     column.style().flex_shrink = Some(1.);
     column.style().flex_basis = Some(px(0.).into());
     column
+}
+
+/// Waits until the pointer has gone far enough from where it pressed. A quick hand is over another row by then, so this follows it everywhere.
+fn taken(pressed: Entity<Option<Point<Pixels>>>, holds: Holds) -> impl IntoElement {
+    let follow = move |_: Bounds<Pixels>, (): (), window: &mut Window, _: &mut App| {
+        window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
+            let Some(at) = pressed.read(cx).filter(|_| phase == DispatchPhase::Capture) else { return };
+            let holding = event.pressed_button == Some(MouseButton::Left);
+            if !holding || (event.position - at).magnitude() > f64::from(TAKES) {
+                pressed.update(cx, |at, _| *at = None);
+            }
+            if holding && pressed.read(cx).is_none() {
+                holds(Hold::Take(at), window, cx);
+            }
+        });
+    };
+    canvas(|_, _, _| {}, follow).absolute()
 }
 
 /// The artist or the album. Under the pointer it gets brighter when it leads somewhere.
@@ -330,15 +345,8 @@ impl RenderOnce for TrackRow {
             .when_some(holds, |row, holds| {
                 // The whole row can be moved, but a press alone does nothing.
                 let press = pressed.clone();
-                row.on_mouse_down(MouseButton::Left, move |event, _, cx| press.update(cx, |at, _| *at = Some(event.position))).on_mouse_move(
-                    move |event, window, cx| {
-                        let at = pressed.read(cx).filter(|_| event.pressed_button == Some(MouseButton::Left));
-                        if let Some(at) = at.filter(|at| (event.position - *at).magnitude() > f64::from(TAKES)) {
-                            pressed.update(cx, |at, _| *at = None);
-                            holds(Hold::Take(at), window, cx);
-                        }
-                    },
-                )
+                row.on_mouse_down(MouseButton::Left, move |event, _, cx| press.update(cx, |at, _| *at = Some(event.position)))
+                    .child(taken(pressed, holds))
             })
             .role(Role::ListItem)
             .aria_label(spoken)

@@ -8,7 +8,7 @@ mod tiles;
 mod when;
 
 use super::first;
-use super::frame::{frame, title};
+use super::frame::{covered, frame, title};
 use crate::menus;
 use crate::music::{Health, Music, Thing};
 use crate::router::Router;
@@ -359,7 +359,7 @@ impl Render for HomePage {
         let theme = Theme::get(cx);
         let layout = Layout::new(&theme);
         if let Some(moving) = self.editing.as_mut().and_then(|editing| editing.moving.as_mut()).filter(|moving| moving.lifted) {
-            moving.edge.draw(moving.pointer, &self.scroll, window);
+            moving.edge.draw(moving.pointer, &self.scroll, covered(&theme), window);
             self.sort(&layout, &theme);
         }
         let (tiles, rows) = self.top_size(&layout);

@@ -84,7 +84,7 @@ impl Render for BlocksPage {
         let mut places = Places::default();
         let mut scrolls = EdgeScroll::default();
         if let Some(at) = self.pointer {
-            scrolls.draw(at, &edge, window);
+            scrolls.draw(at, &edge, 0., window);
         }
         let at = places.draw(0, self.pointer.map_or((0., 0.), |at| (f32::from(at.x), f32::from(at.y))), window, cx);
         let (taken, moved) = (cx.entity(), cx.entity());

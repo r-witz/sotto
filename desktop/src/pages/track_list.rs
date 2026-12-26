@@ -136,7 +136,7 @@ impl TrackList {
     /// Begins or ends editing. `order` lets the user move the tracks.
     pub fn edit(&mut self, editing: bool, order: bool, cx: &mut Context<Self>) {
         self.edit = editing.then(|| {
-            let reorder = cx.new(|_| Reorder::default());
+            let reorder = cx.new(|cx| Reorder::behind_bar(covered(&Theme::get(cx))));
             cx.observe(&reorder, |_, _, cx| cx.notify()).detach();
             Edit { keys: (0..self.tracks.len()).collect(), reorder, order }
         });
@@ -411,7 +411,9 @@ impl TrackList {
         if matches!(self.look, Look::Album(_)) {
             return None;
         }
-        let artist_page = row.artist().filter(|_| self.shown != Shown::Artist);
+        // While the list is edited, a press takes the row, and no name leads away from it.
+        let leads = self.edit.is_none();
+        let artist_page = row.artist().filter(|_| leads && self.shown != Shown::Artist);
         let artist = RowName {
             text: artist,
             open: artist_page.map(|artist| -> Press { Rc::new(move |window, cx| Router::go(Route::Artist(artist), window, cx)) }),
@@ -420,7 +422,7 @@ impl TrackList {
         let more = (self.look != Look::Short && theme.layout == Layout::Wide).then(|| {
             let album = RowName {
                 text: if self.look == Look::Full { row.album_title().to_owned().into() } else { SharedString::default() },
-                open: row.album().map(|album| -> Press { Rc::new(move |window, cx| Router::go(Route::Album(album), window, cx)) }),
+                open: row.album().filter(|_| leads).map(|album| -> Press { Rc::new(move |window, cx| Router::go(Route::Album(album), window, cx)) }),
             };
             (album, SharedString::from(music::quality(&row.format())))
         });

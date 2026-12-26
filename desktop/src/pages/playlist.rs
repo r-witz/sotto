@@ -222,8 +222,12 @@ mod tests {
     use super::*;
     use crate::router::Route;
     use crate::testing::{Folder, app, double_click, music, wait};
-    use gpui::{Modifiers, Pixels, Point, VisualTestContext, point, size};
+    use gpui::{Modifiers, MouseButton, Pixels, Point, VisualTestContext, point, size};
     use sotto::TrackId;
+
+    fn tracks(playlist: PlaylistId, cx: &App) -> Vec<TrackId> {
+        Music::library(cx).list(playlist, Sort::OWN, Filter::NONE, "").to_vec()
+    }
 
     /// Opens a playlist with so many tracks in a window of 1440 x 900.
     fn open(count: usize, folder: &Folder) -> (VisualTestContext, PlaylistId, Vec<TrackId>) {
@@ -259,5 +263,50 @@ mod tests {
         cx.run_until_parked();
         double_click(point(px(400.), artist(0).y), cx);
         wait(cx, |cx| Music::playing(cx).is_some_and(|playing| playing.title == "Track 7"));
+    }
+
+    fn drag(places: impl IntoIterator<Item = usize>, cx: &mut VisualTestContext) {
+        cx.simulate_mouse_down(artist(0), MouseButton::Left, Modifiers::default());
+        for row in places {
+            cx.simulate_mouse_move(artist(row), MouseButton::Left, Modifiers::default());
+        }
+    }
+
+    #[test]
+    fn a_row_can_be_taken_by_the_name_of_its_artist() {
+        let folder = Folder::new("move-row");
+        let (mut cx, playlist, music) = open(4, &folder);
+        let cx = &mut cx;
+
+        // Usually the name leads to the artist.
+        cx.simulate_click(artist(0), Modifiers::default());
+        assert!(matches!(cx.update(|_, cx| Router::route(cx)), Route::Artist(_)));
+
+        cx.update(|window, cx| playlists::edit(playlist, window, cx));
+        cx.run_until_parked();
+        drag(1..=3, cx);
+        cx.simulate_mouse_up(artist(3), MouseButton::Left, Modifiers::default());
+        wait(cx, |cx| tracks(playlist, cx) != music);
+        assert_eq!(cx.update(|_, cx| tracks(playlist, cx)), [music[1], music[2], music[3], music[0]]);
+        assert!(cx.update(|_, cx| Router::route(cx)) == Route::Playlist(playlist));
+    }
+
+    #[test]
+    fn a_row_that_is_held_above_the_player_bar_scrolls_the_page() {
+        let folder = Folder::new("scroll-row");
+        let (mut cx, playlist, music) = open(40, &folder);
+        let cx = &mut cx;
+        cx.update(|window, cx| playlists::edit(playlist, window, cx));
+        cx.run_until_parked();
+        // The last row that can be seen.
+        drag(1..=6, cx);
+        for _ in 0..60 {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            cx.run_until_parked_with_frame();
+        }
+        cx.simulate_mouse_up(artist(6), MouseButton::Left, Modifiers::default());
+        wait(cx, |cx| tracks(playlist, cx) != music);
+        let place = cx.update(|_, cx| tracks(playlist, cx).iter().position(|&track| track == music[0]));
+        assert!(place > Some(7), "{place:?}");
     }
 }
