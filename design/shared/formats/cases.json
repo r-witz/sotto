@@ -1,0 +1,41 @@
+{
+ "time": [
+  [0, "0:00"],
+  [222000, "3:42"],
+  [59999, "0:59"],
+  [3600000, "1:00:00"],
+  [4271000, "1:11:11"]
+ ],
+ "timeLeft": [
+  [222000, "−3:42"],
+  [0, "−0:00"]
+ ],
+ "length": [
+  [0, "0 min"],
+  [20000, "1 min"],
+  [2520000, "42 min"],
+  [3570000, "1 h 00"],
+  [3840000, "1 h 04"],
+  [36000000, "10 h 00"]
+ ],
+ "decibels": [
+  [0, "0 dB"],
+  [3, "+3 dB"],
+  [-12, "−12 dB"]
+ ],
+ "kilohertz": [
+  [44100, "44.1"],
+  [48000, "48"],
+  [176400, "176.4"],
+  [11025, "11.025"],
+  [22050, "22.05"]
+ ],
+ "quality": [
+  { "codec": "FLAC", "bits": 24, "rate": 96000, "kbps": 0, "short": "FLAC 24/96", "long": "FLAC, 24-bit, 96 kHz" },
+  { "codec": "FLAC", "bits": 16, "rate": 44100, "kbps": 900, "short": "FLAC 16/44.1", "long": "FLAC, 16-bit, 44.1 kHz" },
+  { "codec": "MP3", "bits": 0, "rate": 44100, "kbps": 320, "short": "MP3 320", "long": "MP3, 320 kbps" },
+  { "codec": "Opus", "bits": 0, "rate": 48000, "kbps": 0, "short": "Opus", "long": "Opus" },
+  { "codec": "DSD", "bits": 1, "rate": 2822400, "kbps": 0, "short": "DSD64", "long": "DSD64" },
+  { "codec": "DSD", "bits": 1, "rate": 5644800, "kbps": 0, "short": "DSD128", "long": "DSD128" }
+ ]
+}

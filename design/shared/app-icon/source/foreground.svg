@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- The record alone. The canvas is the 108 dp of an Android adaptive icon; the middle 72 dp (683 units) are what a mask shows. -->
+  <defs>
+    <radialGradient id="shadow" gradientUnits="userSpaceOnUse" cx="512" cy="531.2" r="307.2">
+      <stop offset="0.76" stop-color="#000000" stop-opacity="0.5"/><stop offset="0.84" stop-color="#000000" stop-opacity="0.3"/><stop offset="0.92" stop-color="#000000" stop-opacity="0.1"/><stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="disc" gradientUnits="userSpaceOnUse" x1="512" y1="256" x2="512" y2="768">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dcdcdc"/>
+    </linearGradient>
+    <linearGradient id="label" gradientUnits="userSpaceOnUse" x1="512" y1="416" x2="512" y2="608">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6e6e6"/>
+    </linearGradient>
+    <linearGradient id="light-right" gradientUnits="userSpaceOnUse" x1="674.41" y1="436.27" x2="573.29" y2="343.61">
+      <stop offset="0" stop-color="#cecece"/><stop offset="1" stop-color="#8a8a8a"/>
+    </linearGradient>
+    <linearGradient id="light-left" gradientUnits="userSpaceOnUse" x1="349.59" y1="587.73" x2="450.71" y2="680.39">
+      <stop offset="0" stop-color="#cecece"/><stop offset="1" stop-color="#8a8a8a"/>
+    </linearGradient>
+  </defs>
+  <!-- shadow, disc, grooves, the two reflections, label -->
+  <path fill="url(#shadow)" d="M204.8 531.2a307.2 307.2 0 1 0 614.4 0a307.2 307.2 0 1 0 -614.4 0Z"/>
+  <path fill="url(#disc)" fill-rule="evenodd" d="M256 512a256 256 0 1 0 512 0a256 256 0 1 0 -512 0ZM403.84 512a108.16 108.16 0 1 0 216.32 0a108.16 108.16 0 1 0 -216.32 0Z"/>
+  <path fill="none" stroke="#000000" stroke-opacity="0.055" stroke-width="2.05" d="M374.61 512a137.39 137.39 0 1 0 274.77 0a137.39 137.39 0 1 0 -274.77 0ZM355.84 512a156.16 156.16 0 1 0 312.32 0a156.16 156.16 0 1 0 -312.32 0ZM337.07 512a174.93 174.93 0 1 0 349.87 0a174.93 174.93 0 1 0 -349.87 0ZM318.29 512a193.71 193.71 0 1 0 387.41 0a193.71 193.71 0 1 0 -387.41 0ZM299.52 512a212.48 212.48 0 1 0 424.96 0a212.48 212.48 0 1 0 -424.96 0ZM280.75 512a231.25 231.25 0 1 0 462.51 0a231.25 231.25 0 1 0 -462.51 0Z"/>
+  <path fill="url(#light-right)" d="M593.87 287.08A239.36 239.36 0 0 1 728.93 410.84L621.05 461.15A120.32 120.32 0 0 0 553.15 398.94Z"/>
+  <path fill="url(#light-left)" d="M430.13 736.92A239.36 239.36 0 0 1 295.07 613.16L402.95 562.85A120.32 120.32 0 0 0 470.85 625.06Z"/>
+  <path fill="url(#label)" fill-rule="evenodd" d="M416 512a96 96 0 1 0 192 0a96 96 0 1 0 -192 0ZM486.4 512a25.6 25.6 0 1 0 51.2 0a25.6 25.6 0 1 0 -51.2 0Z"/>
+</svg>

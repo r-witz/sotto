@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Fills the whole canvas. The gradient runs over the visible middle 72 dp, see foreground.svg. -->
+  <defs>
+    <linearGradient id="tile" gradientUnits="userSpaceOnUse" x1="512" y1="170.67" x2="512" y2="853.33">
+      <stop offset="0" stop-color="#2d2d2d"/><stop offset="1" stop-color="#0d0d0d"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tile)" d="M0 0H1024V1024H0Z"/>
+</svg>

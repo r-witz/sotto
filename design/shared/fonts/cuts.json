@@ -1,0 +1,31 @@
+{
+  "comment": "Letter and word spacing are in em, opsz is the font size in px at which the browser draws the text. Run build-fonts.py after a change.",
+  "cuts": [
+    { "name": "Sotto Text 400", "wght": 400, "opsz": 14, "letterSpacingEm": 0, "wordSpacingEm": 0, "use": "plain text" },
+    { "name": "Sotto Lead 400", "wght": 400, "opsz": 16, "letterSpacingEm": 0, "wordSpacingEm": 0, "use": "plain text from 15.5 px" },
+    { "name": "Sotto Text 500", "wght": 500, "opsz": 14, "letterSpacingEm": 0, "wordSpacingEm": 0, "use": "plain text" },
+    { "name": "Sotto Text 550", "wght": 550, "opsz": 14, "letterSpacingEm": 0, "wordSpacingEm": 0, "use": "large menu buttons" },
+    { "name": "Sotto Text 600", "wght": 600, "opsz": 14, "letterSpacingEm": 0, "wordSpacingEm": 0, "use": "labels up to 14.5 px" },
+    { "name": "Sotto Row Title", "wght": 600, "opsz": 15.5, "letterSpacingEm": 0, "wordSpacingEm": 0, "use": "settings, sources and buttons, 15 to 15.5 px" },
+    { "name": "Sotto Artist", "wght": 600, "opsz": 17, "letterSpacingEm": 0, "wordSpacingEm": 0, "use": "artist under an album title" },
+    { "name": "Sotto Done", "wght": 650, "opsz": 14, "letterSpacingEm": 0, "wordSpacingEm": 0, "use": "the Done button" },
+    { "name": "Sotto Text 700", "wght": 700, "opsz": 14, "letterSpacingEm": 0, "wordSpacingEm": 0, "use": "Undo, and found words" },
+    { "name": "Sotto Notice", "wght": 700, "opsz": 17, "letterSpacingEm": 0, "wordSpacingEm": 0, "use": "title of an empty page" },
+    { "name": "Sotto Track", "wght": 600, "opsz": 14.5, "letterSpacingEm": -0.01, "wordSpacingEm": 0, "use": "track title" },
+    { "name": "Sotto Track Match", "wght": 700, "opsz": 14.5, "letterSpacingEm": -0.01, "wordSpacingEm": 0, "use": "found words in a track title" },
+    { "name": "Sotto Tile", "wght": 650, "opsz": 14.5, "letterSpacingEm": -0.01, "wordSpacingEm": 0, "use": "name on a pin" },
+    { "name": "Sotto Recent", "wght": 650, "opsz": 15, "letterSpacingEm": -0.012, "wordSpacingEm": 0, "use": "title of a recent row" },
+    { "name": "Sotto Play Button", "wght": 700, "opsz": 18.7, "letterSpacingEm": -0.015, "wordSpacingEm": 0, "use": "the main Play button" },
+    { "name": "Sotto Lyric", "wght": 700, "opsz": 21, "letterSpacingEm": -0.014, "wordSpacingEm": 0, "use": "lyric line in the panel" },
+    { "name": "Sotto Large Lyric", "wght": 700, "opsz": 29, "letterSpacingEm": -0.02, "wordSpacingEm": 0, "use": "lyric line beside the cover" },
+    { "name": "Sotto Wide Tile", "wght": 750, "opsz": 18, "letterSpacingEm": -0.02, "wordSpacingEm": 0, "use": "genres and decades" },
+    { "name": "Sotto Playing Title", "wght": 800, "opsz": 25, "letterSpacingEm": -0.024, "wordSpacingEm": 0.04, "use": "now playing title" },
+    { "name": "Sotto Card Title", "wght": 800, "opsz": 19, "letterSpacingEm": -0.025, "wordSpacingEm": 0, "use": "title of a settings card" },
+    { "name": "Sotto Dialog Title", "wght": 800, "opsz": 21, "letterSpacingEm": -0.028, "wordSpacingEm": 0, "use": "title of a dialog" },
+    { "name": "Sotto Best Match", "wght": 800, "opsz": 20, "letterSpacingEm": -0.03, "wordSpacingEm": 0.04, "use": "best match in search" },
+    { "name": "Sotto Section Title", "wght": 800, "opsz": 22, "letterSpacingEm": -0.03, "wordSpacingEm": 0, "use": "section title" },
+    { "name": "Sotto Page Title", "wght": 800, "opsz": 40, "letterSpacingEm": -0.036, "wordSpacingEm": 0.05, "use": "page title" },
+    { "name": "Sotto Album Title", "wght": 800, "opsz": 60, "letterSpacingEm": -0.038, "wordSpacingEm": 0.05, "use": "album title, 38 to 60 px" },
+    { "name": "Sotto Small Album Title", "wght": 800, "opsz": 28, "letterSpacingEm": -0.028, "wordSpacingEm": 0.05, "use": "album title in a window as narrow as a phone" }
+  ]
+}

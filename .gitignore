@@ -1,0 +1,17 @@
+# The mockup and its pictures show album covers, so they stay on the computer of whoever has them.
+/design/sotto.html
+/design/source/
+/design/shared/screens/
+
+# Finished downloads
+/out/
+
+# Keys
+*.jks
+*.keystore
+key.properties
+
+.DS_Store
+.idea/
+.vscode/
+__pycache__/
