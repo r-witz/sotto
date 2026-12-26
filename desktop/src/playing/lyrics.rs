@@ -377,9 +377,14 @@ impl Render for Lyrics {
         let theme = Theme::get(cx);
         // The box has the focus also without lines, for the lyrics of the next track.
         let around = div().size_full().track_focus(&self.focus);
+        let nothing = Music::playing(cx).is_none();
         let none = |around: Div| {
             let around = if self.place == Place::Frame { around.px(px(20.)).pt(px(32.)) } else { around.flex().items_center() };
-            around.typed(theme.types.body).text_color(theme.colours.text2).child(texts::player_no_lyrics()).into_any_element()
+            around
+                .typed(theme.types.body)
+                .text_color(theme.colours.text2)
+                .child(if nothing { texts::player_nothing_playing() } else { texts::player_no_lyrics() })
+                .into_any_element()
         };
         match &self.state {
             State::None => return none(around),
