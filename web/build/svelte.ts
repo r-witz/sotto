@@ -31,6 +31,12 @@ export function smallSvelte(): Plugin[] {
       },
     },
   }, {
+    // Vite wraps every import on demand in code that first fetches style sheets. There is only one here, which is always loaded.
+    name: 'plain-import',
+    apply: 'build',
+    enforce: 'pre',
+    load: { filter: { id: /vite\/preload-helper\.js$/ }, handler: () => 'export const __vitePreload = (load) => load();' },
+  }, {
     name: 'raw-state',
     enforce: 'pre',
     transform: {

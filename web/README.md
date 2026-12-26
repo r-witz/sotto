@@ -38,7 +38,8 @@ Put `dist/` on any server for static files that
 - answers addresses without a file, such as `/album/12`, with `index.html`,
 - knows `application/wasm`, and sends the `.br` files to browsers that accept them.
 
-Files in `assets/` have their contents in their name and may be cached forever; all others must not be. `tools/serve.ts` does all of this in 50 lines.
+Files in `assets/` have their contents in their name and may be cached forever; all others must not be. `worker.js` has to come **without** `Cross-Origin-Embedder-Policy`: with it, the app
+cannot tell a server that refuses this website from one that is not there. `tools/serve.ts` does all of this in 50 lines.
 
 ## Where things are
 
@@ -50,6 +51,8 @@ Files in `assets/` have their contents in their name and may be cached forever; 
 | `src/ui/` | Building blocks that know nothing about pages: buttons, slider, menu, dialog, tiles, rows, virtual list and grid |
 | `src/menus/` | What can be done with an album, a playlist or a track |
 | `src/player/`, `src/shell/` | The player bar, and what stays around the pages |
+| `src/sources/` | Where the music comes from: the first start, folders, signing in, Settings. Loaded on demand |
+| `src/worker.ts` | The service worker: starts the app without a network, and changes to a new version at the next start or when the user says so |
 | `src/pages/` | One pair per page: `album.ts` loads what `Album.svelte` shows |
 
 To add a page, write that pair and add a line to `src/app/routes.ts`. A page that is not part of every visit belongs into a `Part` (`src/app/part.svelte.ts`), like `src/sources/part.ts`:
@@ -73,6 +76,8 @@ All of the app has to fit into 50 KB with Brotli. Svelte's runtime takes about a
 - **Let CSS decide where it can**: hover, focus, wide or narrow, the first or the last of its kind. An `{#if}` costs about 100 bytes, a class about 30, a rule in the style sheet
   no JavaScript at all.
 - **Use the building blocks.** A second component costs more than one more property of the first.
+
+`build/texts.ts` writes every fixed text into the component before Svelte compiles it, so a word costs only its letters. `build/worker.ts` makes the service worker (`src/worker.ts`).
 
 `build/svelte.ts` also turns off the parts of Svelte's runtime for pages made on a server, old syntax and async components. It stops the build if a new version of Svelte
 looks different there.
