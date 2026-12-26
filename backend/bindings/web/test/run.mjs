@@ -175,11 +175,13 @@ const tests = {
       const change = await sotto.playlistRemove(list, 0, 1), two = (await sotto.list(Kind.TRACK, { of: Kind.PLAYLIST, id: list })).count;
       await sotto.undo(change);
       const three = await sotto.list(Kind.TRACK, { of: Kind.PLAYLIST, id: list }), row = (await sotto.list(Kind.PLAYLIST, { find: 'mine' })).row(0);
+      await sotto.pin(Kind.ALBUM, album.id, true);
+      const pins = await sotto.pins();
       await sotto.setNote('theme', 'dark');
       const order = await sotto.homeOrder(), other = order.map(({ section, shown }, i) => ({ section, shown: shown !== !i })).reverse();
       await sotto.setHomeOrder(other);
       const given = JSON.stringify(await sotto.homeOrder()) === JSON.stringify(other), short = await problemOf(sotto.setHomeOrder(order.slice(1)));
-      return { titles: tracks.rows.map((t) => t.title), found: [found.lyrics.ids[0] === tracks.ids[0], found.lines[0], found.matches.length], letters, length, dot: [...canvas.getImageData(25, 25, 1, 1).data], size: [cover.width, cover.height], look: [look.opacity > 0, look.backdrop.width], lyrics, none, two, three: three.count,
+      return { titles: tracks.rows.map((t) => t.title), found: [found.lyrics.ids[0] === tracks.ids[0], found.lines[0], found.matches.length], letters, length, pin: [pins.kind === Kind.MIXED, pins.row(0).title, album.title], dot: [...canvas.getImageData(25, 25, 1, 1).data], size: [cover.width, cover.height], look: [look.opacity > 0, look.backdrop.width], lyrics, none, two, three: three.count,
         row: [row.title, row.tracks, row.canEdit, row.cover.length], note: await sotto.note('theme'), marks: await sotto.highlight('Élé Noise and more', 'noise'), eq: (await sotto.equaliser()).length,
         bad: await problemOf(sotto.play(Kind.ALBUM, 12345, 0, false)), order: [order.length, given, short].join(), path: (await sotto.path()).exact, unknown: (await sotto.known(Source.PLEX)),
         file: await sotto.trackPath(tracks.ids[0]), dsd: [await sotto.setDsd('', Dsd.CONVERT), await problemOf(sotto.setDsd('', Dsd.DOP)), await sotto.dsd('')] };
@@ -187,6 +189,7 @@ const tests = {
     say(r.titles.join() === 'Noise 1,Noise 2,Noise 3' && r.file === '/music/exact/Noise/1.flac', r.titles, r.file);
     say(JSON.stringify(r.found) === '[true,{"index":1,"text":"second line","time":1500},0]', 'a line of the lyrics', JSON.stringify(r.found));
     say(JSON.stringify(r.letters) === '[{"index":0,"value":78}]' && r.length, 'letters for a scroll bar, and the length of some tracks', JSON.stringify(r.letters));
+    say(r.pin[0] && r.pin[1] === r.pin[2], 'a row of a list with several kinds', r.pin[1]);
     say(r.size.join() === '50,50' && [0x33, 0x66, 0xcc].every((v, i) => Math.abs(v - r.dot[i]) < 5), 'cover', r.dot);
     say(r.look[0] && r.look[1] === 96 && r.lyrics.lines[1] === 'second line' && r.lyrics.times[1] === 1500 && r.none === null, 'look and lyrics', r.lyrics);
     say(r.two === 2 && r.three === 3 && r.row.join() === 'Mine \u{1f3b5},3,true,6', 'playlist and undo', r.row);

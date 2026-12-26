@@ -237,7 +237,7 @@ sotto_list *so_library_home(so_library *l, u32 section, u32 limit, sotto_id play
 sotto_list *so_list_entries(so_library *l, u32 list, bool last_first, u32 limit) {
     const so_list *s = &l->lists[list];
     u32 room = SO_MIN(limit, s->live);
-    sotto_list *x = so_list_new(SOTTO_NOTHING, room, true);
+    sotto_list *x = so_list_new(SOTTO_MIXED, room, true);
     for (u32 i = 0; x && i < s->count && x->count < room; i++) {
         const so_entry *e = &s->entry[last_first ? s->count - 1 - i : i];
         u32 id = e->dead ? 0 : so_visible(l, e->kind, e->id), k = 0;

@@ -115,7 +115,7 @@ static void daily_use(void) {
     sotto_seek(s, 179000);
     WAIT(&f, 8000, (sotto_get_player(s, &now), now.track == t[2].id));
     sotto_list *recent = sotto_recent(s, 10);
-    CHECK(recent && recent->count == 1 && recent->ids[0] == album);
+    CHECK(recent && recent->count == 1 && recent->ids[0] == album && recent->kind == SOTTO_MIXED && recent->kinds[0] == SOTTO_ALBUM);
     sotto_free_list(recent);
     u32 n = sotto_play_next(s, SOTTO_TRACK, t[0].id), like = sotto_like(s, SOTTO_TRACK, t[4].id, 1);
     sotto_queue *q = sotto_get_queue(s);
