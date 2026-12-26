@@ -7,6 +7,7 @@ mod volume;
 use crate::music::Music;
 use crate::router::{Route, Router};
 use crate::search::Search;
+use crate::shared::tokens::effects;
 use crate::theme::{Accent, Theme};
 use crate::ui::{FIELD, MENU, Overlays};
 use backdrop::Backdrop;
@@ -62,8 +63,8 @@ pub struct Shell {
     sidebar: Entity<Sidebar>,
     player: Entity<PlayerBar>,
     overlays: Entity<Overlays>,
-    /// The cover and theme whose light is shown, or asked for.
-    lit: Option<(Option<CoverId>, bool)>,
+    /// The cover and theme whose light is shown, or asked for, and whether it is that of the page.
+    lit: Option<(Option<CoverId>, bool, bool)>,
 }
 
 impl Shell {
@@ -120,16 +121,22 @@ impl Shell {
         };
         let cover = own.or_else(|| Music::playing(cx).and_then(|playing| playing.cover));
         let light = Theme::get(cx).light;
-        if self.lit == Some((cover, light)) {
+        if self.lit == Some((cover, light, own.is_some())) {
             return;
         }
         // Until the answer is there, the light stays as it is. The event for the picture asks again.
         self.lit = None;
         if let Poll::Ready(Ok(look)) = Music::library(cx).look(cover, light) {
-            self.lit = Some((cover, light));
+            self.lit = Some((cover, light, own.is_some()));
             Theme::tint(accent(&look), cx);
             let theme = Theme::get(cx);
-            self.backdrop.update(cx, |backdrop, cx| backdrop.show(&look, &theme, window, cx));
+            // The light of a page about one cover is strong. On pages with many covers it stays behind them.
+            let strength = match (own.is_some(), light) {
+                (true, _) => 1.,
+                (false, false) => effects::BACKDROP_LIBRARY_OPACITY_DARK,
+                (false, true) => effects::BACKDROP_LIBRARY_OPACITY_LIGHT,
+            };
+            self.backdrop.update(cx, |backdrop, cx| backdrop.show(&look, strength, &theme, window, cx));
         }
     }
 }

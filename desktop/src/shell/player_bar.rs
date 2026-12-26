@@ -6,7 +6,7 @@ use crate::router::{Route, Router};
 use crate::shared::tokens::effects;
 use crate::shared::{format, icons, texts};
 use crate::theme::{Theme, Typed, shadows};
-use crate::ui::{Ground, IconButton, Slide, Slider, SliderState, control, cover, icon};
+use crate::ui::{Ground, IconButton, Slide, Slider, SliderState, control, cover, icon, shadow_around};
 use gpui::{
     AnyElement, App, Bounds, Context, Entity, IntoElement, Pixels, Render, Role, SharedString, StyleRefinement, Task, Window, div, prelude::*, px,
 };
@@ -197,13 +197,14 @@ impl Render for PlayerBar {
             .rounded(px(sizes.bar_radius))
             .backdrop_blur(px(effects::GLASS_BLUR))
             .bg(theme.colours.glass)
-            .shadow(shadows(theme.colours.shadow_bar))
+            .shadow(shadows(theme.colours.shadow_bar).into_iter().filter(|shadow| shadow.inset).collect())
             .occlude()
             .pl(px(13.))
             .pr(px(18.))
             .flex()
             .items_center()
             .gap(px(if page <= 1010. { 16. } else { 20. }))
+            .child(shadow_around(px(sizes.bar_radius), theme.colours.shadow_bar))
             .child(left)
             .child(self.buttons(page, &theme, cx))
             .child(

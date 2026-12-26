@@ -54,8 +54,8 @@ impl Backdrop {
     }
 
     /// Fades to the light of another cover.
-    pub fn show(&mut self, look: &Look, theme: &Theme, window: &Window, cx: &mut Context<Self>) {
-        self.look = Some(Rc::new(Source { pixels: look.backdrop().into(), opacity: look.opacity(), page: theme.colours.page }));
+    pub fn show(&mut self, look: &Look, strength: f32, theme: &Theme, window: &Window, cx: &mut Context<Self>) {
+        self.look = Some(Rc::new(Source { pixels: look.backdrop().into(), opacity: look.opacity() * strength, page: theme.colours.page }));
         self.bake(Duration::ZERO, true, window, cx);
     }
 
