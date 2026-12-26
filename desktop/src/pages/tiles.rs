@@ -36,6 +36,36 @@ pub enum Second {
 
 /// `None` when it is gone from the library.
 pub fn album(album: AlbumId, side: Pixels, second: Second, place: Option<Place>, cx: &App) -> Option<AnyElement> {
+    album_tile(album, side, second, cx).map(|tile| placed(tile, place))
+}
+
+/// An artist with the number of their albums.
+pub fn artist(artist: ArtistId, side: Pixels, place: Option<Place>, cx: &App) -> Option<AnyElement> {
+    artist_tile(artist, side, cx).map(|tile| placed(tile, place))
+}
+
+/// An artist with only the name.
+pub fn artist_name(artist: ArtistId, side: Pixels, cx: &App) -> Option<AnyElement> {
+    artist_tile(artist, side, cx).map(|tile| tile.only_name().into_any_element())
+}
+
+/// A playlist. `detail` is the number of its tracks, unless it says something else.
+pub fn playlist(playlist: PlaylistId, side: Pixels, detail: Option<String>, place: Option<Place>, cx: &App) -> Option<AnyElement> {
+    playlist_tile(playlist, side, detail, cx).map(|tile| placed(tile, place))
+}
+
+/// The same tiles, only to look at.
+pub fn still(item: Item, side: Pixels, cx: &App) -> Option<AnyElement> {
+    let tile = match item {
+        Item::Album(album) => album_tile(album, side, Second::Artist, cx),
+        Item::Artist(artist) => artist_tile(artist, side, cx),
+        Item::Playlist(playlist) => playlist_tile(playlist, side, None, cx),
+        _ => None,
+    };
+    tile.map(|tile| tile.still().into_any_element())
+}
+
+fn album_tile(album: AlbumId, side: Pixels, second: Second, cx: &App) -> Option<Tile> {
     let row = Music::library(cx).row(album)?;
     let artist = menus::artist_or_various(row.artist_name());
     let year = (row.year() > 0).then(|| row.year().to_string());
@@ -52,11 +82,10 @@ pub fn album(album: AlbumId, side: Pixels, second: Second, place: Option<Place>,
     if let Some(artist) = row.artist().filter(|_| second != Second::Year) {
         tile = tile.on_detail(move |window, cx| Router::go(Route::Artist(artist), window, cx));
     }
-    Some(placed(tile, place))
+    Some(tile)
 }
 
-/// An artist with the number of their albums.
-pub fn artist(artist: ArtistId, side: Pixels, place: Option<Place>, cx: &App) -> Option<AnyElement> {
+fn artist_tile(artist: ArtistId, side: Pixels, cx: &App) -> Option<Tile> {
     let row = Music::library(cx).row(artist)?;
     let track = Music::playing(cx).filter(|playing| playing.artist == Some(artist)).map(|_| Music::player(cx).playing);
     let open = move |window: &mut Window, cx: &mut App| Router::go(Route::Artist(artist), window, cx);
@@ -66,11 +95,10 @@ pub fn artist(artist: ArtistId, side: Pixels, place: Option<Place>, cx: &App) ->
         .artist()
         .playing(track)
         .menu(move |at, window, cx| menus::open_artist(artist, at, window, cx));
-    Some(placed(tile, place))
+    Some(tile)
 }
 
-/// A playlist. `detail` is the number of its tracks, unless it says something else.
-pub fn playlist(playlist: PlaylistId, side: Pixels, detail: Option<String>, place: Option<Place>, cx: &App) -> Option<AnyElement> {
+fn playlist_tile(playlist: PlaylistId, side: Pixels, detail: Option<String>, cx: &App) -> Option<Tile> {
     let row = Music::library(cx).row(playlist)?;
     let open = move |window: &mut Window, cx: &mut App| Router::go(Route::Playlist(playlist), window, cx);
     let play = move |_: &mut Window, cx: &mut App| play(playlist.into(), cx);
@@ -80,7 +108,7 @@ pub fn playlist(playlist: PlaylistId, side: Pixels, detail: Option<String>, plac
         .playlist(row.covers().collect(), playlist == PlaylistId::LIKED, cx)
         .playing(playing(playlist.into(), cx))
         .menu(move |at, window, cx| menus::open_playlist(playlist, at, window, cx));
-    Some(placed(tile, place))
+    Some(tile)
 }
 
 fn placed(tile: Tile, place: Option<Place>) -> AnyElement {

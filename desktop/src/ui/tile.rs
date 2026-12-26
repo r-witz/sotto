@@ -39,6 +39,7 @@ pub struct Tile {
     menu: Option<Action>,
     place: Option<Place>,
     behind: Vec<Div>,
+    still: bool,
 }
 
 impl Tile {
@@ -64,6 +65,7 @@ impl Tile {
             menu: None,
             place: None,
             behind: Vec::new(),
+            still: false,
         }
     }
     /// A round picture with centred text and without a play button.
@@ -100,6 +102,26 @@ impl Tile {
         self
     }
 
+    /// Without the second line.
+    pub fn only_name(mut self) -> Self {
+        self.detail = SharedString::default();
+        self
+    }
+    /// Only to look at: the pointer and the keyboard go through it to what is behind.
+    pub fn still(mut self) -> Self {
+        self.still = true;
+        self
+    }
+
+    fn draw_still(self, theme: &Theme, cx: &App) -> Div {
+        let artist = matches!(self.picture, Picture::Artist(_));
+        let picture = div().relative().size(self.size).child(self.draw_picture(theme, cx));
+        let title = div().mt(px(theme.sizes.tile_title_gap)).max_w_full().truncate().typed(theme.types.cover_title).child(self.title);
+        let detail = div().max_w_full().truncate().typed(theme.types.cover_detail).text_color(theme.colours.text2).child(self.detail);
+        let root = div().w(self.size).flex().flex_col().items_start().when(artist, |tile| tile.items_center());
+        root.child(div().relative().children(self.behind).child(picture)).child(title).child(detail)
+    }
+
     fn draw_picture(&self, theme: &Theme, cx: &App) -> AnyElement {
         let (sizes, colours) = (theme.sizes, theme.colours);
         match &self.picture {
@@ -116,6 +138,9 @@ impl Tile {
 impl RenderOnce for Tile {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = Theme::get(cx);
+        if self.still {
+            return self.draw_still(&theme, cx);
+        }
         let id = |part: &'static str| ElementId::Name(format!("{}-{part}", self.id).into());
         // A tile on its own is a stop itself. In a grid only the button of the current one is.
         let (stop, at, ring) = self.place.map_or((true, true, false), |place| (false, place.at, place.ring));

@@ -1,6 +1,7 @@
-//! The picture of a tile: a cover whose lower part is blurred and darkened, so that a name can be read on it.
+//! Pictures that GPUI cannot draw from a cover, because it has no masks: a cover whose lower part is blurred and darkened, so that a name can be
+//! read on it, and the upper part of a cover that fades out.
 //!
-//! GPUI has no masks, and blurring in every frame would cost too much. So the tile is made once, on a thread of its own, at the size of the screen.
+//! Each is made once, on a thread of its own, at the size of the screen.
 use super::covers::from_bgra;
 use crate::shared::tokens::{effects, gradients};
 use gpui::RenderImage;
@@ -13,8 +14,21 @@ const SMALLER: usize = 4;
 /// The colour that darkens the lower part, as red, green, blue.
 const SHADE: [f32; 3] = [8., 8., 10.];
 
+/// Where a folded section begins to fade, and where it is gone.
+pub const FADE: &[(f32, f32)] = &[(0.3, 0.), (1., 1.)];
+
+/// What is done to a cover.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
+pub enum Bake {
+    /// A tile with a name on it.
+    Veil,
+    /// The upper part of a square cover, fading out: a section of Home that is folded.
+    Fade,
+}
+
 /// One cover, or the four of a playlist, with sides of `width` and `height`. `scale` is that of the screen.
-pub fn bake(parts: &[Option<Picture>], width: usize, height: usize, scale: f32) -> Option<Arc<RenderImage>> {
+pub fn bake(how: Bake, parts: &[Option<Picture>], width: usize, shown: usize, scale: f32) -> Option<Arc<RenderImage>> {
+    let height = if how == Bake::Fade { width } else { shown };
     let mut pixels = vec![[0_u8, 0, 0, 255]; width * height];
     match parts {
         [one] => place(&mut pixels, width, (0, 0, width, height), one.as_ref()),
@@ -26,9 +40,20 @@ pub fn bake(parts: &[Option<Picture>], width: usize, height: usize, scale: f32) 
             }
         }
     }
-    let mask = if width > height { gradients::WIDE_TILE_BLUR } else { gradients::TILE_BLUR };
-    veil(&mut pixels, width, mask, effects::TILE_BLUR * scale);
-    from_bgra(width as u32, height as u32, pixels.into_flattened())
+    match how {
+        Bake::Veil => {
+            let mask = if width > height { gradients::WIDE_TILE_BLUR } else { gradients::TILE_BLUR };
+            veil(&mut pixels, width, mask, effects::TILE_BLUR * scale);
+        }
+        Bake::Fade => {
+            pixels.truncate(width * shown);
+            for (y, row) in pixels.chunks_exact_mut(width).enumerate() {
+                let strength = 1. - gradient(FADE, (y as f32 + 0.5) / shown as f32);
+                row.iter_mut().for_each(|pixel| pixel[3] = (strength * 255.).round() as u8);
+            }
+        }
+    }
+    from_bgra(width as u32, shown as u32, pixels.into_flattened())
 }
 
 /// Fills a part of the tile, given as left, top, width and height, with a picture. What does not fit is cut off on both sides.

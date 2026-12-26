@@ -4,6 +4,7 @@ mod blocks;
 mod dates;
 mod frame;
 mod grid;
+mod home;
 mod library;
 mod playlist;
 mod search;
@@ -22,7 +23,7 @@ use sotto::{AlbumId, ArtistId, CoverId, Filter, Item, PlaylistId, Sort};
 pub fn open(route: Route, place: Place, window: &mut Window, cx: &mut App) -> AnyView {
     let scroll = place.scroll.clone();
     match route {
-        Route::Home => cx.new(|_| title::TitlePage(texts::home_title().into())).into(),
+        Route::Home => cx.new(|cx| home::HomePage::new(scroll, window, cx)).into(),
         Route::Albums => cx.new(|cx| library::LibraryPage::<AlbumId>::new(place, window, cx)).into(),
         Route::Artists => cx.new(|cx| library::LibraryPage::<ArtistId>::new(place, window, cx)).into(),
         Route::Search => cx.new(|_| search::SearchPage).into(),

@@ -2,7 +2,8 @@
 //!
 //! A cover is asked for in device pixels. The library decodes and scales it on its own threads and sends
 //! [`Event::Picture`](sotto::Event::Picture) when it is ready; then exactly the views that wait for it are drawn again.
-use super::{Music, veil};
+use super::Music;
+use super::baked::{self, Bake};
 use gpui::{App, Bounds, Corners, EntityId, ImageFrame, Point, RenderImage, Window, px, size};
 use sotto::{CoverId, Picture, Sotto};
 use std::cell::{Cell, RefCell};
@@ -29,15 +30,15 @@ const SMALL: u32 = 64;
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 enum Key {
     Cover(CoverId, u32),
-    /// See [`veil`]. Width and height.
-    Veiled([Option<CoverId>; 4], u32, u32),
+    /// See [`baked`](super::baked). Width and height.
+    Baked(Bake, [Option<CoverId>; 4], u32, u32),
 }
 
 impl Key {
     fn shows(&self, cover: CoverId) -> bool {
         match self {
             Key::Cover(id, _) => *id == cover,
-            Key::Veiled(parts, _, _) => parts.contains(&Some(cover)),
+            Key::Baked(_, parts, _, _) => parts.contains(&Some(cover)),
         }
     }
 }
@@ -136,10 +137,17 @@ impl Covers {
         }
     }
 
-    /// A tile with a blurred lower part, from one cover or the four of a playlist, in device pixels. The view that is being drawn is drawn again
-    /// when it is ready.
-    pub fn veiled(&self, parts: [Option<CoverId>; 4], width: u32, height: u32, window: &Window, cx: &mut App) -> Option<Arc<RenderImage>> {
-        let (view, key) = (window.current_view(), Key::Veiled(parts, width, height));
+    /// A picture for a tile, from one cover or the four of a playlist, in device pixels. The view that is being drawn is drawn again when it is
+    /// ready.
+    pub fn baked(
+        &self,
+        how: Bake,
+        parts: [Option<CoverId>; 4],
+        (width, height): (u32, u32),
+        window: &Window,
+        cx: &mut App,
+    ) -> Option<Arc<RenderImage>> {
+        let (view, key) = (window.current_view(), Key::Baked(how, parts, width, height));
         self.drawing(view);
         if let Some(found) = self.held.borrow_mut().get_mut(&key) {
             found.mark(view, self.clock.get());
@@ -166,7 +174,7 @@ impl Covers {
         }
         self.baking.borrow_mut().insert(key, vec![view]);
         let scale = window.scale_factor();
-        let image = cx.background_executor().spawn(async move { veil::bake(&pictures, width as usize, height as usize, scale) });
+        let image = cx.background_executor().spawn(async move { baked::bake(how, &pictures, width as usize, height as usize, scale) });
         cx.spawn(async move |cx| {
             let image = image.await;
             cx.update(|cx| {

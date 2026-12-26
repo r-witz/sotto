@@ -2,7 +2,7 @@
 use super::control::{Drawn, Press, control};
 use super::hold::Holds;
 use super::{Hold, Picture, device_pixels, icon, movable, paint};
-use crate::music::Music;
+use crate::music::{Bake, Music};
 use crate::shared::icons;
 use crate::shared::tokens::effects;
 use crate::theme::{Theme, Typed, shadows};
@@ -80,7 +80,7 @@ impl VeiledTile {
         let edge = theme.colours.tile_edge;
         let (width, height) = (device_pixels(px(self.width), window), device_pixels(px(self.height), window));
         let parts = self.picture.parts();
-        let image = Music::covers(cx).veiled(parts, width, height, window, cx);
+        let image = Music::covers(cx).baked(Bake::Veil, parts, (width, height), window, cx);
         // Without a cover the same shade lies on a flat ground with an icon.
         let flat = parts[0].is_none().then(|| {
             let side = self.width.min(self.height) * effects::NO_COVER_ICON_SHARE;

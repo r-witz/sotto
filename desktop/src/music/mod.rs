@@ -1,11 +1,12 @@
 //! The state layer: the one place that talks to the music library.
 //!
 //! Views read from [`Music`], call its actions, and subscribe to its events. They never ask the library in a loop.
+mod baked;
 mod covers;
 mod quality;
 mod thing;
-mod veil;
 
+pub use baked::{Bake, FADE};
 pub use covers::{Covers, image};
 pub use quality::{output_name, quality, quality_long, steps, verdict};
 pub use thing::Thing;

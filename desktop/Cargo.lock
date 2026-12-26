@@ -5011,6 +5011,7 @@ dependencies = [
  "gpui",
  "gpui_platform",
  "image",
+ "jiff",
  "libc",
  "mpris-server",
  "sotto",
