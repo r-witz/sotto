@@ -98,7 +98,9 @@ typedef struct sotto_request {
 // are found by their names.
 typedef void (*sotto_file_add)(void *to, const char *path, int32_t is_folder, uint64_t size, int64_t modified);
 typedef struct sotto_files {
-    // Calls add(to, ...) for everything in the folder. Returns SOTTO_OK or a problem.
+    // Calls add(to, ...) for everything in the folder. Returns SOTTO_OK or a problem. SOTTO_NOT_FOUND: the folder was
+    // deleted, and its tracks go. 1: it is on a memory card or a disk that is out, so they stay, and the scan reports
+    // SOTTO_NOT_FOUND.
     int32_t (*list)(void *user, const char *folder, sotto_file_add add, void *to);
     void *(*open)(void *user, const char *path, uint64_t *size); // NULL: the file cannot be opened
     // Only one thread at a time reads the same file.

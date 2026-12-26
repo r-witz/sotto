@@ -474,7 +474,7 @@ static void look_again(so_scan *s, so_root *root) {
     i32 r = s->env.files->list(s->env.files_user, root->path, any_entry, &any);
     if (!r && (!root->any || any)) return;
     so_lock(&s->lock);
-    root->problem = r ? r : SOTTO_NOT_FOUND;
+    root->problem = r < 0 ? r : SOTTO_NOT_FOUND;
     so_unlock(&s->lock);
     s->env.spare(s->env.user, so_str_of(root->path));
 }
@@ -518,14 +518,16 @@ static void scan_folder(so_scan *s, so_folder *f) {
     bool new = see(s, real);
     so_unlock(&s->lock);
     i32 r = new ? list_folder(s, f) : f->depth ? SOTTO_OK : look_at_root(s, &s->roots[f->root]);
+    bool out = r > 0; // see `list` of sotto_files
+    if (out) r = SOTTO_NOT_FOUND;
     if (r && !f->depth) s->roots[f->root].problem = r; // no lock: a root is one folder, so only this thread writes here
     // A folder that vanished was deleted. A whole root, or the target of a link, is more likely on a disk that is not
     // plugged in.
-    if (r && (r != SOTTO_NOT_FOUND || !f->depth || f->link || f->hangs)) s->env.spare(s->env.user, so_str_of(f->path));
+    if (r && (r != SOTTO_NOT_FOUND || out || !f->depth || f->link || f->hangs)) s->env.spare(s->env.user, so_str_of(f->path));
     if (r) {
         so_lock(&s->lock);
-        bool look = r == SOTTO_NOT_FOUND && f->depth && s->vanished++ < LOOKS;
-        if (r != SOTTO_NOT_FOUND && (!s->problem || r == SOTTO_NO_MEMORY)) s->problem = r;
+        bool look = r == SOTTO_NOT_FOUND && !out && f->depth && s->vanished++ < LOOKS;
+        if ((r != SOTTO_NOT_FOUND || (out && f->depth)) && (!s->problem || r == SOTTO_NO_MEMORY)) s->problem = r;
         so_unlock(&s->lock);
         if (look) did_vanish(s, f);
     }

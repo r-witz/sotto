@@ -87,7 +87,7 @@ static int is_no_music(const char *name) {
 static int32_t list_folder(const char *folder, sotto_file_add add, void *to) {
     DIR *d = opendir(folder);
     int volume = is_volume(folder);
-    if (!d) return !volume && (errno == ENOENT || errno == ENOTDIR) ? SOTTO_NOT_FOUND : SOTTO_NOT_ALLOWED; // the tracks of a card that is not there stay
+    if (!d) return volume ? 1 : errno == ENOENT || errno == ENOTDIR ? SOTTO_NOT_FOUND : SOTTO_NOT_ALLOWED; // 1: the card is out
     char path[4096];
     struct stat t;
     errno = 0;

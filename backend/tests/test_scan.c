@@ -217,7 +217,7 @@ static void change(void) {
             }
         break;
     case 7:
-        if (any(2)) f->problem = any(2) ? SOTTO_NOT_ALLOWED : SOTTO_OK;
+        if (any(2)) f->problem = (i32[]){ SOTTO_OK, SOTTO_OK, SOTTO_NOT_ALLOWED, 1 /* a card that is out */ }[any(4)];
         else
             for (node *c = f->child; c; c = c->next)
                 if (!c->is_folder && !any(3)) c->problem = any(2) ? SOTTO_NOT_ALLOWED : 0;
@@ -500,6 +500,18 @@ static void away(void) {
         CHECK(l.count == 12, "%u of 12 tracks, %u threads, away for calls %u to %u", l.count, threads, from, from + count - 1);
         scan(&l, &memory, &root, 1, false, 0, 0);
     }
+    // The host says that a folder is on a card that is out: its tracks stay, a deleted one goes, and it is no refusal.
+    node *out = a->child, *deleted = out->next;
+    out->problem = 1;
+    out->next = deleted->next;
+    drop(deleted);
+    free(deleted);
+    scan(&l, &memory, &root, 1, false, 0, 0);
+    CHECK(l.count == 10 && l.problem == SOTTO_NOT_FOUND, "%u tracks, problem %d", l.count, l.problem);
+    out->problem = 0;
+    a->problem = 1; // everything is on it
+    scan(&l, &memory, &root, 1, false, 0, 0);
+    CHECK(l.count == 10 && l.problem == SOTTO_NOT_FOUND, "%u tracks, problem %d", l.count, l.problem);
     lib_clear(&l); free(l.items); drop(&disk); disk.child = NULL;
     so_mutex_free(&l.lock);
 }
