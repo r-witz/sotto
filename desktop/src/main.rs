@@ -1,4 +1,6 @@
 //! Sotto for the desktop.
+// Without this, Windows opens a console window next to the app. Development builds keep it, for messages.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod app;
 mod assets;
 mod changes;
