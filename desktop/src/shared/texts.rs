@@ -934,6 +934,11 @@ pub fn menu_delete() -> &'static str {
     "Delete"
 }
 
+/// menu.keyDelete
+pub fn menu_key_delete() -> &'static str {
+    "Del"
+}
+
 /// menu.moveUp
 pub fn menu_move_up() -> &'static str {
     "Move up"
