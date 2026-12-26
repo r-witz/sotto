@@ -4,7 +4,7 @@ use super::{Picture, Place, icon, marked};
 use crate::shared::icons;
 use crate::theme::{Theme, Typed, fade};
 use gpui::{
-    AccessibleAction, AnyElement, App, Bounds, ElementId, IntoElement, MouseButton, Pixels, RenderOnce, Role, SharedString, Window, div, prelude::*,
+    AnyElement, App, Bounds, ElementId, IntoElement, MouseButton, Pixels, RenderOnce, Role, SharedString, Window, div, prelude::*,
     px,
 };
 use std::rc::Rc;
@@ -140,13 +140,9 @@ impl RenderOnce for ItemRow {
         let row = state.listen(row, Some(Rc::new(move |_, window, cx| open(window, cx))));
         let row = match self.menu {
             Some(menu) => {
-                let spoken = menu.clone();
-                row.on_mouse_down(MouseButton::Right, move |event, window, cx| {
+                state.menu(row, menu.clone()).on_mouse_down(MouseButton::Right, move |event, window, cx| {
                     window.prevent_default();
                     menu(Bounds { origin: event.position, size: gpui::Size::default() }, window, cx);
-                })
-                .on_a11y_action(AccessibleAction::ShowContextMenu, move |_, window, cx| {
-                    spoken(Bounds { origin: window.mouse_position(), size: gpui::Size::default() }, window, cx);
                 })
             }
             None => row,
