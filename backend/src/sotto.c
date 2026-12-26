@@ -349,10 +349,15 @@ SOTTO_API void sotto_set_note(sotto *s, const char *key, const char *value) {
 }
 
 // ---- Saving ----
-void so_changed_something(sotto *s) {
+void so_save_soon(sotto *s) {
     if (s->commit_at) return;
     s->commit_at = so_now() + 300; // so that several changes are written together
     so_poke(s, DO_LOOK);
+}
+void so_changed_something(sotto *s) {
+    s->changed = true;
+    if (s->commits_failed && s->commit_at > so_now() + 300) s->commit_at = 0; // the next try is not due for a minute, but the user must hear now
+    so_save_soon(s);
 }
 static void save_player(sotto *s) {
     u8 *bytes = NULL;
@@ -360,8 +365,10 @@ static void save_player(sotto *s) {
     so_lock(&s->order); // the queue and the name of its source must match
     if (so_player_save(s->player, &bytes, &size) || size > SO_STORE_MOST_RECORD / 2) { so_unlock(&s->order); so_free(bytes); return; }
     so_enter(s);
+    bool changed = s->changed;
     so_set_setting(s, 's', "player", bytes, (u32)size);
     so_set_setting(s, 's', "player of", s->place->folder, (u32)strlen(s->place->folder));
+    s->changed = changed; // the place in the queue is saved by itself, again and again
     so_leave(s);
     so_unlock(&s->order);
     so_free(bytes);
@@ -373,6 +380,8 @@ static i32 commit(sotto *s, so_place *p, bool sync) {
     so_library_group(p->library);
     so_store_group(s->store);
     s->commit_at = 0;
+    bool tell = s->changed || !s->commits_failed;
+    s->changed = false;
     so_leave(s);
     // The library goes first, so that the queue finds its tracks. When the library cannot be written the settings still
     // are: so_forget_lost mends the queue at the next start.
@@ -387,9 +396,10 @@ static i32 commit(sotto *s, so_place *p, bool sync) {
         return r;
     }
     s->commits_failed++;
-    so_emit(s, SOTTO_EVENT_PROBLEM, SOTTO_NOTHING, 0, r ? r : r2);
+    if (tell) so_emit(s, SOTTO_EVENT_PROBLEM, SOTTO_NOTHING, 0, r ? r : r2);
     so_make_room(s);
-    s->commit_at = so_now() + 60000; // the disk may be full: everything stays in memory, and is tried again in a minute
+    // The disk may be full: everything stays in memory, and is tried again in a minute, or soon if more has changed since.
+    if (!s->changed) s->commit_at = so_now() + 60000;
     so_leave(s);
     return r;
 }

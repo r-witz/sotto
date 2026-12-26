@@ -1967,6 +1967,15 @@ static void full_disk(void) {
     sotto_rest(s);
     WAIT(&f, 5000, f.count[SOTTO_EVENT_PROBLEM] > 0);
     CHECK(f.last[SOTTO_EVENT_PROBLEM].problem != SOTTO_OK);
+    // The next change that cannot be saved is reported as well, at once. Trying again without a change is not.
+    f.count[SOTTO_EVENT_PROBLEM] = 0;
+    CHECK(sotto_like(s, SOTTO_TRACK, 4, 1));
+    WAIT(&f, 5000, f.count[SOTTO_EVENT_PROBLEM] > 0);
+    sotto_rest(s);
+    sotto_rest(s);
+    usleep(1000000);
+    front_read(&f);
+    CHECK(f.count[SOTTO_EVENT_PROBLEM] == 1, "%u problems", f.count[SOTTO_EVENT_PROBLEM]);
     sotto_player now = { 0 };
     CHECK(!sotto_play(s, SOTTO_EVERYTHING, 0, 0, 0));
     WAIT(&f, 10000, (sotto_get_player(s, &now), now.playing && now.track && !now.waiting));
@@ -2062,7 +2071,7 @@ int main(int argc, char **argv) {
     part(only, "lists", lists_far, 24);
     part(only, "gone", gone, 0);
     part(only, "removed", removed, 0);
-    part(only, "disk", full_disk, 31);
+    part(only, "disk", full_disk, 34);
     part(only, "accounts", accounts, 45);
     part(only, "damage", damage, 1007);
     part(only, "lost", library_lost, 22);

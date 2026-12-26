@@ -30,8 +30,8 @@ What does not work, or not as you might expect. Limits of the sound are in [Soun
 
 ## Library
 
-- **A full disk stops nothing.** Changes stay in memory, `SOTTO_NO_SPACE` is reported, and they are written when there is
-  room again.
+- **A full disk stops nothing.** Changes stay in memory, `SOTTO_NO_SPACE` is reported for each, and they are written
+  when there is room again.
 - **Damage together with a crash** can cost up to 3 minutes of likes and plays.
 - **After a library file that could not be read**, two things can go wrong if music was moved or retagged since. A pin, a
   recent album or a past search can show another album or none. And a like or a play count can stay on an entry without

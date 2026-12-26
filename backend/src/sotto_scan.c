@@ -60,7 +60,7 @@ bool so_end_import(so_place *p, i32 problem, bool ok) { // returns whether every
             so_emit(s, SOTTO_EVENT_HOME, SOTTO_NOTHING, 0, 0);
         }
     }
-    so_changed_something(s);
+    so_save_soon(s);
     ok = ok && !so_library_broken(p->library);
     if (ok) s->mend_wait = 0;
     bool again = ok && p->rebuilt;
@@ -85,7 +85,7 @@ void so_put_tracks(void *user, const so_track_in *t, u32 count) {
         // A bad sector costs one group: a few tracks, which the next scan brings again.
         if (i % 64 == 56 || i + 8 >= count) so_library_group(p->library);
         if (p == s->place) so_tell_progress(s, true);
-        so_changed_something(s);
+        so_save_soon(s);
         so_leave(s);
         for (u32 j = 0; j < others; j++) so_replaced(s, p, other[j]);
     }

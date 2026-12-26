@@ -150,6 +150,7 @@ struct sotto {
     so_cond more, rested;
     u32 todo, rests;
     u32 commits_failed; // in a row
+    bool changed;       // something that must be reported when it cannot be saved
     double commit_at, rescan_at, scan_told_at, library_told_at, keep_told_at; // 0: not planned
 
     sotto_event events[SOTTO_EVENT_COVERS * SO_EVENTS_EACH]; // SOTTO_EVENT_COVERS is the last type
@@ -231,7 +232,10 @@ void so_emit(sotto *s, u32 type, u32 kind, sotto_id id, i32 problem);
 void so_poke(sotto *s, u32 todo);
 // Sends SOTTO_EVENT_PROBLEM with SOTTO_NOTHING in the next turn; also works while the library is being opened.
 void so_tell(sotto *s, i32 problem);
-void so_changed_something(sotto *s);                                // plans a save, soon
+// Both plan a save, soon. After one that failed, the first waits for the next try, up to a minute, and nothing is reported
+// if that fails too. The second is for what the user did: it is tried again soon, and SOTTO_EVENT_PROBLEM comes again.
+void so_save_soon(sotto *s);
+void so_changed_something(sotto *s);
 const char *so_get_setting(sotto *s, char group, const char *key, u32 *size); // NULL: none
 // A value of NULL deletes the setting. false: no memory, and the setting is as it was.
 bool so_set_setting(sotto *s, char group, const char *key, const void *value, u32 size);

@@ -108,7 +108,7 @@ static void server_made(void *user, so_str name, so_str key) {
     u32 id = id_in(name);
     so_enter(p->home);
     if (id) so_library_playlist_key(p->library, id, key);
-    so_changed_something(p->home);
+    so_save_soon(p->home);
     so_leave(p->home);
 }
 static void server_anew(void *user, so_str key) {

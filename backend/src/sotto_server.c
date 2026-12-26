@@ -435,7 +435,7 @@ static void look_at_files(sotto *s, so_place *p, bool begin) {
         if (!gone) continue;
         so_library_set_here(p->library, track, false);
         so_emit(s, SOTTO_EVENT_DOWNLOADS, SOTTO_TRACK, track, 0);
-        so_changed_something(s);
+        so_save_soon(s);
     }
     if (p->here && p->looked < p->here->count) so_poke(s, DO_FILES);
     else { sotto_free_list(p->here); p->here = NULL; }

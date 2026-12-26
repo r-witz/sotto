@@ -638,7 +638,7 @@ static void player_played(void *user, sotto_id track, u32 heard_ms, u32 from_kin
     so_enter(s);
     so_library_played(s->place->library, track, so_date(), true);
     so_emit(s, SOTTO_EVENT_HOME, SOTTO_NOTHING, 0, 0);
-    so_changed_something(s);
+    so_save_soon(s);
     so_leave(s);
 }
 static void player_save(void *user) { sotto *s = user; so_enter(s); so_poke(s, DO_SAVE_PLAYER); so_leave(s); }

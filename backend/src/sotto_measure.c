@@ -34,7 +34,7 @@ static void measure(void *user) {
         if (ae_source_loudness(source, &lufs, &peak, rest, &pace) == AE_OK && !so_flagged(&s->measure_stop)) {
             so_enter(s);
             so_library_set_gain(p->library, t.id, lufs > -70 ? (float)(-18 - lufs) : 0, (float)peak);
-            so_changed_something(s);
+            so_save_soon(s);
             so_leave(s);
             so_correct_length(p, t.id, t.length, source); // the file was read to its end, so its length is known
         }
