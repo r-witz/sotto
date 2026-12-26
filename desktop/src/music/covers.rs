@@ -5,10 +5,10 @@
 use super::Music;
 use super::baked::{self, Bake};
 use crate::window_place;
-use gpui::{App, Bounds, Corners, EntityId, ImageFrame, Point, RenderImage, Window, px, size};
-use sotto::{CoverId, Picture, Sotto};
+use gpui::{App, Bounds, Corners, EntityId, ImageFrame, Point, RenderImage, Task, Window, px, size};
+use sotto::{CoverId, Picture, Problem, Sotto};
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::task::Poll;
 use std::time::{Duration, Instant};
@@ -27,6 +27,11 @@ const OPENING: Duration = Duration::from_secs(1);
 /// Covers up to this size, those of the playlists in the sidebar, are asked for once. The library makes first what was asked for last, so
 /// asking again would put them before the page.
 const SMALL: u32 = 64;
+
+/// Covers that a server did not give are asked for again after this time, and after twice as long each time it was in vain. The library itself
+/// does not try again for ten seconds.
+const AGAIN: Duration = Duration::from_secs(11);
+const AGAIN_MOST: Duration = Duration::from_secs(300);
 
 /// A picture that is held, with its size in device pixels.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -56,6 +61,12 @@ pub struct Covers {
     clock: Cell<u64>,
     /// When each view was drawn for the first time, and in which frame for the last time.
     views: RefCell<HashMap<EntityId, (Instant, u64)>>,
+    /// The frame in which everything on screen is drawn, because the page has changed. A view that is not drawn in it is gone.
+    all_drawn: Cell<Option<u64>>,
+    /// What could not be had, but maybe later, and the wait until then.
+    failed: RefCell<Vec<Key>>,
+    again: RefCell<Option<Task<()>>>,
+    wait: Cell<Duration>,
     /// Covers that were new in this frame.
     fresh: Cell<usize>,
     /// Until then the page flies past, so nothing new is asked for.
@@ -96,6 +107,10 @@ impl Covers {
             bytes: Cell::new(0),
             clock: Cell::new(0),
             views: RefCell::default(),
+            all_drawn: Cell::new(None),
+            failed: RefCell::default(),
+            again: RefCell::default(),
+            wait: Cell::new(AGAIN),
             fresh: Cell::new(0),
             rests: Cell::new(None),
             sending: RefCell::default(),
@@ -130,6 +145,9 @@ impl Covers {
             }
             Poll::Ready(picture) => {
                 drop(held);
+                if picture.as_ref().is_err_and(passes) {
+                    self.failed(Key::Cover(cover, side), window);
+                }
                 self.keep_cover(cover, side, view, picture.ok())
             }
             Poll::Pending => {
@@ -163,10 +181,13 @@ impl Covers {
         }
         let one = parts[1].is_none();
         let side = if one { width.max(height) } else { width.max(height).div_ceil(2) };
-        let mut pictures = Vec::with_capacity(4);
+        let (mut pictures, mut later) = (Vec::with_capacity(4), false);
         for cover in parts.into_iter().take(if one { 1 } else { 4 }) {
             match cover.map(|cover| (cover, self.sotto.cover(cover, side))) {
-                Some((_, Poll::Ready(picture))) => pictures.push(picture.ok()),
+                Some((_, Poll::Ready(picture))) => {
+                    later |= picture.as_ref().is_err_and(passes);
+                    pictures.push(picture.ok());
+                }
                 Some((cover, Poll::Pending)) => self.wait(cover, side, view),
                 None => pictures.push(None),
             }
@@ -175,6 +196,9 @@ impl Covers {
             return None;
         }
         self.baking.borrow_mut().insert(key, vec![view]);
+        if later {
+            self.failed(key, window);
+        }
         let scale = window_place::scale(window);
         let image = cx.background_executor().spawn(async move { baked::bake(how, &pictures, width as usize, height as usize, scale) });
         cx.spawn(async move |cx| {
@@ -260,13 +284,45 @@ impl Covers {
     }
 
     fn get_ready(&self, cover: CoverId, side: u32, view: EntityId) -> Option<Arc<RenderImage>> {
-        let Poll::Ready(picture) = self.sotto.cover(cover, side) else { return None };
-        self.keep_cover(cover, side, view, picture.ok())
+        // What fails here is asked for again when it is on screen.
+        let Poll::Ready(Ok(picture)) = self.sotto.cover(cover, side) else { return None };
+        self.keep_cover(cover, side, view, Some(picture))
     }
 
     fn keep_cover(&self, cover: CoverId, side: u32, view: EntityId, picture: Option<Picture>) -> Option<Arc<RenderImage>> {
         self.fresh.set(self.fresh.get() + 1);
         self.keep(Key::Cover(cover, side), view, picture.and_then(|p| image(p.width(), p.height(), p.rgba())))
+    }
+
+    fn failed(&self, key: Key, window: &Window) {
+        self.failed.borrow_mut().push(key);
+        window.on_next_frame(|_, cx| Music::covers(cx).wait_for_failed(cx));
+    }
+
+    fn wait_for_failed(&self, cx: &mut App) {
+        let mut again = self.again.borrow_mut();
+        if again.is_some() {
+            return;
+        }
+        let wait = self.wait.get();
+        self.wait.set((wait * 2).min(AGAIN_MOST));
+        *again = Some(cx.spawn(async move |cx| {
+            cx.background_executor().timer(wait).await;
+            cx.update(|cx| Music::covers(cx).try_again(cx));
+        }));
+    }
+
+    /// Asks for everything again that a server did not give.
+    fn try_again(&self, cx: &mut App) {
+        // This may run in the task itself, which has nothing left to do then.
+        if let Some(task) = self.again.take() {
+            task.detach();
+        }
+        let failed = self.failed.take();
+        let gone: Vec<Held> = failed.iter().filter_map(|key| self.held.borrow_mut().remove(key)).collect();
+        let views: HashSet<EntityId> = gone.iter().flat_map(|held| held.used.iter().map(|(view, _)| *view)).collect();
+        self.drop_all(gone, cx);
+        views.into_iter().for_each(|view| cx.notify(view));
     }
 
     fn keep(&self, key: Key, view: EntityId, image: Option<Arc<RenderImage>>) -> Option<Arc<RenderImage>> {
@@ -278,6 +334,9 @@ impl Covers {
 
     /// A picture is ready: draws the views that wait for it. `None` stands for all of them.
     pub fn arrived(&self, cover: Option<CoverId>, cx: &mut App) {
+        if self.failed.borrow().is_empty() {
+            self.wait.set(AGAIN);
+        }
         let mut waiting = self.waiting.borrow_mut();
         let views: Vec<_> = match cover {
             Some(cover) => waiting.remove(&cover).unwrap_or_default(),
@@ -303,6 +362,9 @@ impl Covers {
         let now = self.clock.get() + 1;
         self.clock.set(now);
         self.fresh.set(0);
+        if self.all_drawn.get().is_some_and(|all| all < now) {
+            self.forget_gone();
+        }
         if self.bytes.get() <= KEEP {
             return;
         }
@@ -330,9 +392,22 @@ impl Covers {
         }
     }
 
-    /// A view is gone: nothing of it is on screen any more.
-    pub fn forget(&self, view: EntityId) {
-        self.views.borrow_mut().remove(&view);
+    /// The page changes, so the next frame draws everything that is on screen from now on.
+    pub fn new_page(&self, window: &mut Window) {
+        window.refresh();
+        self.all_drawn.set(Some(self.clock.get() + 1));
+    }
+
+    /// Forgets the views that were not drawn when everything was: pages, and the lists, dialogs and menus in them. Their pictures would stay for
+    /// ever, because a view that is not drawn again keeps what it shows.
+    fn forget_gone(&self) {
+        let Some(all) = self.all_drawn.take() else { return };
+        let mut views = self.views.borrow_mut();
+        views.retain(|_, (_, last)| *last >= all);
+        for held in self.held.borrow_mut().values_mut() {
+            let last = held.last_used();
+            held.used.retain(|(view, frame)| *frame == last || views.contains_key(view));
+        }
     }
 
     /// Removes pictures from the graphics card too, which nobody else does.
@@ -345,6 +420,11 @@ impl Covers {
             }
         });
     }
+}
+
+/// Whether another try may help. A broken picture stays broken, and what the server does not have it will not have in a minute.
+fn passes(problem: &Problem) -> bool {
+    !matches!(*problem, Problem::BAD_FILE | Problem::NOT_FOUND)
 }
 
 /// A picture for GPUI, from RGBA pixels.

@@ -153,8 +153,8 @@ impl Router {
         window.focus(&self.focus, cx);
         let visit = &self.visits[self.at];
         let page = pages::open(visit.route, visit.place.clone(), window, cx);
-        let before = std::mem::replace(&mut self.page, page);
-        Music::covers(cx).forget(before.entity_id());
+        self.page = page;
+        Music::covers(cx).new_page(window);
         cx.emit(Moved);
         cx.notify();
     }
