@@ -28,6 +28,9 @@ pub enum Bake {
 
 /// One cover, or the four of a playlist, with sides of `width` and `height`. `scale` is that of the screen.
 pub fn bake(how: Bake, parts: &[Option<Picture>], width: usize, shown: usize, scale: f32) -> Option<Arc<RenderImage>> {
+    if how == Bake::Veil && parts.iter().all(Option::is_none) {
+        return from_bgra(width as u32, shown as u32, shade(width, shown).into_flattened());
+    }
     let height = if how == Bake::Fade { width } else { shown };
     let mut pixels = vec![[0_u8, 0, 0, 255]; width * height];
     match parts {
@@ -42,8 +45,7 @@ pub fn bake(how: Bake, parts: &[Option<Picture>], width: usize, shown: usize, sc
     }
     match how {
         Bake::Veil => {
-            let mask = if width > height { gradients::WIDE_TILE_BLUR } else { gradients::TILE_BLUR };
-            veil(&mut pixels, width, mask, effects::TILE_BLUR * scale);
+            veil(&mut pixels, width, mask(width, height), effects::TILE_BLUR * scale);
         }
         Bake::Fade => {
             pixels.truncate(width * shown);
@@ -54,6 +56,22 @@ pub fn bake(how: Bake, parts: &[Option<Picture>], width: usize, shown: usize, sc
         }
     }
     from_bgra(width as u32, shown as u32, pixels.into_flattened())
+}
+
+/// How the lower part of a tile appears from top to bottom.
+fn mask(width: usize, height: usize) -> &'static [(f32, f32)] {
+    if width > height { gradients::WIDE_TILE_BLUR } else { gradients::TILE_BLUR }
+}
+
+/// Only what darkens a tile, for one without a cover. What is behind it stays visible.
+fn shade(width: usize, height: usize) -> Vec<[u8; 4]> {
+    let [r, g, b] = SHADE.map(|part| part as u8);
+    let row = |y: usize| {
+        let down = (y as f32 + 0.5) / height as f32;
+        let strength = gradient(gradients::TILE_SHADE, down) * gradient(mask(width, height), down);
+        std::iter::repeat_n([b, g, r, (strength * 255.).round() as u8], width)
+    };
+    (0..height).flat_map(row).collect()
 }
 
 /// Fills a part of the tile, given as left, top, width and height, with a picture. What does not fit is cut off on both sides.
@@ -199,6 +217,14 @@ mod tests {
         assert!((50..=55).contains(&middle(199)), "{}", middle(199));
         assert!((80..200).all(|y| middle(y) <= middle(y - 1)), "it only gets darker");
         assert!(pixels.iter().all(|pixel| pixel[3] == 255));
+    }
+
+    #[test]
+    fn without_a_cover_the_ground_stays_visible_above() {
+        let pixels = shade(100, 100);
+        assert_eq!(pixels.len(), 100 * 100);
+        assert_eq!((pixels[0][3], pixels[35 * 100][3]), (0, 0));
+        assert!((150..=175).contains(&pixels[99 * 100][3]), "64 % at the lower edge: {}", pixels[99 * 100][3]);
     }
 
     #[test]
