@@ -176,7 +176,8 @@ struct WindowsWindowState {
     hovered: Cell<bool>,
     mouse_tracking: Cell<bool>,
     last_visibility: Cell<Option<WindowVisibility>>,
-    direct_manipulation: DirectManipulationHandler,
+    /// None where the system has none, such as Wine: then a touchpad scrolls like a wheel.
+    direct_manipulation: Option<DirectManipulationHandler>,
 
     renderer: RefCell<GraphicsRenderer>,
     /// Set when the next `draw_window` call must be treated as a forced
@@ -253,7 +254,8 @@ impl WindowsWindowState {
         let caption_button_press = CaptionButtonPress::default();
 
         let direct_manipulation = DirectManipulationHandler::new(hwnd, scale_factor)
-            .context("initializing Direct Manipulation")?;
+            .context("initializing Direct Manipulation")
+            .log_err();
 
         Ok(Self {
             frame: Cell::default(),

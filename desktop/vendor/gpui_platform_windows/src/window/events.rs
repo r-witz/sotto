@@ -998,9 +998,9 @@ impl WindowsWindowInner {
             .update(handle, new_dpi as u32, self.hide_title_bar)
             .log_err();
 
-        self.state
-            .direct_manipulation
-            .set_scale_factor(new_scale_factor);
+        if let Some(manipulation) = &self.state.direct_manipulation {
+            manipulation.set_scale_factor(new_scale_factor);
+        }
 
         if is_maximized {
             // SAFETY: This is the live HWND receiving WM_DPICHANGED.
@@ -1633,7 +1633,9 @@ impl WindowsWindowInner {
     }
 
     fn handle_dm_pointer_hit_test(&self, wparam: WPARAM) -> Option<isize> {
-        self.state.direct_manipulation.on_pointer_hit_test(wparam);
+        if let Some(manipulation) = &self.state.direct_manipulation {
+            manipulation.on_pointer_hit_test(wparam);
+        }
         None
     }
 
@@ -1661,9 +1663,13 @@ impl WindowsWindowInner {
         // SAFETY: `handle` is this live window, which is handling a message.
         unsafe { ValidateRect(Some(handle), None).ok().log_err() };
 
-        self.state.direct_manipulation.update();
-
-        let events = self.state.direct_manipulation.drain_events();
+        let events = match &self.state.direct_manipulation {
+            Some(manipulation) => {
+                manipulation.update();
+                manipulation.drain_events()
+            }
+            None => Vec::new(),
+        };
         if !events.is_empty() {
             if let Some(mut func) = self.state.callbacks.input.take() {
                 for event in events {
@@ -1674,7 +1680,12 @@ impl WindowsWindowInner {
         }
         // Direct Manipulation advances a touchpad gesture only when `update`
         // runs, so keep requesting frames while a gesture or its inertia runs.
-        if self.state.direct_manipulation.needs_updates() {
+        if self
+            .state
+            .direct_manipulation
+            .as_ref()
+            .is_some_and(|manipulation| manipulation.needs_updates())
+        {
             self.request_vsync_frame();
         }
 

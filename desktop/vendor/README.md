@@ -24,4 +24,7 @@ when GPUI has ready-made shaders for the revision that the app uses.
 tries it for the first window, and then the app has none. Now it is tried before, and the older way is used if that fails, as with
 `GPUI_DISABLE_DIRECT_COMPOSITION=1`. Worth a pull request to GPUI. Can go when GPUI does the same.
 
+**A window also opens without Direct Manipulation** (`gpui_platform_windows`: `src/window.rs`, `src/window/events.rs`), which only makes touchpads scroll smoothly.
+Wine has none, so without this the app cannot be tried there. Can go when GPUI does the same.
+
 GPUI belongs to its authors and is under the Apache License 2.0, see `LICENSE-APACHE` in each folder.
