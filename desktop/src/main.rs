@@ -18,7 +18,10 @@ mod search;
 mod shared;
 mod shell;
 mod system;
+mod sign_in;
+mod sources;
 mod theme;
+mod trouble;
 mod ui;
 
 fn main() {

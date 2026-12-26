@@ -4,6 +4,7 @@ mod artist;
 mod blocks;
 mod column;
 mod dates;
+mod first;
 mod frame;
 mod grid;
 mod hero;
@@ -11,9 +12,13 @@ mod home;
 mod library;
 mod playlist;
 mod search;
+pub mod settings;
 mod tiles;
 mod title;
 mod track_list;
+mod welcome;
+
+pub use welcome::Welcome;
 
 use crate::music::Music;
 use crate::router::{Place, Route};
@@ -35,7 +40,7 @@ pub fn open(route: Route, place: Place, window: &mut Window, cx: &mut App) -> An
         Route::Genre(genre) => cx.new(|cx| search::CategoryPage::new(genre.into(), place, window, cx)).into(),
         Route::Decade(decade) => cx.new(|cx| search::CategoryPage::new(decade.into(), place, window, cx)).into(),
         Route::Blocks => cx.new(|cx| blocks::BlocksPage::new(place.scroll, window, cx)).into(),
-        Route::Settings => cx.new(|_| title::TitlePage(texts::settings_title().into())).into(),
+        Route::Settings => cx.new(|cx| settings::SettingsPage::new(place.scroll, cx)).into(),
     }
 }
 
@@ -49,9 +54,10 @@ pub fn cover_of(route: Route, cx: &App) -> Option<CoverId> {
     }
 }
 
-/// The page that a test asks for: `home`, `albums`, `artists`, `search`, `liked`, `settings`, or `album/`, `artist/`, `playlist/`, `genre/`, `decade/` and the start of a name.
-pub fn find(page: Option<&str>, cx: &App) -> Route {
-    let page = page.unwrap_or("albums");
+/// The page that a test asks for: `home`, `albums`, `artists`, `search`, `liked`, `settings`, `settings/sound`, `settings/look`, or `album/`, `artist/`, `playlist/`,
+/// `genre/`, `decade/` and the start of a name.
+pub fn find(page: Option<&str>, cx: &mut App) -> Route {
+    let page = page.unwrap_or("home");
     if let Some((kind, name)) = page.split_once('/') {
         let route = match kind {
             "album" => first(name, cx).map(Route::Album),
@@ -59,6 +65,10 @@ pub fn find(page: Option<&str>, cx: &App) -> Route {
             "playlist" => first(name, cx).map(Route::Playlist),
             "genre" => first(name, cx).map(Route::Genre),
             "decade" => first(name, cx).map(Route::Decade),
+            "settings" => {
+                settings::show_next(if name == "look" { settings::Tab::Look } else { settings::Tab::Sound }, cx);
+                Some(Route::Settings)
+            }
             _ => None,
         };
         return route.unwrap_or(Route::Albums);

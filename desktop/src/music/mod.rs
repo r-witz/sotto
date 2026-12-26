@@ -3,11 +3,13 @@
 //! Views read from [`Music`], call its actions, and subscribe to its events. They never ask the library in a loop.
 mod baked;
 mod covers;
+mod health;
 mod quality;
 mod thing;
 
 pub use baked::{Bake, FADE};
 pub use covers::{Covers, image};
+pub use health::Health;
 pub use quality::{output_name, quality, quality_long, steps, verdict};
 pub use thing::Thing;
 

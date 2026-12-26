@@ -1,6 +1,6 @@
 //! Starts the app: the library, the window and the keys.
 use crate::assets::{Assets, load_fonts};
-use crate::music::Music;
+use crate::music::{Health, Music};
 use crate::options::Options;
 use crate::pages;
 use crate::shell::{self, Shell};
@@ -24,11 +24,22 @@ pub fn run(options: Options) {
             // Nothing is open yet that would have to be closed.
             std::process::exit(1);
         }
+        if options.theme.is_none()
+            && let Some(choice) = Choice::read(Music::library(cx).note(Choice::NOTE))
+        {
+            Theme::choose(choice, cx);
+        }
         shell::bind_keys(cx);
         crate::search::Search::init(cx);
         Overlays::init(cx);
+        Health::init(cx);
+        crate::trouble::init(cx);
         open_window(&options, start, cx);
-        cx.on_window_closed(|cx, _| cx.quit()).detach();
+        cx.on_window_closed(|cx, _| {
+            crate::sources::leave_now(cx);
+            cx.quit();
+        })
+        .detach();
     });
 }
 

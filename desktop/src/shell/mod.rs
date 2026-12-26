@@ -12,6 +12,7 @@ use crate::router::{Route, Router};
 use crate::search::Search;
 use crate::shared::tokens::{Sizes, durations, effects};
 use crate::system;
+use crate::sources;
 use crate::theme::{Accent, Theme};
 use crate::ui::motion::{Glide, settle};
 use crate::ui::{ARROWS, FIELD, GRID, LIST, MENU, Overlays, ShowMenu};
@@ -112,6 +113,8 @@ pub struct Shell {
     /// What had the focus before "Now playing" was opened.
     before: Option<FocusHandle>,
     overlays: Entity<Overlays>,
+    /// The first start, until there is a source.
+    welcome: Option<Entity<pages::Welcome>>,
     /// The cover and theme whose light is shown, or asked for, and whether it is that of the page.
     lit: Option<(Option<CoverId>, bool, bool)>,
 }
@@ -135,6 +138,15 @@ impl Shell {
             _ => {}
         })
         .detach();
+        cx.subscribe_in(&Music::entity(cx), window, |this, _, event, window, cx| {
+            // Home opens at once when there is a source, while its music is still being read.
+            if matches!(event, Event::Source | Event::Scan) && this.welcome.is_some() != sources::is_new(cx) {
+                this.welcome = sources::is_new(cx).then(|| cx.new(|_| pages::Welcome::default()));
+                Router::go(Route::Home, window, cx);
+                cx.notify();
+            }
+        })
+        .detach();
         cx.observe_in(&router, window, |this, _, window, cx| {
             // A link of "Now playing" leads to a page below it.
             Stage::close_page(cx);
@@ -149,6 +161,7 @@ impl Shell {
             this.now.update(cx, |now, cx| now.fit(window, cx));
         })
         .detach();
+        cx.observe_global_in::<crate::theme::Active>(window, |this, window, cx| this.light(window, cx)).detach();
         cx.observe_window_appearance(window, |this, window, cx| {
             if Theme::follow(window.appearance(), cx) {
                 this.light(window, cx);
@@ -167,6 +180,7 @@ impl Shell {
             now: cx.new(|cx| NowPlaying::new(window, cx)),
             before: None,
             overlays: Overlays::entity(cx),
+            welcome: sources::is_new(cx).then(|| cx.new(|_| pages::Welcome::default())),
             lit: None,
         };
         shell.light(window, cx);
@@ -330,6 +344,10 @@ impl Render for Shell {
             .when(risen < 1., |shell| {
                 shell
                     .child(div().absolute().inset_0().bg(theme.colours.page).child(self.backdrop.clone().cached(layer())))
+                    .children(self.welcome.clone().map(|welcome| div().size_full().child(welcome)))
+            })
+            .when(risen < 1. && self.welcome.is_none(), |shell| {
+                shell
                     .child(
                         div()
                             .size_full()

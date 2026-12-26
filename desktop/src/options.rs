@@ -30,11 +30,7 @@ impl Options {
             data: data.unwrap_or_else(|| folder(Kind::Data)),
             page: text("SOTTO_PAGE"),
             size: text("SOTTO_SIZE").and_then(|size| parse_size(&size)),
-            theme: text("SOTTO_THEME").and_then(|theme| match theme.as_str() {
-                "light" => Some(Choice::Light),
-                "dark" => Some(Choice::Dark),
-                _ => None,
-            }),
+            theme: text("SOTTO_THEME").and_then(|theme| Choice::read(&theme)),
             silent: text("SOTTO_SILENT").is_some(),
             measure: text("SOTTO_MEASURE").is_some(),
         }

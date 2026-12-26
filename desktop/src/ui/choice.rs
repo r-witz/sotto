@@ -19,6 +19,8 @@ pub struct Segments {
     chosen: usize,
     choose: Choose<usize>,
     small: bool,
+    /// Space at the sides of a name.
+    side: f32,
 }
 
 impl Segments {
@@ -29,7 +31,12 @@ impl Segments {
         chosen: usize,
         choose: impl Fn(usize, &mut Window, &mut App) + 'static,
     ) -> Self {
-        Self { id, label: label.into(), names: names.into_iter().map(Into::into).collect(), chosen, choose: Rc::new(choose), small: false }
+        Self { id, label: label.into(), names: names.into_iter().map(Into::into).collect(), chosen, choose: Rc::new(choose), small: false, side: 14. }
+    }
+    /// For many choices in little room, which share it equally.
+    pub fn compact(mut self) -> Self {
+        self.side = 0.;
+        self
     }
     /// As it stands in a row of the settings.
     pub fn small(mut self) -> Self {
@@ -45,8 +52,11 @@ impl RenderOnce for Segments {
         // Without a chosen one, the Tab key stops at the first.
         let stop = if self.chosen < count { self.chosen } else { 0 };
         let mut stops = Vec::with_capacity(count);
-        let (height, style) =
-            if self.small { (SMALL, theme.types.segment_small) } else { (sizes.segment_height - 2. * sizes.segment_padding, theme.types.segment) };
+        let (height, style) = match (self.small, self.side > 0.) {
+            (true, _) => (SMALL, theme.types.segment_small),
+            (_, true) => (sizes.segment_height - 2. * sizes.segment_padding, theme.types.segment),
+            (_, false) => (sizes.segment_height - 2. * sizes.segment_padding, theme.types.equaliser_preset),
+        };
         let items: Vec<_> = self
             .names
             .into_iter()
@@ -70,7 +80,7 @@ impl RenderOnce for Segments {
                     .listen(item, Some(action))
                     .flex_1()
                     .h_full()
-                    .px(px(14.))
+                    .px(px(self.side))
                     .flex()
                     .items_center()
                     .justify_center()

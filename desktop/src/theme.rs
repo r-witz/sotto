@@ -58,7 +58,8 @@ pub struct Theme {
     pub accent: Accent,
 }
 
-struct Active {
+/// The theme that all windows show. Views that keep something made from it observe this.
+pub struct Active {
     theme: Rc<Theme>,
     choice: Choice,
     /// The theme of a part of the window, while that part is drawn. See [`tinted`](crate::ui::tinted).
@@ -94,6 +95,17 @@ impl Theme {
             accent: neutral(light),
         });
         cx.set_global(Active { theme, choice, own: RefCell::default() });
+    }
+
+    pub fn choice(cx: &App) -> Choice {
+        cx.global::<Active>().choice
+    }
+
+    /// Shows the theme that the user chose.
+    pub fn choose(choice: Choice, cx: &mut App) {
+        cx.global_mut::<Active>().choice = choice;
+        Theme::follow(cx.window_appearance(), cx);
+        cx.refresh_windows();
     }
 
     /// Follows the system when the user wants that. True when the theme is now a different one.
@@ -159,6 +171,21 @@ impl PartialEq for Types {
 }
 
 impl Choice {
+    /// The note of the library that keeps the choice.
+    pub const NOTE: &str = "theme";
+
+    pub fn word(self) -> &'static str {
+        match self {
+            Choice::Light => "light",
+            Choice::Dark => "dark",
+            Choice::System => "system",
+        }
+    }
+
+    pub fn read(word: &str) -> Option<Self> {
+        [Choice::Light, Choice::Dark, Choice::System].into_iter().find(|choice| choice.word() == word)
+    }
+
     fn is_light(self, system: WindowAppearance) -> bool {
         match self {
             Choice::Light => true,
