@@ -299,6 +299,7 @@ abstract final class Texts {
   static const folderAllMusic = 'All music on this device';
   static const folderCard = 'SD card';
   static const folderAllowAccess = 'Allow access to music';
+  static const folderAllowInSettings = 'Allow access in the settings of your phone';
   static const scanRunning = 'Looking for music';
   static String scanReading(int done, int total) => 'Reading ${number(done)} of ${number(total)}';
   static const scanServerReading = 'Reading your library';
