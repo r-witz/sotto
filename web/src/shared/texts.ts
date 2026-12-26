@@ -385,6 +385,7 @@ export const pathChannelCount = (n: number) => `${number(n)} channels`;
 export const outputThisComputer = 'On this computer';
 export const outputThisPhone = 'On this phone';
 export const outputThisBrowser = 'In this browser';
+export const outputYourPhone = 'your phone';
 export const outputSystem = 'Same as system';
 export const outputSystemNow = (name: string) => `Now ${name}`;
 export const outputMissing = 'Not connected';
