@@ -1,9 +1,12 @@
 //! A choice between a few things that are all visible, such as Light, Dark and System.
-use super::{Action, control};
+use super::{Action, control, group};
 use crate::shared::tokens::durations;
 use crate::theme::{Theme, Typed, shadows};
 use gpui::{App, ElementId, IntoElement, RenderOnce, Role, SharedString, Window, div, prelude::*, px};
 use std::rc::Rc;
+
+/// The height of a small segment.
+const SMALL: f32 = 30.;
 
 /// Gets what the user chose.
 type Choose<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
@@ -15,6 +18,7 @@ pub struct Segments {
     names: Vec<SharedString>,
     chosen: usize,
     choose: Choose<usize>,
+    small: bool,
 }
 
 impl Segments {
@@ -25,7 +29,12 @@ impl Segments {
         chosen: usize,
         choose: impl Fn(usize, &mut Window, &mut App) + 'static,
     ) -> Self {
-        Self { id, label: label.into(), names: names.into_iter().map(Into::into).collect(), chosen, choose: Rc::new(choose) }
+        Self { id, label: label.into(), names: names.into_iter().map(Into::into).collect(), chosen, choose: Rc::new(choose), small: false }
+    }
+    /// As it stands in a row of the settings.
+    pub fn small(mut self) -> Self {
+        self.small = true;
+        self
     }
 }
 
@@ -33,13 +42,18 @@ impl RenderOnce for Segments {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = Theme::get(cx);
         let (sizes, colours, count) = (theme.sizes, theme.colours, self.names.len());
+        // Without a chosen one, the Tab key stops at the first.
+        let stop = if self.chosen < count { self.chosen } else { 0 };
+        let mut stops = Vec::with_capacity(count);
+        let (height, style) = if self.small { (SMALL, theme.types.segment_small) } else { (sizes.segment_height, theme.types.segment) };
         let items: Vec<_> = self
             .names
             .into_iter()
             .enumerate()
             .map(|(index, name)| {
                 let on = index == self.chosen;
-                let state = control((self.id, index), window, cx);
+                let state = control((self.id, index), window, cx).stop(index == stop);
+                stops.push(state.focus.clone());
                 let choose = self.choose.clone();
                 let action: Action = Rc::new(move |_, window, cx| choose(index, window, cx));
                 let radius = px(sizes.segment_item_radius);
@@ -60,20 +74,20 @@ impl RenderOnce for Segments {
                     .items_center()
                     .justify_center()
                     .rounded(radius)
-                    .typed(theme.types.segment)
+                    .typed(style)
                     .text_color(crate::theme::mix(colours.text2, colours.text, if on { 1. } else { state.hover }))
                     .when(on, |item| item.bg(colours.on).shadow(shadows(colours.shadow_segment_on)))
                     .child(name)
                     .child(state.ring(radius - px(4.), cx))
             })
             .collect();
-        div()
-            .id(self.id)
+        let choose = self.choose;
+        group(div().id(self.id), stops, move |index, window, cx| choose(index, window, cx))
             .role(Role::RadioGroup)
             .aria_label(self.label)
             .flex_none()
             .flex()
-            .h(px(sizes.segment_height + 2. * sizes.segment_padding))
+            .h(px(height + 2. * sizes.segment_padding))
             .p(px(sizes.segment_padding))
             .rounded(px(sizes.segment_radius))
             .bg(colours.segment)
@@ -117,7 +131,7 @@ impl RenderOnce for Switch {
             .w(px(sizes.switch_width))
             .h(px(sizes.switch_height))
             .rounded_full()
-            .bg(crate::theme::mix(colours.track, colours.text, at))
+            .bg(crate::theme::mix(colours.track, theme.accent.line, at))
             .child(
                 div()
                     .absolute()

@@ -26,6 +26,8 @@ pub struct Overlays {
     menu: Option<Open>,
     message: Option<Message>,
     message_shown: Glide,
+    /// Takes back the last change, also when its message is gone.
+    undo: Option<Press>,
 }
 
 /// A window in the window, with a title and a button that closes it. Everything behind it waits.
@@ -71,10 +73,34 @@ struct Open {
     height: Rc<Cell<Option<Pixels>>>,
 }
 
-struct Message {
+/// A short message at the bottom. There is one at a time, and a new one takes the place of the old one.
+pub struct Message {
     text: SharedString,
-    undo: Option<Press>,
-    _gone: Task<()>,
+    /// What the user can do about it: the word, and what it does.
+    action: Option<(SharedString, Press)>,
+    undo: bool,
+    gone: Option<Box<dyn FnOnce(&mut App)>>,
+    time: Task<()>,
+}
+
+impl Message {
+    pub fn new(text: impl Into<SharedString>) -> Self {
+        Self { text: text.into(), action: None, undo: false, gone: None, time: Task::ready(()) }
+    }
+    pub fn action(mut self, word: impl Into<SharedString>, press: Press) -> Self {
+        (self.action, self.undo) = (Some((word.into(), press)), false);
+        self
+    }
+    /// With "Undo". The keys for it work too, also later.
+    pub fn undo(mut self, press: Press) -> Self {
+        (self.action, self.undo) = (Some((texts::message_undo().into(), press)), true);
+        self
+    }
+    /// Runs when the message has gone and nothing was undone.
+    pub fn gone(mut self, gone: impl FnOnce(&mut App) + 'static) -> Self {
+        self.gone = Some(Box::new(gone));
+        self
+    }
 }
 
 struct Handle(Entity<Overlays>);
@@ -82,7 +108,7 @@ impl Global for Handle {}
 
 impl Overlays {
     pub fn init(cx: &mut App) -> Entity<Overlays> {
-        let overlays = cx.new(|_| Overlays { dialog: None, menu: None, message: None, message_shown: Glide::new(0.) });
+        let overlays = cx.new(|_| Overlays { dialog: None, menu: None, message: None, message_shown: Glide::new(0.), undo: None });
         cx.set_global(Handle(overlays.clone()));
         overlays
     }
@@ -124,7 +150,7 @@ impl Overlays {
     pub fn show(dialog: Dialog, window: &mut Window, cx: &mut App) {
         cx.global::<Handle>().0.clone().update(cx, |overlays, cx| {
             let focus = cx.focus_handle();
-            let before = overlays.dialog.take().and_then(|dialog| dialog.before).or_else(|| window.focused(cx));
+            let before = overlays.dialog.take().and_then(|shown| shown.before).or_else(|| window.focused(cx));
             window.focus(&focus, cx);
             let mut shown = Glide::new(0.);
             shown.go(1., durations::DIALOG, settle, cx);
@@ -164,22 +190,56 @@ impl Overlays {
 
     /// Shows a short message, with "Undo" when there is something to take back.
     pub fn say(text: impl Into<SharedString>, undo: Option<Press>, cx: &mut App) {
-        let text = text.into();
+        let message = Message::new(text);
+        Self::tell(if let Some(undo) = undo { message.undo(undo) } else { message }, cx);
+    }
+
+    /// Shows a message. A longer one, or one with something to do, stays longer.
+    pub fn tell(mut message: Message, cx: &mut App) {
         cx.global::<Handle>().0.clone().update(cx, |overlays, cx| {
-            let time = if undo.is_some() { durations::TOAST_LONG } else { durations::TOAST_SHORT };
-            let gone = cx.spawn(async move |this, cx| {
+            let time = if message.action.is_some() { durations::TOAST_LONG } else { durations::TOAST_SHORT };
+            message.time = cx.spawn(async move |this, cx| {
                 cx.background_executor().timer(Duration::from_millis(time)).await;
                 let _ = this.update(cx, Self::hide);
             });
-            overlays.message = Some(Message { text, undo, _gone: gone });
+            if message.undo {
+                overlays.undo = message.action.as_ref().map(|(_, press)| press.clone());
+            }
+            let before = overlays.message.replace(message);
+            Self::leave(before, cx);
             overlays.message_shown.go(1., durations::TOAST_IN, settle, cx);
             cx.notify();
         });
     }
 
+    /// Takes back the last change. True when there was one.
+    pub fn undo(window: &mut Window, cx: &mut App) -> bool {
+        let overlays = cx.global::<Handle>().0.clone();
+        let Some(undo) = overlays.update(cx, |overlays, cx| {
+            if let Some(message) = overlays.message.as_mut().filter(|message| message.undo) {
+                message.gone = None;
+                overlays.hide(cx);
+            }
+            overlays.undo.take()
+        }) else {
+            return false;
+        };
+        undo(window, cx);
+        true
+    }
+
     fn hide(&mut self, cx: &mut Context<Self>) {
         self.message_shown.go(0., durations::TOAST_FADE, ease, cx);
+        if let Some(gone) = self.message.as_mut().and_then(|message| message.gone.take()) {
+            cx.defer(gone);
+        }
         cx.notify();
+    }
+
+    fn leave(message: Option<Message>, cx: &mut Context<Self>) {
+        if let Some(gone) = message.and_then(|message| message.gone) {
+            cx.defer(gone);
+        }
     }
 
     fn key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -335,22 +395,29 @@ impl Overlays {
         div().absolute().inset_0().occlude().bg(theme.colours.scrim_dialog).opacity(shown).flex().items_center().justify_center().child(card)
     }
 
-    fn draw_message(message: &Message, shown: f32, rise: f32, theme: &Theme) -> impl IntoElement {
-        let undo = message.undo.clone().map(|undo| {
+    fn draw_message(message: &Message, bottom: f32, shown: f32, rise: f32, theme: &Theme) -> impl IntoElement {
+        let undo = message.undo;
+        let action = message.action.clone().map(|(word, press)| {
             div()
-                .id("undo")
+                .id("action")
                 .role(Role::Button)
-                .aria_label(texts::message_undo())
+                .aria_label(word.clone())
+                .flex_none()
+                .py(px(10.))
                 .cursor_pointer()
                 .typed(theme.types.toast_action)
                 .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
                 .on_click(move |_, window, cx| {
-                    cx.global::<Handle>().0.clone().update(cx, |overlays, cx| overlays.hide(cx));
-                    undo(window, cx);
+                    if undo {
+                        Self::undo(window, cx);
+                    } else {
+                        cx.global::<Handle>().0.clone().update(cx, |overlays, cx| overlays.hide(cx));
+                        press(window, cx);
+                    }
                 })
-                .child(texts::message_undo())
+                .child(word)
         });
-        div().absolute().left_0().right_0().bottom(px(theme.sizes.toast_bottom - 16. * (1. - rise))).flex().justify_center().opacity(shown).child(
+        div().absolute().left_0().right_0().bottom(px(bottom - 16. * (1. - rise))).flex().justify_center().opacity(shown).child(
             div()
                 .id("message")
                 .role(Role::Status)
@@ -367,7 +434,7 @@ impl Overlays {
                 .gap(px(16.))
                 .typed(theme.types.toast)
                 .child(div().min_w_0().truncate().child(message.text.clone()))
-                .children(undo),
+                .children(action),
         )
     }
 }
@@ -380,12 +447,14 @@ impl Render for Overlays {
         if shown == 0. && self.message_shown.target() == 0. {
             self.message = None;
         }
+        // A dialog covers the player bar, so the message moves down below it.
+        let bottom = if self.dialog.is_some() { theme.sizes.toast_bottom_dialog } else { theme.sizes.toast_bottom };
         // It comes up from below, but goes away in its place.
         let rise = if self.message_shown.target() == 0. { 1. } else { shown };
         div()
             .size_full()
             .children(self.dialog.as_ref().map(|dialog| Self::draw_dialog(dialog, &theme, window)))
-            .children(self.message.as_ref().map(|message| Self::draw_message(message, shown.min(1.), rise, &theme)))
+            .children(self.message.as_ref().map(|message| Self::draw_message(message, bottom, shown.min(1.), rise, &theme)))
             .children(self.menu.as_ref().map(|open| Self::draw_menu(open, &this, &theme, window)))
     }
 }

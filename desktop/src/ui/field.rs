@@ -24,6 +24,12 @@ pub struct Field {
     icon: Option<Icon>,
     /// A key that leads here, shown while the field is empty.
     key: Option<&'static str>,
+    /// Shown in place of the label while the field is empty.
+    example: Option<SharedString>,
+    /// Without a ground, as a part of something that has one.
+    bare: bool,
+    /// Shows its text, but cannot be changed.
+    off: bool,
     /// Dots instead of the text.
     secret: bool,
     text: String,
@@ -49,6 +55,9 @@ impl Field {
             label: label.into(),
             icon: None,
             key: None,
+            example: None,
+            bare: false,
+            off: false,
             secret: false,
             text: String::new(),
             selected: 0..0,
@@ -71,6 +80,28 @@ impl Field {
     pub fn secret(mut self) -> Self {
         self.secret = true;
         self
+    }
+
+    /// For a row that has the label next to it: no ground, and `example` while it is empty.
+    pub fn bare(mut self, example: impl Into<SharedString>) -> Self {
+        (self.bare, self.example) = (true, Some(example.into()));
+        self
+    }
+
+    /// Hides or shows the text of a secret.
+    pub fn hide(&mut self, secret: bool, cx: &mut Context<Self>) {
+        self.secret = secret;
+        cx.notify();
+    }
+
+    pub fn is_secret(&self) -> bool {
+        self.secret
+    }
+
+    /// Keeps the user from changing the text.
+    pub fn turn_off(&mut self, off: bool, cx: &mut Context<Self>) {
+        self.off = off;
+        cx.notify();
     }
 
     pub fn text(&self) -> &str {
@@ -145,6 +176,9 @@ impl Field {
         let keys = &event.keystroke.modifiers;
         let mac = cfg!(target_os = "macos");
         let command = keys.secondary(cx);
+        if self.off {
+            return;
+        }
         let (extend, word, line) = (keys.shift, if mac { keys.alt } else { keys.control }, mac && command);
         let caret = self.caret();
         match event.keystroke.key.as_str() {
@@ -223,12 +257,16 @@ impl Field {
     fn shape(&mut self, place: Bounds<Pixels>, window: &mut Window, cx: &App) -> ShapedLine {
         let theme = Theme::get(cx);
         let empty = self.text.is_empty();
-        let text = if empty { self.label.clone() } else { self.shown() };
+        let text = if empty { self.example.clone().unwrap_or(self.label.clone()) } else { self.shown() };
         let style = window.text_style();
         let run = |len: usize, underline: bool| TextRun {
             len,
             font: style.font(),
-            color: if empty { theme.colours.text2.into() } else { theme.colours.text.into() },
+            color: match (empty, self.bare, self.off) {
+                (true, true, _) => theme.colours.text3.into(),
+                (true, false, _) | (false, _, true) => theme.colours.text2.into(),
+                (false, _, false) => theme.colours.text.into(),
+            },
             background_color: None,
             underline: underline.then(|| UnderlineStyle { thickness: px(1.), color: None, wavy: false }),
             strikethrough: None,
@@ -333,11 +371,13 @@ impl Render for Field {
             move |place, line, window, cx| {
                 let theme = Theme::get(cx);
                 let field = painted.read(cx);
-                let (focus, shift) = (field.focus.clone(), field.shift);
+                let (focus, shift, off) = (field.focus.clone(), field.shift, field.off);
                 let x = |at: usize| place.left() - shift + if field.text.is_empty() { px(0.) } else { line.x_for_index(field.shown_at(at)) };
                 let (start, end, caret) = (x(field.selected.start), x(field.selected.end), x(field.caret()));
-                window.handle_input(&focus, ElementInputHandler::new(place, painted.clone()), cx);
-                let focused = focus.is_focused(window) && window.is_window_active();
+                if !off {
+                    window.handle_input(&focus, ElementInputHandler::new(place, painted.clone()), cx);
+                }
+                let focused = focus.is_focused(window) && window.is_window_active() && !off;
                 window.with_content_mask(Some(gpui::ContentMask { bounds: place }), |window| {
                     if focused && start != end {
                         let marked = Bounds::from_corners(point(start, place.top()), point(end, place.bottom()));
@@ -359,6 +399,7 @@ impl Render for Field {
             .key_context(FIELD)
             .role(if self.secret { Role::PasswordInput } else { Role::TextInput })
             .aria_label(self.label.clone())
+            .aria_disabled(self.off)
             .when(!self.secret, |field| field.aria_value(self.text.clone()))
             .track_focus(&self.focus)
             .cursor(CursorStyle::IBeam)
@@ -390,15 +431,19 @@ impl Render for Field {
             .on_mouse_up(MouseButton::Left, cx.listener(|field, _, _, _| field.selecting = false))
             .on_mouse_up_out(MouseButton::Left, cx.listener(|field, _, _, _| field.selecting = false))
             .w_full()
-            .h(px(sizes.field))
-            .px(px(10.))
             .flex()
             .items_center()
-            .gap(px(11.))
-            .rounded(px(sizes.field_radius))
-            .bg(theme.colours.card)
-            .shadow(shadows(if focused { theme.colours.shadow_field_focus } else { theme.colours.shadow_field }))
-            .typed(theme.types.field)
+            .map(|field| match self.bare {
+                true => field.h(px(sizes.field_row - 2.)).typed(theme.types.field_row_text),
+                false => field
+                    .h(px(sizes.field))
+                    .px(px(10.))
+                    .gap(px(11.))
+                    .rounded(px(sizes.field_radius))
+                    .bg(theme.colours.card)
+                    .shadow(shadows(if focused { theme.colours.shadow_field_focus } else { theme.colours.shadow_field }))
+                    .typed(theme.types.field),
+            })
             .children(self.icon.map(|glyph| icon(glyph, px(sizes.field_icon), theme.colours.text2)))
             .child(div().flex_1().min_w_0().child(line))
             .children(

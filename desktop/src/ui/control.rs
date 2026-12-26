@@ -30,6 +30,7 @@ pub struct Drawn {
     /// From 0 to 1 while it is pressed.
     pub press: f32,
     bounds: Rc<Cell<Bounds<Pixels>>>,
+    stop: bool,
 }
 
 /// The state of the control `id` in the view that is being drawn.
@@ -41,10 +42,16 @@ pub fn control(id: impl Into<ElementId>, window: &mut Window, cx: &mut App) -> D
         bounds: Rc::default(),
     });
     let now = state.read(cx);
-    Drawn { focus: now.focus.clone(), hover: now.hover.draw(window), press: now.press.draw(window), bounds: now.bounds.clone(), state }
+    Drawn { focus: now.focus.clone(), hover: now.hover.draw(window), press: now.press.draw(window), bounds: now.bounds.clone(), stop: true, state }
 }
 
 impl Drawn {
+    /// Whether the Tab key stops here. In a group it stops only at one of the controls, see [`super::group()`].
+    pub fn stop(mut self, stop: bool) -> Self {
+        self.stop = stop;
+        self
+    }
+
     /// Makes `element` react to the pointer and the keyboard. The Enter key and the space bar press it, as the pointer does.
     pub fn listen<E>(&self, element: Stateful<E>, action: Option<Action>) -> Stateful<E>
     where
@@ -55,7 +62,7 @@ impl Drawn {
         let (down, up, out) = (self.state.clone(), self.state.clone(), self.state.clone());
         let bounds = self.bounds.clone();
         self.hovers(element)
-            .track_focus(&self.focus.clone().tab_index(0).tab_stop(true))
+            .track_focus(&self.focus.clone().tab_index(0).tab_stop(self.stop))
             .cursor_pointer()
             .on_mouse_down(MouseButton::Left, move |_, window, cx| {
                 // The pointer does not move the keyboard focus: the space bar goes on playing and pausing.

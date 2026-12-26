@@ -24,7 +24,7 @@ use std::task::Poll;
 /// How far an arrow key moves within a track, in seconds.
 pub const SKIP: f64 = 10.;
 
-actions!(sotto, [Toggle, Next, Previous, Forward, Backward, FocusNext, FocusPrevious, PageBack, PageForward, Find, Escape, Quit]);
+actions!(sotto, [Toggle, Next, Previous, Forward, Backward, FocusNext, FocusPrevious, PageBack, PageForward, Find, Undo, Escape, Quit]);
 
 const KEYS: &str = "Sotto";
 
@@ -32,7 +32,7 @@ pub fn bind_keys(cx: &mut App) {
     cx.bind_keys(bindings());
 }
 
-fn bindings() -> [KeyBinding; 13] {
+fn bindings() -> [KeyBinding; 14] {
     // An open menu has all keys for itself.
     let no_menu = format!("{KEYS} && !{MENU}");
     let here = Some(no_menu.as_str());
@@ -54,6 +54,7 @@ fn bindings() -> [KeyBinding; 13] {
         KeyBinding::new("shift-tab", FocusPrevious, here),
         KeyBinding::new(if mac { "cmd-[" } else { "alt-left" }, PageBack, here),
         KeyBinding::new(if mac { "cmd-]" } else { "alt-right" }, PageForward, here),
+        KeyBinding::new(if mac { "cmd-z" } else { "ctrl-z" }, Undo, free),
         KeyBinding::new("escape", Escape, here),
         KeyBinding::new(if mac { "cmd-q" } else { "ctrl-q" }, Quit, None),
     ]
@@ -174,6 +175,9 @@ impl Render for Shell {
             .on_action(|_: &PageBack, window, cx| Router::step(-1, window, cx))
             .on_action(|_: &PageForward, window, cx| Router::step(1, window, cx))
             .on_action(|_: &Find, window, cx| Search::show(window, cx))
+            .on_action(|_: &Undo, window, cx| {
+                Overlays::undo(window, cx);
+            })
             .on_action(cx.listener(|this, _: &Escape, window, cx| {
                 if !Overlays::dismiss(window, cx) && !Router::escape(window, cx) {
                     window.focus(&this.focus, cx);
@@ -208,9 +212,9 @@ mod tests {
 
     #[test]
     fn menus_and_fields_keep_their_keys() {
-        assert_eq!(keys(&[KEYS]), 13);
+        assert_eq!(keys(&[KEYS]), 14);
         assert_eq!(keys(&[KEYS, MENU]), 1, "only quitting");
         assert_eq!(keys(&[KEYS, FIELD]), 7, "none that writes");
-        assert_eq!(keys(&[KEYS, ARROWS]), 11, "all but the two that move within the track");
+        assert_eq!(keys(&[KEYS, ARROWS]), 12, "all but the two that move within the track");
     }
 }
