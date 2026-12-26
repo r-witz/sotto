@@ -1619,6 +1619,11 @@ pub fn problem_no_output_detail() -> &'static str {
     "Choose another output."
 }
 
+/// problem.chooseAnother
+pub fn problem_choose_another() -> &'static str {
+    "Choose another"
+}
+
 /// problem.folderMissing
 pub fn problem_folder_missing() -> &'static str {
     "A folder can’t be found"

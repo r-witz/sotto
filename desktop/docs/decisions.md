@@ -62,3 +62,48 @@ smallest window is 560 x 480. The layout for phones is not used on the desktop.
 
 Chrome on Linux rounds the width of each letter to whole pixels, GPUI does not. "Low Red Country" in the player bar is 116 px wide instead of 119. That is
 what the font says, so nothing was done about it.
+
+## The shadow of the player bar
+
+GPUI draws a shadow also behind its element, CSS cuts it out there. Behind the translucent bar it made the light theme darker by nine steps.
+`ui/shadow.rs` draws it only around the bar.
+
+## Keys
+
+GPUI asks key bindings before the key handlers of an element. An open menu therefore has a key context of its own, which all bindings of the app leave
+out. A test in `shell/mod.rs` guards it.
+
+## The second graphics card sleeps
+
+GPUI asks every graphics driver for its cards. On a laptop that wakes the NVIDIA card, although the other one draws the screen: the window came up to 850 ms
+later, and the card took power. `graphics.rs` hides that driver while its card is asleep beside another one that is awake.
+
+## Measured
+
+Release build, 10,000 albums with 100,000 tracks, 1440 x 900 at 200% and 120 Hz, on the Intel graphics of a laptop:
+
+| | | |
+|---|---|---|
+| Start | first picture | 221 ms |
+| | the page with all covers | 357 ms |
+| Press to frame | median, worst | 2.9 ms, 7.0 ms |
+| Scrolling 3,000 px/s | late frames | 1 of 1,275 (between 1 and 3 in other runs, also with an empty cache of covers) |
+| | worst frame | 47 ms, see below |
+| Playing | processor, redraws | 0.7% of a core, 4 each second |
+| Playing, hidden | processor, redraws | 0.2%, 0.2 each second |
+| Paused, or paused and hidden | processor, redraws | 0%, at most 0.2 each second |
+| Memory | of the program | 245 MB, with a small library 65 to 105 MB |
+| | of the graphics | 307 MB |
+
+What made the difference while scrolling:
+
+- At most three new covers are taken in one frame. The rest follows in the next frames.
+- Covers go to the graphics card before their row is visible, two in each frame.
+- Small covers of the sidebar are asked for once. The library makes first what was asked for last, so asking again put them before the page.
+- The memory of covers stays with the allocator (`save_memory` in `main.rs`).
+
+Still open:
+
+- One frame of about 45 ms in every scroll measurement. Nobody has found out where it comes from.
+- Graphics memory is above the wish of about 100 MB for everything. Most of it is GPUI itself: several full pictures of the window and its atlas of
+  1024 x 1024 pages, of which covers of 342 pixels fill less than half.
