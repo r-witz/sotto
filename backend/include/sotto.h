@@ -502,7 +502,8 @@ SOTTO_API sotto_list *sotto_home(sotto *s, uint32_t section, uint32_t limit);
 SOTTO_API void sotto_get_home_order(sotto *s, uint8_t section[4], uint8_t shown[4]);
 SOTTO_API void sotto_set_home_order(sotto *s, const uint8_t section[4], const uint8_t shown[4]);
 
-// keep 1: downloads all tracks of something, and returns 0. keep 0: removes them from this device, which can be undone.
+// keep 1: downloads all tracks of something, and returns 0. keep 0: removes them from this device. That can be undone for
+// ten minutes, without a connection too, as the files stay until then, or until the app is closed or the disk is full.
 SOTTO_API uint32_t sotto_download(sotto *s, uint32_t kind, sotto_id id, int32_t keep);
 typedef struct sotto_download_state { uint32_t tracks, done; uint64_t bytes, bytes_done; int32_t running, problem; } sotto_download_state;
 SOTTO_API void sotto_get_download(sotto *s, uint32_t kind, sotto_id id, sotto_download_state *out); // SOTTO_EVERYTHING: all that are running

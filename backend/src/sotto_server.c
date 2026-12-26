@@ -175,7 +175,7 @@ static so_wanted *want(so_place *p, sotto_id track, u32 kbps) {
     sotto_track t = { 0 };
     so_library_tracks(p->library, &track, 1, &t);
     // An estimate that leaves out the cover inside the file, which is good enough.
-    *w = (so_wanted){ { NULL, name }, p->wanted, p, key, kbps, track, (u64)t.format.kbps * t.length / 8, false };
+    *w = (so_wanted){ { NULL, name }, p->wanted, p, key, kbps, track, (u64)t.format.kbps * t.length / 8, false, 0 };
     if (!so_table_add(&p->wanted_by_name, &w->link)) { so_free(w); return NULL; }
     return p->wanted = w;
 }
@@ -188,6 +188,7 @@ void so_stream_changed(void *user, u64 name) { // from any thread
     so_stream_get(p->streams, name, &state);
     so_enter(s);
     const so_wanted *w = (so_wanted *)so_table_at(&p->wanted_by_name, name);
+    if (state.problem == SOTTO_NO_SPACE) so_make_room(s);
     if (w && w->keep) {
         double now = so_now();
         bool over = state.kept || (!state.running && state.problem);
@@ -208,9 +209,93 @@ static void keep_it(so_place *p, const so_stream_from *from) {
     so_stream_keep(p->streams, from);
     if (so_stream_kept(p->streams, from->name, path, 0)) so_stream_changed(p, from->name); // the file is here already, and nobody else will report it
 }
-u32 so_keep(sotto *s, u32 kind, sotto_id id, bool keep) { // from any thread
+// The files of removed downloads stay until the removal can no longer be undone, so that undoing needs no connection. A
+// setting names each of them, with the track, in case the app is killed before.
+double so_removal_lasts = 600000;
+static void removed_name(char out[80], u64 name, const char *folder) { snprintf(out, 80, "%016llx %s", (unsigned long long)name, folder); }
+static void set_removed(so_wanted *w, u32 removal) { // with the lock
+    char name[80], track[12];
+    if (w->removal == removal) return;
+    w->removal = removal;
+    removed_name(name, w->link.hash, w->place->folder);
+    so_set_setting(w->place->home, 'd', name, removal ? track : NULL, removal ? (u32)snprintf(track, sizeof track, "%u", w->track) : 0);
+}
+void so_delete_removed(so_place *p, bool all) {
+    sotto *s = p->home;
+    if (!p->streams) return;
+    so_enter(s);
+    so_wanted *w = p->wanted;
+    so_leave(s);
+    for (; w; w = w->next) {
+        so_lock(&s->order); // nobody may want this file back while it is deleted
+        so_enter(s);
+        bool gone = w->removal != 0;
+        for (u32 i = 0; i < SO_UNDO && !all; i++) gone &= !(s->undo[i].number && s->undo[i].what == UNDO_DOWNLOAD && s->undo[i].inner == w->removal);
+        so_leave(s);
+        if (gone) {
+            so_stream_drop(p->streams, w->link.hash);
+            so_enter(s);
+            set_removed(w, 0);
+            so_leave(s);
+        }
+        so_unlock(&s->order);
+    }
+}
+static void delete_old_removed(sotto *s, so_place *p) { // what was removed before the last start
+    u64 *names = NULL;
+    u32 count = 0, room = 0;
+    so_lock(&s->order); // as above
+    so_enter(s);
+    for (so_setting *t = s->settings, *next; t; t = next) {
+        next = t->next;
+        if (!so_setting_is_of(t, 'd', p->folder) || t->size >= 12 || !so_reserve(&names, &room, (u64)count + 1)) continue;
+        char track[12] = "";
+        memcpy(track, t->value, t->size);
+        sotto_track of;
+        sotto_id id = (sotto_id)strtoul(track, NULL, 10);
+        u64 name = strtoull(t->key + 1, NULL, 16);
+        const so_wanted *w = (so_wanted *)so_table_at(&p->wanted_by_name, name);
+        if (w && w->removal) continue; // this can still be undone
+        // It is here again if the app was killed right after the user wanted it back.
+        if (!so_library_tracks(p->library, &id, 1, &of) || !of.here || name_of(p, so_library_key(p->library, SOTTO_TRACK, id), 0) != name) names[count++] = name;
+        so_set_setting(s, 'd', t->key + 1, NULL, 0);
+    }
+    so_leave(s);
+    for (u32 i = 0; i < count; i++) so_stream_drop(p->streams, names[i]);
+    so_unlock(&s->order);
+    so_free(names);
+}
+static void take_back(so_wanted *w) { // with the lock
+    char name[80];
+    set_removed(w, 0);
+    keep_name(name, w->track, w->place->folder);
+    w->keep = true;
+    so_set_setting(w->place->home, 'k', name, "", 0); // the download goes on after a restart
+}
+bool so_keep_again(sotto *s, u32 removal, u32 kind, sotto_id id) { // holding `order`
+    bool any = false;
+    so_enter(s);
+    so_place *p = so_hold(s);
+    so_wanted *w = p->wanted;
+    so_leave(s);
+    for (; w; w = w->next) {
+        so_enter(s);
+        bool mine = w->removal == removal;
+        if (mine) take_back(w);
+        so_leave(s);
+        if (!mine) continue;
+        so_stream_from from = from_of(w);
+        keep_it(p, &from);
+        any = true;
+    }
+    if (any) { so_enter(s); so_emit(s, SOTTO_EVENT_DOWNLOADS, kind, id, 0); so_leave(s); }
+    so_drop(p);
+    return any;
+}
+u32 so_keep(sotto *s, u32 kind, sotto_id id, bool keep) { // holding `order`. Returns the number of the removal, or 0
     u32 changed = 0;
     so_enter(s);
+    u32 removal = keep ? 0 : ++s->removals ? s->removals : ++s->removals;
     so_place *p = so_hold(s);
     sotto_list *tracks = p->streams ? so_tracks_of(p->library, kind, id) : NULL;
     so_leave(s);
@@ -221,14 +306,18 @@ u32 so_keep(sotto *s, u32 kind, sotto_id id, bool keep) { // from any thread
         so_enter(s);
         so_wanted *w = so_library_tracks(p->library, &tracks->ids[i], 1, &t)
             && (keep ? !t.here : t.here || so_get_setting(s, 'k', name, NULL)) ? want(p, t.id, 0) : NULL;
-        if (w) {
-            w->keep = keep;
-            so_set_setting(s, 'k', name, keep ? "" : NULL, 0); // the download goes on after a restart
-            if (!keep) so_library_set_here(p->library, t.id, false);
-            changed++;
+        bool stays = false;
+        if (w && keep) take_back(w);
+        else if (w) {
+            stays = t.here && !s->commits_failed; // the user may be making room on a full disk
+            w->keep = false;
+            so_set_setting(s, 'k', name, NULL, 0);
+            set_removed(w, removal);
+            so_library_set_here(p->library, t.id, false);
         }
+        changed += w != NULL;
         so_leave(s);
-        if (!w) continue;
+        if (!w || stays) continue;
         so_stream_from from = from_of(w);
         if (!keep) so_stream_drop(p->streams, w->link.hash); else keep_it(p, &from);
     }
@@ -240,7 +329,7 @@ u32 so_keep(sotto *s, u32 kind, sotto_id id, bool keep) { // from any thread
         so_leave(s);
     }
     so_drop(p);
-    return changed;
+    return changed ? removal : 0;
 }
 void so_keep_state(sotto *s, u32 kind, sotto_id id, sotto_download_state *out) {
     so_enter(s);
@@ -304,6 +393,7 @@ void so_replaced(sotto *s, so_place *p, sotto_id id) {
 }
 static void go_on_keeping(sotto *s, so_place *p) { // goes on with downloads that were not finished when the app was closed
     if (!p->streams) return;
+    delete_old_removed(s, p);
     sotto_id *ids = NULL;
     u32 count = 0, room = 0;
     so_enter(s);
@@ -484,7 +574,7 @@ void so_server_turn(sotto *s, u32 todo) {
     so_leave(s);
     if (out) so_sign_out_turn(s, false);
     if (todo & DO_SIGN_IN) so_sign_in_turn(s);
-    if (!(todo & (DO_SWITCH | DO_FILES | DO_CHANGES | DO_FETCH | DO_WAITING | DO_LYRICS | DO_PREFETCH))) return;
+    if (!(todo & (DO_SWITCH | DO_FILES | DO_CHANGES | DO_FETCH | DO_WAITING | DO_LYRICS | DO_PREFETCH | DO_DELETE))) return;
     so_enter(s);
     so_place *p = so_hold(s);
     so_leave(s);
@@ -492,6 +582,7 @@ void so_server_turn(sotto *s, u32 todo) {
     if (todo & (DO_FETCH | DO_SWITCH)) fetch_pictures(s, p);
     if (todo & (DO_LYRICS | DO_SWITCH)) fetch_lyrics(s, p);
     if (todo & DO_PREFETCH) prefetch(s, p);
+    if (todo & DO_DELETE) so_delete_removed(p, false);
     if (todo & (DO_FILES | DO_SWITCH)) look_at_files(s, p, todo & DO_SWITCH);
     if (todo & DO_SWITCH) go_on_keeping(s, p);
     // In this turn, so that a save that is due now writes the change together with what the server has not been told of

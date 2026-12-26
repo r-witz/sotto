@@ -20,7 +20,8 @@ what either side removed goes. This works for a playlist of any length.
 whether it was done. Where that cannot be seen, it asks again. In 9 of 1,284 simulated cases a new playlist or a play then
 exists twice. Nothing is lost.
 
-**Playing.** Tracks play while they arrive, and are kept in the cache. Downloads are kept until they are removed.
+**Playing.** Tracks play while they arrive, and are kept in the cache. Downloads are kept until they are removed. The
+files of a removed download stay for ten more minutes, so that undoing it needs no connection.
 
 **No connection.** When a server has not answered for five seconds, or a sync has failed, `connected` of
 `sotto_get_source` becomes 0. The queue then goes on to the next track that is on the device, or stops where it was if

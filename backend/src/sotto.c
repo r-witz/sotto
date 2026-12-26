@@ -106,6 +106,7 @@ void so_tell(sotto *s, i32 problem) {
 //   f  folders                               x  folders that were removed, until a scan has removed their tracks
 //   k  downloads that are not finished       w  what waits for a server (the library has it too)
 //   h  sources that have music               o  folders of signed-out accounts that are not deleted yet
+//   d  removed downloads whose files are still here, until that can no longer be undone
 enum { RECORD_SET = 1, RECORD_DELETE = 2, SECTION_SETTINGS = 0x53455453 };
 
 so_link *so_table_at(const so_table *t, u64 hash) {
@@ -195,7 +196,7 @@ static bool write_record(so_line *line, const char *key, const void *value, u32 
 }
 // One bad sector must not cost the user their folders and sign-ins, so most settings are in a second file as well. What
 // changes all the time is not.
-static bool is_copied(const char *key) { return key && key[0] != 'k' && strcmp(key, "splayer") && strcmp(key, "splayer of"); }
+static bool is_copied(const char *key) { return key && key[0] != 'k' && key[0] != 'd' && strcmp(key, "splayer") && strcmp(key, "splayer of"); }
 // Both files hold a number that is raised with each change of a copied setting. It tells which of the two is newer. 0:
 // there is no number yet, or it cannot be right.
 static u64 as_number(const void *value, u32 size) { u64 n = value && size == 8 ? so_l64(value) : 0; return n >> 48 ? 0 : n; }
@@ -387,6 +388,7 @@ static i32 commit(sotto *s, so_place *p, bool sync) {
     }
     s->commits_failed++;
     so_emit(s, SOTTO_EVENT_PROBLEM, SOTTO_NOTHING, 0, r ? r : r2);
+    so_make_room(s);
     s->commit_at = so_now() + 60000; // the disk may be full: everything stays in memory, and is tried again in a minute
     so_leave(s);
     return r;
@@ -468,12 +470,18 @@ u32 so_undo_number(sotto *s, u8 what, u32 inner, u32 kind, sotto_id id) {
     if (!inner) return 0;
     if (!++s->undo_count) s->undo_count = 1;
     u32 i = s->undo_count % SO_UNDO;
+    if (s->undo[i].number && s->undo[i].what == UNDO_DOWNLOAD) so_poke(s, DO_DELETE);
+    s->undo[i].until = what == UNDO_DOWNLOAD ? so_now() + so_removal_lasts : 0;
+    if (s->undo[i].until && (!s->undo_at || s->undo[i].until < s->undo_at)) { s->undo_at = s->undo[i].until; so_poke(s, DO_LOOK); }
     s->undo[i].number = s->undo_count;
     s->undo[i].inner = inner;
     s->undo[i].what = what;
     s->undo[i].kind = kind;
     s->undo[i].id = id;
     return s->undo_count;
+}
+void so_make_room(sotto *s) {
+    for (u32 i = 0; i < SO_UNDO; i++) if (s->undo[i].number && s->undo[i].until) { s->undo[i].until = s->undo_at = so_now(); so_poke(s, DO_LOOK); }
 }
 SOTTO_API int32_t sotto_undo(sotto *s, uint32_t change) {
     so_lock(&s->order);
@@ -491,7 +499,7 @@ SOTTO_API int32_t sotto_undo(sotto *s, uint32_t change) {
     }
     so_leave(s);
     if (what == UNDO_PLAYER) done = so_player_undo(s->player, inner);
-    if (what == UNDO_DOWNLOAD) done = so_keep(s, kind, id, true) != 0;
+    if (what == UNDO_DOWNLOAD) done = so_keep_again(s, inner, kind, id);
     so_unlock(&s->order);
     return done ? SOTTO_OK : SOTTO_NOT_FOUND;
 }
@@ -565,6 +573,7 @@ static void switch_source(sotto *s) {
     so_poke(s, DO_SCAN);
     so_leave(s);
     so_unlock(&s->order);
+    so_delete_removed(before, true);
     if (before->server) so_place_leave(before);
     so_settle_metered(s, place);
     so_lock(&s->writing);
@@ -625,6 +634,14 @@ i32 so_turn(sotto *s) {
     if (s->to_tell) so_emit(s, SOTTO_EVENT_PROBLEM, SOTTO_NOTHING, 0, s->to_tell);
     s->to_tell = SOTTO_OK;
     if (s->rescan_at && now >= s->rescan_at) { s->rescan_at = 0; s->scan_wanted = true; todo |= DO_SCAN; }
+    if (s->undo_at && now >= s->undo_at) {
+        s->undo_at = 0;
+        for (u32 i = 0; i < SO_UNDO; i++) {
+            if (!s->undo[i].number || !s->undo[i].until) continue;
+            if (now >= s->undo[i].until) { s->undo[i].number = 0; todo |= DO_DELETE; }
+            else if (!s->undo_at || s->undo[i].until < s->undo_at) s->undo_at = s->undo[i].until;
+        }
+    }
     so_leave(s);
     if (todo & DO_SWITCH) switch_source(s);
     if (todo & (DO_SCAN | DO_SCAN_OVER | DO_SWITCH)) so_scan_turn(s, todo);
@@ -641,7 +658,7 @@ i32 so_turn(sotto *s) {
     so_enter(s);
     now = so_now();
     if (so_mend_waits(s)) wait = until(now, SO_MAX(s->mend_at, 1), wait);
-    wait = until(now, s->sign_out_until, until(now, s->rescan_at, until(now, s->commit_at, wait)));
+    wait = until(now, s->sign_out_until, until(now, s->undo_at, until(now, s->rescan_at, until(now, s->commit_at, wait))));
     if (s->todo) wait = 0;
     so_leave(s);
     return wait;

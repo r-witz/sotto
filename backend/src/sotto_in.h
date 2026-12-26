@@ -42,6 +42,7 @@ typedef struct so_words { struct so_place *place; sotto_id track; so_lyrics text
 // A file of a server, in one quality. The hash of the link is the name of the stream. size is an estimate.
 typedef struct so_wanted {
     so_link link; struct so_wanted *next; struct so_place *place; const char *key; u32 kbps; sotto_id track; u64 size /* about */; bool keep;
+    u32 removal;                    // the download was removed by this one (see so_keep), which can still be undone. 0: it was not
 } so_wanted;
 typedef struct so_changed { so_change_type type; u32 kind; sotto_id id; const char *key; } so_changed;
 // One source: its library, and its server if it has one. After a change of source the old place stays until the app has
@@ -107,7 +108,7 @@ enum {
     DO_WAITING = 256,
     DO_LYRICS = 512,
     DO_MEASURE = 1024,
-    DO_KEEP = 2048,
+    DO_DELETE = 2048,
     DO_SIGN_OUT = 4096,
     DO_PREFETCH = 8192,
     DO_INDEX = 16384,
@@ -212,8 +213,10 @@ struct sotto {
     so_thread measurer;
 
     // For this source only: a change of source empties it.
-    struct { u32 number, inner; u8 what; u32 kind; sotto_id id; } undo[SO_UNDO];
+    struct { u32 number, inner; u8 what; u32 kind; sotto_id id; double until /* 0: no limit */; } undo[SO_UNDO];
     u32 undo_count;                 // the number given out last
+    u32 removals;                   // the number of the last removal of downloads
+    double undo_at;                 // when the next removal can no longer be undone, 0: there is none
 };
 enum { UNDO_LIBRARY = 1, UNDO_PLAYER, UNDO_DOWNLOAD };
 
@@ -279,7 +282,12 @@ void so_measure_end(sotto *s);
 // For the player: opens a track of this source.
 i32 so_place_sound(so_place *p, sotto_id track, const volatile bool *stop, so_sound_in *out);
 sotto_list *so_tracks_of(so_library *l, u32 kind, sotto_id id);     // in the order of the album, playlist ... With the lock
-u32 so_keep(sotto *s, u32 kind, sotto_id id, bool keep);            // takes the lock itself, as does so_keep_state
+// These take the lock themselves. A removal gives a number, and its files stay until it can no longer be undone.
+u32 so_keep(sotto *s, u32 kind, sotto_id id, bool keep);
+bool so_keep_again(sotto *s, u32 removal, u32 kind, sotto_id id);
+void so_delete_removed(so_place *p, bool all);                      // on the core thread. all: also those that could still be undone
+void so_make_room(sotto *s);                                        // with the lock: deletes them soon, as the disk is full
+extern double so_removal_lasts;                                     // ms; tests make it short
 void so_keep_state(sotto *s, u32 kind, sotto_id id, sotto_download_state *out);
 
 void so_send_changes(sotto *s, so_place *p);                        // to the server

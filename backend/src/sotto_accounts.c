@@ -149,6 +149,7 @@ void so_account_delete(sotto *s, const char *name, bool used) { // deletes an ac
     so_set_setting(s, 'w', name, NULL, 0);
     so_set_setting(s, 'h', name, NULL, 0);
     so_forget_settings(s, 'k', name);
+    so_forget_settings(s, 'd', name);
     so_leave(s);
     // All pictures go: they do not say which account they belong to, and they can be made again.
     if (s->pictures) so_pictures_clear(s->pictures); else if (s->cache) so_cache_clear(s->cache);

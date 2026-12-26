@@ -1169,6 +1169,110 @@ static void server_gone(bool hand) {
     fake_free(&k);
 }
 static void gone(void) { server_gone(false); server_gone(true); }
+// Files in the folder of downloads, in all accounts.
+static u32 downloads_in(const char *data) {
+    char command[2000];
+    unsigned n = 0;
+    snprintf(command, sizeof command, "find '%s' -path '*/files/*' -type f | wc -l", data);
+    FILE *p = popen(command, "r");
+    CHECK(p && fscanf(p, "%u", &n) == 1);
+    if (p) pclose(p);
+    return n;
+}
+// A removed download can be undone without the server. Its files go when that is over, when the app is closed, and at the
+// next start if it was killed.
+extern double so_removal_lasts; // see sotto_in.h
+static void removed(void) {
+    front f;
+    fake k;
+    char data[600], killed[600], command[2000], secret[sizeof k.secret];
+    snprintf(data, sizeof data, "%s", at("removed"));
+    snprintf(killed, sizeof killed, "%s", at("removed killed"));
+    double lasts = so_removal_lasts;
+    front_init(&f);
+    fake_start(&k, &f, false);
+    sotto *s = open_it(&f, data, NULL, true);
+    sign_in_as(&f, &k, "me");
+    sotto_id album = first_of(s, SOTTO_ALBUM, SOTTO_EVERYTHING, 0), one = first_of(s, SOTTO_TRACK, SOTTO_ALBUM, album);
+    sotto_download_state d;
+#define SOME(n) do { for (u32 i_ = 0; i_ < (n); i_++) { front_read(&f); sotto_pump(s, 4); fake_step(&k); } } while (0)
+#define ALL_HERE() (sotto_get_download(s, SOTTO_ALBUM, album, &d), d.tracks && d.done == d.tracks && !d.running)
+    sotto_download(s, SOTTO_ALBUM, album, 1);
+    PUMP_UNTIL_(&f, &k, ALL_HERE());
+    SOME(40);
+    u32 files = d.tracks, asked = k.streams;
+    CHECK(downloads_in(data) == files, "%u of %u", downloads_in(data), files);
+
+    // Another album, which stays.
+    sotto_list *albums = sotto_get_list(s, SOTTO_ALBUM, SOTTO_EVERYTHING, 0, SOTTO_SORT_OWN, SOTTO_FILTER_NONE, "");
+    sotto_id other = albums->ids[1];
+    sotto_free_list(albums);
+    sotto_download(s, SOTTO_ALBUM, other, 1);
+    PUMP_UNTIL_(&f, &k, (sotto_get_download(s, SOTTO_ALBUM, other, &d), d.done == d.tracks && !d.running));
+    SOME(40);
+    u32 others = d.tracks;
+    files += others;
+    asked = k.streams;
+
+    // Undone at once, and again after a track of it was removed alone: only that one is touched by its own undo.
+    u32 change = sotto_download(s, SOTTO_ALBUM, album, 0);
+    SOME(40);
+    sotto_get_download(s, SOTTO_ALBUM, album, &d);
+    CHECK(change && !d.done && !d.running && downloads_in(data) == files, "%u done, %u files", d.done, downloads_in(data));
+    CHECK(!sotto_undo(s, change) && ALL_HERE() && k.streams == asked, "%u of %u, %u requests", d.done, d.tracks, k.streams - asked);
+    u32 first = sotto_download(s, SOTTO_TRACK, one, 0), rest = sotto_download(s, SOTTO_ALBUM, album, 0);
+    CHECK(first && rest && !sotto_undo(s, first) && (sotto_get_download(s, SOTTO_ALBUM, album, &d), d.done == 1), "%u", d.done);
+    // Wanted again without undo: nothing is left to undo, and nothing is loaded.
+    CHECK(!sotto_download(s, SOTTO_ALBUM, album, 1) && ALL_HERE() && sotto_undo(s, rest) == SOTTO_NOT_FOUND);
+    SOME(40);
+    CHECK(downloads_in(data) == files && k.streams == asked);
+
+    // Killed after a removal: the copy is what the disk held then.
+    change = sotto_download(s, SOTTO_ALBUM, album, 0);
+    sotto_rest(s);
+    SOME(40);
+    snprintf(command, sizeof command, "cp -r '%s' '%s'", data, killed);
+    CHECK(!system(command) && downloads_in(killed) == files);
+    memcpy(secret, k.secret, sizeof secret);
+    CHECK(!sotto_undo(s, change) && ALL_HERE());
+
+    // The time is over. A second removal lasts longer than the first.
+    so_removal_lasts = 300;
+    change = sotto_download(s, SOTTO_TRACK, one, 0);
+    so_removal_lasts = lasts;
+    rest = sotto_download(s, SOTTO_ALBUM, album, 0);
+    PUMP_UNTIL_(&f, &k, downloads_in(data) == files - 1);
+    SOME(40);
+    CHECK(downloads_in(data) == files - 1 && sotto_undo(s, change) == SOTTO_NOT_FOUND && !sotto_undo(s, rest));
+    CHECK((sotto_get_download(s, SOTTO_ALBUM, album, &d), d.done == d.tracks - 1), "%u", d.done);
+    // Too many other changes since.
+    change = sotto_download(s, SOTTO_ALBUM, album, 0);
+    for (u32 i = 0; i < 32; i++) sotto_like(s, SOTTO_TRACK, one, i % 2 == 0);
+    PUMP_UNTIL_(&f, &k, downloads_in(data) == others);
+    CHECK(sotto_undo(s, change) == SOTTO_NOT_FOUND);
+    // Closed.
+    sotto_download(s, SOTTO_ALBUM, album, 1);
+    PUMP_UNTIL_(&f, &k, ALL_HERE());
+    CHECK(downloads_in(data) == files && sotto_download(s, SOTTO_ALBUM, album, 0));
+    fake_stop(&k, false);
+    sotto_close(s);
+    fake_free(&k);
+    CHECK(downloads_in(data) == others, "%u files are left", downloads_in(data));
+
+    front_init(&f);
+    fake_start(&k, &f, false);
+    memcpy(k.secret, secret, sizeof secret);
+    s = open_it(&f, killed, NULL, true);
+    PUMP_UNTIL_(&f, &k, downloads_in(killed) == others);
+    SOME(40);
+    sotto_get_download(s, SOTTO_ALBUM, album, &d);
+    CHECK(!d.done && !d.running && downloads_in(killed) == others && !k.streams, "%u done, %u files", d.done, downloads_in(killed));
+#undef SOME
+#undef ALL_HERE
+    fake_stop(&k, false);
+    sotto_close(s);
+    fake_free(&k);
+}
 static void accounts(void) {
     front f;
     fake k;
@@ -1946,6 +2050,7 @@ int main(int argc, char **argv) {
     part(only, "far", far_by_hand, 16);
     part(only, "lists", lists_far, 24);
     part(only, "gone", gone, 0);
+    part(only, "removed", removed, 0);
     part(only, "disk", full_disk, 31);
     part(only, "accounts", accounts, 45);
     part(only, "damage", damage, 1007);

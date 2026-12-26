@@ -506,6 +506,7 @@ void so_place_leave(so_place *p) {
 }
 void so_place_close(so_place *p) {
     sotto *s = p->home;
+    if (!p->forget) so_delete_removed(p, true);
     if (p->streams) so_streams_close(p->streams); // before the server, as streams point into it
     so_place_leave(p);
     so_server_free(p->server);

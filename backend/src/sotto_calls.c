@@ -388,10 +388,12 @@ SOTTO_API void sotto_set_home_order(sotto *s, const uint8_t section[4], const ui
 }
 
 SOTTO_API uint32_t sotto_download(sotto *s, uint32_t kind, sotto_id id, int32_t keep) {
-    if (!so_keep(s, kind, id, keep != 0) || keep) return 0;
+    so_lock(&s->order);
+    u32 removal = so_keep(s, kind, id, keep != 0);
     so_enter(s);
-    u32 number = so_undo_number(s, UNDO_DOWNLOAD, 1, kind, id);
+    u32 number = so_undo_number(s, UNDO_DOWNLOAD, removal, kind, id);
     so_leave(s);
+    so_unlock(&s->order);
     return number;
 }
 SOTTO_API void sotto_get_download(sotto *s, uint32_t kind, sotto_id id, sotto_download_state *out) {
