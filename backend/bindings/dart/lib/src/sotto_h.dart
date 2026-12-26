@@ -122,6 +122,13 @@ final class sotto_list extends Struct {
   external Pointer<Uint8> kinds;
 }
 
+final class sotto_mark extends Struct {
+  @Uint32()
+  external int index;
+  @Uint32()
+  external int value;
+}
+
 final class sotto_format extends Struct {
   @Uint32()
   external int codec;
@@ -455,6 +462,8 @@ external Pointer<sotto_list> sotto_get_list(Pointer<sotto> s, int what, int of, 
 external Pointer<sotto_list> sotto_most_played(Pointer<sotto> s, int artist, int limit);
 @Native<Pointer<sotto_list> Function(Pointer<sotto>, Uint32, Uint32, Uint32)>()
 external Pointer<sotto_list> sotto_similar(Pointer<sotto> s, int kind, int id, int limit);
+@Native<Uint32 Function(Pointer<sotto>, Uint32, Pointer<Uint32>, Uint32, Uint32, Pointer<sotto_mark>, Uint32)>()
+external int sotto_get_marks(Pointer<sotto> s, int kind, Pointer<Uint32> ids, int count, int sort, Pointer<sotto_mark> out, int most);
 @Native<Pointer<Char> Function(Uint32)>()
 external Pointer<Char> sotto_codec_name(int codec);
 @Native<Uint32 Function(Pointer<sotto>, Pointer<Uint32>, Uint32, Pointer<sotto_track>)>()

@@ -8,6 +8,7 @@ import { Native } from './native.js';
 
 const BUDGET = 8, RATE = 48000, CHANNELS = 2, ROOM = 65536;
 const FADE = 1000; // ms that the output keeps running after a pause, for samples on their way and the end of the fade
+const MARKS = 512; // the most marks for a scroll bar
 const HOME = 4; // the number of sections that can be ordered on the home page. The fifth is only shown until something has been played
 const BAD_ARGUMENT = -1, NO_MEMORY = -2, NOT_FOUND = -4, NOT_ALLOWED = -5, NOT_SUPPORTED = -12;
 
@@ -183,6 +184,10 @@ const calls = {
     const all = list(native.struct('sotto_list', at), first);
     x.sotto_free_list(at);
     return all;
+  },
+  marks(kind, ids, sort) {
+    const to = native.take(MARKS * 8), n = native.call('sotto_get_marks', s, kind, ids, ids.length, sort, to, MARKS);
+    return native.rows('sotto_mark', to, n);
   },
   rows: (kind, ids, kinds) => rows(kind, Uint32Array.from(ids), kind === V.SOTTO_MIXED ? sized(Uint8Array.from(kinds), ids.length) : null),
   search(text, limit, first) {

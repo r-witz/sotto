@@ -157,6 +157,12 @@ pub const SOTTO_SORT_COUNT: u32 = 5;
 pub const SOTTO_FILTER_NONE: u32 = 0;
 pub const SOTTO_FILTER_HERE: u32 = 1;
 pub const SOTTO_FILTER_HIRES: u32 = 2;
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct sotto_mark {
+    pub index: u32,
+    pub value: u32,
+}
 pub const SOTTO_CODEC_UNKNOWN: u32 = 0;
 pub const SOTTO_CODEC_PCM: u32 = 1;
 pub const SOTTO_CODEC_FLAC: u32 = 2;
@@ -428,6 +434,7 @@ unsafe extern "C" {
     pub fn sotto_get_list(s: *mut sotto, what: u32, of: u32, id: sotto_id, sort: u32, filter: u32, find: *const c_char) -> *mut sotto_list;
     pub fn sotto_most_played(s: *mut sotto, artist: sotto_id, limit: u32) -> *mut sotto_list;
     pub fn sotto_similar(s: *mut sotto, kind: u32, id: sotto_id, limit: u32) -> *mut sotto_list;
+    pub fn sotto_get_marks(s: *mut sotto, kind: u32, ids: *const sotto_id, count: u32, sort: u32, out: *mut sotto_mark, most: u32) -> u32;
     pub fn sotto_codec_name(codec: u32) -> *const c_char;
     pub fn sotto_get_tracks(s: *mut sotto, ids: *const sotto_id, count: u32, out: *mut sotto_track) -> u32;
     pub fn sotto_get_albums(s: *mut sotto, ids: *const sotto_id, count: u32, out: *mut sotto_album) -> u32;

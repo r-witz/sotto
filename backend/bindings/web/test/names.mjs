@@ -27,7 +27,7 @@ console.log('not given to a page:', others.join(' '));
 
 // ---- Fields ----
 const fields = (type) => [...new RegExp(`interface ${type} \\{([^}]*)\\}`).exec(types)[1].replace(/\/\*.*?\*\//g, '').matchAll(/(\w+)\??:/g)].map(([, name]) => name);
-for (const type of ['Format', 'Track', 'Album', 'Artist', 'Playlist', 'Tile', 'Row', 'SourceState', 'ScanState', 'SignInState', 'PlayerState', 'SoundState', 'PathState', 'DownloadState', 'EventInfo']) {
+for (const type of ['Format', 'Track', 'Album', 'Artist', 'Playlist', 'Tile', 'Row', 'Mark', 'SourceState', 'ScanState', 'SignInState', 'PlayerState', 'SoundState', 'PathState', 'DownloadState', 'EventInfo']) {
   const struct = { SourceState: 'source', PlayerState: 'player', SoundState: 'sound', PathState: 'path', EventInfo: 'event' }[type] ?? type.replace(/[A-Z]/g, (c, i) => (i ? '_' : '') + c.toLowerCase());
   same(type, fields(type), Object.keys(structs['sotto_' + struct].fields).map(camel));
 }

@@ -69,6 +69,9 @@ export declare class List<R> {
   load(from: number, to: number): Promise<void>;
   onrows: ((from: number, to: number) => void) | null;
 }
+/** The first item that a mark stands for, and by name or artist the first letter as a capital ('#' for digits and signs) in the form of codePointAt(); by
+ * year or date added the year; by count the number of albums. 0: none of these, such as an unknown year or a Chinese name. */
+export interface Mark { index: number; value: number }
 export interface Results {
   best: Row | null; tracks: List<Track>; albums: List<Album>; artists: List<Artist>; playlists: List<Playlist>;
   lyrics: List<Track>;
@@ -186,6 +189,8 @@ export declare class Sotto {
   rows<K extends keyof RowOf>(kind: K, ids: Uint32Array, kinds?: Uint8Array): Promise<RowOf[K][]>;
   mostPlayed(artist: Id, limit?: number): Promise<List<Track>>;
   similar<K extends 2 | 3>(kind: K, id: Id, limit?: number): Promise<List<RowOf[K]>>;
+  /** Where each letter or year begins in a list that was requested with this sort, for a fast scroll bar. Sort.OWN has no marks. */
+  marks(list: List<unknown>, sort: Sort): Promise<Mark[]>;
   recentSearches(): Promise<List<Row>>;
   pins(): Promise<List<Row>>;
   recent(limit?: number): Promise<List<Row>>;

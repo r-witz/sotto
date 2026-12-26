@@ -433,6 +433,44 @@ sotto_list *so_library_list(so_library *l, u32 what, u32 of, sotto_id id, u32 so
     return x;
 }
 
+// ---- Marks for a fast scroll bar ----
+static u32 letter_of(u32 start) { // see so_text_sort_key
+    char room[4] = { (char)(start >> 24), (char)(start >> 16), (char)(start >> 8), (char)start };
+    const char *p = room;
+    if (start >> 24 < 'a' || start >> 24 == 0xff) return '#';
+    u32 c = so_utf8_next(&p, room + 4);
+    bool chinese = (c >= 0x3400 && c < 0xa000) || (c >= 0xf900 && c < 0xfb00) || c >= 0x20000;
+    bool latin = c <= 'z', greek = c >= 0x3b1 && c <= 0x3c9, cyrillic = c >= 0x430 && c <= 0x44f;
+    return chinese ? 0 : latin || greek || cyrillic ? c - 0x20 : c >= 0x450 && c <= 0x45f ? c - 0x50 : c >= 0x561 && c <= 0x586 /* Armenian */ ? c - 0x30 : c;
+}
+static u32 year_of(u32 date) { return date ? 1970 + (date / 86400 * 4 + 2) / 1461 : 0; }
+static u32 mark_of(const so_library *l, u32 kind, u32 id, u32 sort) {
+    bool named = sort == SOTTO_SORT_NAME || sort == SOTTO_SORT_ARTIST;
+    if (kind == SOTTO_TRACK) {
+        const so_album *a = album(l, part(l, track(l, id)->part)->album);
+        if (sort == SOTTO_SORT_NAME) return letter_of(more(l, id)->start);
+        if (sort == SOTTO_SORT_ARTIST) return a->artist_id ? letter_of(artist(l, a->artist_id)->start) : 0;
+        return sort == SOTTO_SORT_YEAR ? a->year : year_of(so_is_loose(l, id) ? track(l, id)->added : a->added);
+    }
+    if (kind == SOTTO_ALBUM) {
+        const so_album *a = album(l, id);
+        if (sort == SOTTO_SORT_NAME) return letter_of(a->start);
+        if (sort == SOTTO_SORT_ARTIST) return a->artist_id ? letter_of(artist(l, a->artist_id)->start) : 0;
+        return sort == SOTTO_SORT_YEAR ? a->year : year_of(a->added);
+    }
+    if (kind == SOTTO_ARTIST) return named ? letter_of(artist(l, id)->start) : sort == SOTTO_SORT_COUNT ? artist(l, id)->albums : year_of(artist(l, id)->added);
+    return named && id != L_LIKED ? letter_of(so_start_of(text_of(l, l->lists[id].title), true)) : 0;
+}
+u32 so_library_marks(so_library *l, u32 kind, const sotto_id *ids, u32 from, u32 to, u32 sort, sotto_mark *out, u32 found, u32 most) {
+    so_settle(l);
+    if (sort == SOTTO_SORT_OWN || sort > SOTTO_SORT_COUNT) return found;
+    for (u32 i = from; i < to && found < most; i++) {
+        u32 id = so_visible(l, kind, ids[i]), value = id ? mark_of(l, kind, id, sort) : 0;
+        if (id && (!found || out[found - 1].value != value)) out[found++] = (sotto_mark){ i, value };
+    }
+    return found;
+}
+
 // ---- Rows ----
 static inline sotto_format format_out(const so_library *l, u32 f, u32 kbps) {
     const so_format *x = format(l, f);

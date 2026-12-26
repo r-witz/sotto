@@ -112,6 +112,9 @@ bool so_library_knows_folder(so_library *l, so_str folder, u32 *row);
 sotto_list *so_library_list(so_library *l, u32 what, u32 of, sotto_id id, u32 sort, u32 filter, const char *find);
 sotto_list *so_library_most_played(so_library *l, sotto_id artist, u32 limit);
 sotto_list *so_library_similar(so_library *l, u32 kind, sotto_id id, u32 limit);
+// For sotto_get_marks, in slices: looks at the ids between from and to. out has `found` marks already. Returns how many it
+// has now.
+u32 so_library_marks(so_library *l, u32 kind, const sotto_id *ids, u32 from, u32 to, u32 sort, sotto_mark *out, u32 found, u32 most);
 u32 so_library_tracks(so_library *l, const sotto_id *ids, u32 count, sotto_track *out);
 void so_library_groups(so_library *l, const sotto_id *tracks, u32 count, u32 *artists, u32 *albums); // only these two for each track; 0: none, or not known
 u32 so_library_albums(so_library *l, const sotto_id *ids, u32 count, sotto_album *out);

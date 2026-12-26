@@ -187,6 +187,7 @@ export class Sotto {
   pins() { return this.listOf('pins', []); }
   recent(limit = 20) { return this.listOf('recent', [limit]); }
   home(section, limit = 20) { return this.listOf('home', [section, limit]); }
+  marks(list, sort) { return this.ask('marks', list.kind, list.ids, sort); }
   async search(text, limit = 50, first = 20) {
     const found = await this.ask('search', text, limit, first);
     for (const what of ['tracks', 'albums', 'artists', 'playlists', 'lyrics']) found[what] = new List(this, found[what]);

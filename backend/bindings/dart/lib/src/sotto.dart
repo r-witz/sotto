@@ -240,6 +240,14 @@ final class Sotto implements Finalizable {
   Rows<Album> similarAlbums(int album, int limit) => _rows(sotto_similar(_open, Kind.album.index, album, limit), _readAlbums);
   Rows<Artist> similarArtists(int artist, int limit) => _rows(sotto_similar(_open, Kind.artist.index, artist, limit), _readArtists);
 
+  /// Where each letter or year begins in a list that was requested with this [sort], for a fast scroll bar. [Sort.own] has no marks.
+  List<Mark> marks(Rows<Item> list, Sort sort) => using((a) {
+    const most = 512;
+    final ids = a<Uint32>(list.length + 1)..asTypedList(list.length).setAll(0, list._ids), out = a<sotto_mark>(most);
+    final count = sotto_get_marks(_open, list._kinds.first, ids, list.length, sort.index, out, most);
+    return [for (var i = 0; i < count; i++) (index: out[i].index, value: out[i].value)];
+  });
+
   Rows<Row> get pins => _rows(sotto_pins(_open), _readRows);
 
   /// The albums, playlists and artists that were played, the latest first.

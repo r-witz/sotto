@@ -318,6 +318,14 @@ final class Tile extends Item {
   final int albums, cover;
 }
 
+/// The beginning of a letter or a year in a list: the first item it stands for, and
+/// - by name or artist: the first letter as a capital, as a Unicode character, with '#' for digits and signs
+/// - by year or date added: the year
+/// - by count: the number of albums
+///
+/// 0 stands for none of these, such as an unknown year or a Chinese name.
+typedef Mark = ({int index, int value});
+
 /// A row of any kind, for lists that mix kinds.
 final class Row extends Item {
   const Row(super.kind, super.id, {required this.cover, required this.count, required this.title, required this.subtitle, required this.played});

@@ -2134,6 +2134,54 @@ static void server_hears(void) {
     old_sections_free();
 }
 
+static const char *marks_of(so_library *l, u32 kind, u32 sort, u32 slice, u32 most) { // each as INDEX:VALUE, letters as such
+    static char out[400];
+    u32 used = 0, found = 0;
+    sotto_mark m[20];
+    sotto_list *x = so_library_list(l, kind, SOTTO_EVERYTHING, 0, sort, 0, "");
+    for (u32 i = 0; i < x->count; i += slice) found = so_library_marks(l, kind, x->ids, i, SO_MIN(i + slice, x->count), sort, m, found, most);
+    for (u32 i = 0; i < found; i++)
+        used += (u32)snprintf(out + used, sizeof out - used, m[i].value < 128 && m[i].value > 32 ? "%u:%c " : "%u:%u ", m[i].index, m[i].value);
+    out[used] = 0;
+    so_free(x);
+    return out;
+}
+static void marks_of_lists(void) { // for a fast scroll bar
+    static const struct { const char *title, *album, *artist; u32 year, added; } of[] = {
+        { "Rain", "99 Red Balloons", "The Zebras", 1983, 1767225599 /* the last second of 2025 */ }, { "rain", "Äpfel", "Abba", 0, 1767225600 },
+        { "Sun", "apples", "Abba", 1983, 1735689600 /* the first second of 2025 */ }, { "sun", "The Zoo", "Zoé", 1999, 1735689599 },
+        { "Два", "Любэ", "Кино", 1999, 1735689599 }, { "1", "あお", "山", 2001, 1735689599 }, { "2", "東京", "山", 2001, 1735689599 },
+        { "?", "!!!", "Ø", 2001, 1735689599 }, { "Alone", "", "Ωmega", 2002, 1767225600 } };
+    static so_track_in t[SO_LEN(of)];
+    static char key[SO_LEN(of)][20];
+    disk d = { 0 };
+    for (u32 i = 0; i < SO_LEN(of); i++) {
+        snprintf(key[i], sizeof key[i], "m/%u/1", i);
+        t[i] = track_in(key[i], of[i].title, of[i].artist, of[i].album);
+        t[i].year = of[i].year;
+        t[i].added = of[i].added;
+    }
+    so_library *l = library_with(&d, t, SO_LEN(of), 0);
+    so_library_new_playlist(l, "Évening");
+    so_library_new_playlist(l, "early");
+    static const struct { u32 kind, sort; const char *marks; } should[] = {
+        { SOTTO_ALBUM, SOTTO_SORT_NAME, "0:# 1:A 3:Z 4:1051 5:12354 6:0 7:# " }, { SOTTO_ALBUM, SOTTO_SORT_ARTIST, "0:A 2:O 3:Z 5:1050 6:0 " },
+        { SOTTO_ALBUM, SOTTO_SORT_YEAR, "0:2001 3:1999 5:1983 7:0 " }, { SOTTO_ALBUM, SOTTO_SORT_ADDED, "0:2026 1:2025 3:2024 " },
+        { SOTTO_ALBUM, SOTTO_SORT_OWN, "" }, { SOTTO_ARTIST, SOTTO_SORT_NAME, "0:A 1:O 2:Z 4:937 5:1050 6:0 " },
+        { SOTTO_ARTIST, SOTTO_SORT_COUNT, "0:2 2:1 6:0 " }, { SOTTO_TRACK, SOTTO_SORT_NAME, "0:# 2:A 3:R 5:S 7:1044 8:# " },
+        { SOTTO_TRACK, SOTTO_SORT_YEAR, "0:2002 1:2001 4:1999 6:1983 8:0 " }, { SOTTO_TRACK, SOTTO_SORT_ADDED, "0:2026 2:2025 4:2024 " },
+        { SOTTO_PLAYLIST, SOTTO_SORT_NAME, "0:0 1:E " }, { SOTTO_GENRE, SOTTO_SORT_NAME, "" } };
+    for (u32 i = 0; i < SO_LEN(should); i++) for (u32 slice = 2; slice < 100; slice *= 7) {
+        const char *is = marks_of(l, should[i].kind, should[i].sort, slice, 20);
+        CHECK(!strcmp(is, should[i].marks), "list of %u by %u: %s, not %s", should[i].kind, should[i].sort, is, should[i].marks);
+    }
+    CHECK(!strcmp(marks_of(l, SOTTO_ALBUM, SOTTO_SORT_NAME, 1, 2), "0:# 1:A "));
+    sotto_mark none;
+    CHECK(!so_library_marks(l, SOTTO_ALBUM, (u32[]){ 0, 9999, UINT32_MAX }, 0, 3, SOTTO_SORT_NAME, &none, 0, 1));
+    so_library_close(l);
+    disk_free(&d);
+    old_sections_free();
+}
 static void called_like_a_disc(void) { // songs of an album called LP3 are not on disc 3
     static so_track_in t[2];
     disk d = { 0 };
@@ -2378,6 +2426,7 @@ int main(int argc, char **argv) {
     one_hash();
     one_of_everything();
     server_hears();
+    marks_of_lists();
     called_like_a_disc();
     heart_moved_and_undone();
     early_search();

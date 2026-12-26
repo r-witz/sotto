@@ -201,6 +201,7 @@ SOTTO_API void sotto_http_done(sotto *s, uint64_t id, int32_t problem) { so_net 
 
 // ---- Lists and rows ----
 #define ASK(type, call) so_enter(s); type result = call; so_leave(s); return result
+#define SLICE 4096u // of a long list, so that others get the lock in between
 // What was just opened or came in with a scan can only be found once it is in the search index. This adds to the index
 // in slices, so that others get the lock in between, for at most about 10 ms. The core thread adds the rest, and then
 // an event says that more may be found.
@@ -223,6 +224,15 @@ SOTTO_API sotto_list *sotto_most_played(sotto *s, sotto_id artist, uint32_t limi
 }
 SOTTO_API sotto_list *sotto_similar(sotto *s, uint32_t kind, sotto_id id, uint32_t limit) {
     ASK(sotto_list *, so_library_similar(s->place->library, kind, id, limit));
+}
+SOTTO_API uint32_t sotto_get_marks(sotto *s, uint32_t kind, const sotto_id *ids, uint32_t count, uint32_t sort, sotto_mark *out, uint32_t most) {
+    u32 found = 0;
+    for (u32 at = 0; at < count; at += SO_MIN(count - at, SLICE)) {
+        so_enter(s);
+        found = so_library_marks(s->place->library, kind, ids, at, at + SO_MIN(count - at, SLICE), sort, out, found, most);
+        so_leave(s);
+    }
+    return found;
 }
 SOTTO_API uint32_t sotto_get_tracks(sotto *s, const sotto_id *ids, uint32_t count, sotto_track *out) {
     ASK(u32, so_library_tracks(s->place->library, ids, count, out));

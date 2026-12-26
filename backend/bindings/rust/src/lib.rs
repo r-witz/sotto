@@ -324,6 +324,14 @@ impl Sotto {
     pub fn most_played(&self, artist: ArtistId, limit: u32) -> List<TrackId> { unsafe { List::new(sys::sotto_most_played(self.raw(), artist.get(), limit)) } }
     /// Albums similar to an album, or artists similar to an artist.
     pub fn similar<I: Alike>(&self, to: I, limit: u32) -> List<I> { unsafe { List::new(sys::sotto_similar(self.raw(), I::KIND, to.into().raw().1, limit)) } }
+    /// Where each letter or year begins in a list that was requested with this `sort`, for a fast scroll bar. [`Sort::OWN`] has no marks.
+    pub fn marks<I: Id>(&self, list: &[I], sort: Sort) -> Vec<Mark> {
+        const MOST: usize = 512;
+        let mut marks: Vec<sys::sotto_mark> = Vec::with_capacity(MOST);
+        // An id is a u32 that is not 0. The library fills as many marks as it returns.
+        unsafe { let n = sys::sotto_get_marks(self.raw(), I::KIND, list.as_ptr().cast(), rows::count(list), sort.0, marks.as_mut_ptr(), MOST as u32); marks.set_len(n as usize); }
+        marks.into_iter().map(|m| Mark { index: m.index as usize, value: m.value }).collect()
+    }
     /// Searches everything, and returns at most `limit` results of each kind. 0 stands for 50.
     pub fn search(&self, words: &str, limit: u32) -> Results { unsafe { Results::new(sys::sotto_search(self.raw(), given(words).as_ptr(), limit)) } }
     /// Adds something that was opened from the results to [`recent_searches`](Self::recent_searches).

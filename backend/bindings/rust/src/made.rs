@@ -31,6 +31,16 @@ macro_rules! owned { ($($name:ident $(<$t:ident>)? $free:ident)*) => { $(
 )* } }
 owned!(List<I> sotto_free_list Mixed sotto_free_list Results sotto_free_results Queue sotto_free_queue);
 
+/// The beginning of a letter or a year in a list. See [`Sotto::marks`](crate::Sotto::marks).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Mark {
+    /// The first item of the list that it stands for.
+    pub index: usize,
+    /// Sorted by name or artist: the first letter as a capital, as a Unicode character, with '#' for digits and signs. By year or date added: the year. By
+    /// count: the number of albums. 0: none of these, such as an unknown year or a Chinese name.
+    pub value: u32,
+}
+
 /// Ids of one kind, as a slice. A list never changes: request a new one when an event says that lists have changed.
 pub struct List<I> { raw: NonNull<sys::sotto_list>, of: PhantomData<I> }
 impl<I: Id> List<I> {

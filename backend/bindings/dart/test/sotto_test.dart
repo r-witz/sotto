@@ -44,6 +44,8 @@ void main() {
     expect(s.trackPath(t.id), '$music/坂本龍一/Album 1/01 🎵.wav');
     expect(s.track(t.id)!.title, t.title);
     expect(s.artists(sort: Sort.name).map((a) => a.name), unorderedEquals(names));
+    expect(s.marks(albums, Sort.name), [(index: 0, value: 'A'.codeUnitAt(0))]);
+    expect(s.marks(s.albums(sort: Sort.year), Sort.year).first, (index: 0, value: 1985));
     expect(s.albums(of: s.artists().firstWhere((a) => a.name == 'Björk')), hasLength(2));
     expect(s.albums(find: 'bjork'), hasLength(2));
     expect(s.genres().single.albums, 6);

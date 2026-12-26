@@ -320,6 +320,18 @@ SOTTO_API sotto_list *sotto_get_list(sotto *s, uint32_t what, uint32_t of, sotto
 SOTTO_API sotto_list *sotto_most_played(sotto *s, sotto_id artist, uint32_t limit);
 SOTTO_API sotto_list *sotto_similar(sotto *s, uint32_t kind, sotto_id id, uint32_t limit); // albums like an album, or artists like an artist
 
+// Where each letter or year begins in a list, for a fast scroll bar.
+// value depends on how the list was sorted:
+//   NAME, ARTIST   the first letter as a capital, a Unicode character. '#': a digit or a sign. "The" and the like are
+//                  skipped, and the accents are gone, as in the order of the list
+//   YEAR, ADDED    the year
+//   COUNT          the number of albums
+// 0: none of these, for example an unknown year, or a Chinese name, as there are thousands of first characters.
+typedef struct sotto_mark { uint32_t index, value; } sotto_mark;
+// kind, ids, count, sort: the list, and the sort that you asked for; SOTTO_SORT_OWN has no marks. Returns how many of the
+// most places in out were filled.
+SOTTO_API uint32_t sotto_get_marks(sotto *s, uint32_t kind, const sotto_id *ids, uint32_t count, uint32_t sort, sotto_mark *out, uint32_t most);
+
 // ---------------------------------------------------------------------------------------------------------------
 // Library: rows, the details of what is in a list
 

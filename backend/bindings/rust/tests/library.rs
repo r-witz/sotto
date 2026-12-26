@@ -94,6 +94,10 @@ fn list_search_change() {
     assert!(library.search(first.title(), 0).tracks().iter().any(|&id| library.row(id).unwrap().title() == first.title()));
     let album = library.row(first.album().unwrap()).unwrap();
     assert_eq!(library.list::<TrackId>(first.album().unwrap(), Sort::OWN, Filter::NONE, "").len(), album.tracks() as usize);
+    let named = library.list::<TrackId>(Item::Everything, Sort::NAME, Filter::NONE, "");
+    let marks = library.marks(&named, Sort::NAME);
+    assert_eq!((marks[0].index, char::from_u32(marks[0].value)), (0, library.row(named[0]).unwrap().title().chars().next()));
+    assert!(library.marks(&named, Sort::OWN).is_empty());
     assert_eq!(library.mixed(&[first.album().unwrap().into()])[0].unwrap().title(), album.title());
 
     let mine = library.new_playlist("Mine").unwrap();
