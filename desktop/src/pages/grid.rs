@@ -6,7 +6,7 @@ use crate::music::{Covers, Music};
 use crate::router::{Route, Router};
 use crate::shared::tokens::{Sizes, columns};
 use crate::theme::Theme;
-use crate::ui::{Cursor, GRID, Place, TILE_TEXT, VirtualRows, device_pixels, reveal, step};
+use crate::ui::{Cursor, GRID, Place, ShowMenu, TILE_TEXT, VirtualRows, device_pixels, reveal, step};
 use gpui::{
     AnyElement, App, Bounds, Context, IntoElement, KeyDownEvent, Pixels, Render, Role, ScrollHandle, SharedString, Window, div, point, prelude::*,
     px, size,
@@ -18,6 +18,9 @@ use std::rc::Rc;
 /// Rows of covers that go to the graphics card before they come into view, and rows whose covers are decoded early.
 const NEAR: usize = 2;
 const FAR: usize = 6;
+
+/// How much of what is above the first row comes into view with it.
+pub const ABOVE_FIRST: f32 = 150.;
 
 /// How the tiles of a kind lie on a page.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -122,6 +125,8 @@ pub struct Grid<K> {
     /// A second line for each item, where it is not the usual one.
     details: Vec<String>,
     second: Second,
+    /// Shows only as many as fit into one row.
+    one_row: bool,
     /// Where each letter begins. A typed letter goes there.
     letters: Vec<Mark>,
     label: SharedString,
@@ -154,6 +159,7 @@ impl<K: Kind> Grid<K> {
             items: Vec::new(),
             details: Vec::new(),
             second: Second::Artist,
+            one_row: false,
             letters: Vec::new(),
             label: label.into(),
             scroll,
@@ -163,6 +169,12 @@ impl<K: Kind> Grid<K> {
             top: 0.,
             before: px(0.),
         }
+    }
+
+    /// For a section with a few suggestions.
+    pub fn one_row(mut self) -> Self {
+        self.one_row = true;
+        self
     }
 
     pub fn set(&mut self, items: Vec<K>) {
@@ -189,7 +201,11 @@ impl<K: Kind> Grid<K> {
     /// Lays the grid out for a page of this width, `top` pixels below its beginning. Returns its height.
     pub fn lay(&mut self, page: f32, top: f32, sizes: &Sizes) -> f32 {
         (self.shape, self.top) = (K::shape(page, sizes), top);
-        self.shape.height(self.items.len())
+        self.shape.height(self.count())
+    }
+
+    fn count(&self) -> usize {
+        if self.one_row { self.items.len().min(self.shape.columns) } else { self.items.len() }
     }
 
     /// The item at a height of the page: the first one of its row.
@@ -223,8 +239,8 @@ impl<K: Kind> Grid<K> {
         let theme = Theme::get(cx);
         let row = to / self.shape.columns;
         let top = self.top + self.shape.above + row as f32 * self.shape.row;
-        // The first row brings the head of the page with it.
-        let above = if row == 0 { self.top + self.shape.above } else { theme.sizes.page_top };
+        // The first row brings the head of the page with it, or the title of its section.
+        let above = if row == 0 { (self.top + self.shape.above).min(ABOVE_FIRST) } else { theme.sizes.page_top };
         reveal(&self.scroll, top, top + self.shape.row - self.shape.row_gap, above, covered(&theme));
         cx.notify();
     }
@@ -243,16 +259,13 @@ impl<K: Kind> Grid<K> {
         let at = self.cursor.at.unwrap_or(0);
         let page = f32::from(self.scroll.bounds().size.height) - covered(&Theme::get(cx));
         let rows = (page / self.shape.row) as usize;
-        if let Some(to) = step(key, at, self.shape.columns, rows, self.items.len()) {
+        if let Some(to) = step(key, at, self.shape.columns, rows, self.count()) {
             // From the button of a tile, the arrows lead back into the grid.
             window.focus(&self.cursor.focus, cx);
             self.go(to, cx);
         } else if key.key == "enter" && self.cursor.focus.is_focused(window) {
             let Some(&item) = self.items.get(at) else { return };
             Router::go(item.route(), window, cx);
-        } else if key.key == "menu" || (key.key == "f10" && key.modifiers.shift) {
-            let Some(&item) = self.items.get(at) else { return };
-            item.menu(self.bounds(at, cx), window, cx);
         } else if let Some(to) = letter(key).and_then(|letter| self.letters.iter().find(|mark| mark.value == letter)) {
             window.focus(&self.cursor.focus, cx);
             self.go(to.index, cx);
@@ -260,6 +273,13 @@ impl<K: Kind> Grid<K> {
             return;
         }
         cx.stop_propagation();
+    }
+
+    fn show_menu(&mut self, _: &ShowMenu, window: &mut Window, cx: &mut Context<Self>) {
+        let at = self.cursor.at.unwrap_or(0);
+        if let Some(&item) = self.items.get(at) {
+            item.menu(self.bounds(at, cx), window, cx);
+        }
     }
 
     /// Covers further along in the direction of the movement are decoded before they come into view.
@@ -298,7 +318,7 @@ impl<K: Kind> Render for Grid<K> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let margin = Theme::get(cx).sizes.page_margin;
         let Shape { columns, side, column_gap, row, above, row_gap } = self.shape;
-        let rows = VirtualRows { count: self.items.len().div_ceil(columns), height: row, top: self.top + above };
+        let rows = VirtualRows { count: self.count().div_ceil(columns), height: row, top: self.top + above };
         let range = rows.range(&self.scroll, window, 1);
         self.prepare(&range, &Music::covers(cx), window, cx);
         let focused = self.cursor.focus.is_focused(window);
@@ -308,7 +328,7 @@ impl<K: Kind> Render for Grid<K> {
             let first = ((first / row).ceil().max(0.) as usize * columns).min(self.items.len() - 1);
             self.point(Some(first));
         }
-        let count = self.items.len();
+        let count = self.count();
         let grid = rows.draw(range, |row| {
             let tiles = self.row(row).iter().enumerate().filter_map(|(column, &item)| {
                 let index = row * columns + column;
@@ -326,6 +346,7 @@ impl<K: Kind> Render for Grid<K> {
             .aria_size_of_set(count)
             .track_focus(&self.cursor.focus)
             .on_key_down(cx.listener(Self::key))
+            .on_action(cx.listener(Self::show_menu))
             .px(px(margin))
             .pt(px(above))
             // The gap below the last row belongs to nobody.

@@ -1,16 +1,19 @@
 //! The tracks of an album, a playlist, an artist or a search. Only the rows near the window exist, so a hundred thousand tracks cost as much as ten.
 use super::frame::covered;
+use super::grid::ABOVE_FIRST;
 use crate::menus::{self, Shown};
 use crate::music::{self, Music};
 use crate::router::{Route, Router};
 use crate::shared::texts;
 use crate::theme::{Layout, Theme, Typed};
-use crate::ui::{Columns, Cursor, LIST, RowActions, RowName, TrackRow, device_pixels, reveal, step};
-use gpui::{
-    AnyElement, App, Bounds, Context, IntoElement, KeyDownEvent, Pixels, Render, Role, ScrollHandle, SharedString, Window, div, point, prelude::*,
-    px, size,
+use crate::ui::{
+    Columns, Cursor, Hold, LIST, Moved, Press, Reorder, RowActions, RowEdit, RowName, ShowMenu, TrackRow, VirtualRows, device_pixels, reveal, step,
 };
-use sotto::{Track, TrackId};
+use gpui::{
+    AnyElement, App, Bounds, Context, Entity, IntoElement, KeyDownEvent, Pixels, Render, Role, ScrollHandle, SharedString, Window, div, point,
+    prelude::*, px, size,
+};
+use sotto::{Filter, Sort, Track, TrackId};
 use std::cell::Cell;
 use std::ops::Range;
 use std::rc::Rc;
@@ -37,6 +40,14 @@ pub enum Look {
 /// Plays the list from this place on.
 pub type Play = Rc<dyn Fn(usize, &mut App)>;
 
+/// What editing needs. The keys stay with the tracks when these change places, so that the keyboard stays on the handle that it moves.
+struct Edit {
+    keys: Vec<usize>,
+    reorder: Entity<Reorder>,
+    /// Whether the order can change.
+    order: bool,
+}
+
 /// A line of text above a track, such as "Disc 2".
 struct Heading {
     before: usize,
@@ -50,6 +61,7 @@ pub struct TrackList {
     play: Play,
     tracks: Vec<TrackId>,
     headings: Vec<Heading>,
+    edit: Option<Edit>,
     /// What the user looks for. It is bold in the rows.
     find: SharedString,
     scroll: ScrollHandle,
@@ -84,6 +96,7 @@ impl TrackList {
             play: Rc::new(play),
             tracks: Vec::new(),
             headings: Vec::new(),
+            edit: None,
             find: SharedString::default(),
             scroll,
             cursor,
@@ -93,9 +106,17 @@ impl TrackList {
         }
     }
 
-    pub fn set(&mut self, tracks: Vec<TrackId>) {
+    pub fn set(&mut self, tracks: Vec<TrackId>, cx: &mut App) {
+        // After an edit, the list has the new order already.
+        if tracks == self.tracks {
+            return;
+        }
         self.tracks = tracks;
         self.headings.clear();
+        if let Some(edit) = &mut self.edit {
+            edit.keys = (0..self.tracks.len()).collect();
+            edit.reorder.update(cx, |reorder, _| reorder.cancel());
+        }
         if self.cursor.at.is_some_and(|at| at >= self.tracks.len()) {
             self.point(None);
         }
@@ -111,6 +132,16 @@ impl TrackList {
         self.find = find.into();
     }
 
+    /// Begins or ends editing. `order` lets the user move the tracks.
+    pub fn edit(&mut self, editing: bool, order: bool, cx: &mut Context<Self>) {
+        self.edit = editing.then(|| {
+            let reorder = cx.new(|_| Reorder::default());
+            cx.observe(&reorder, |_, _, cx| cx.notify()).detach();
+            Edit { keys: (0..self.tracks.len()).collect(), reorder, order }
+        });
+        cx.notify();
+    }
+
     pub fn tracks(&self) -> &[TrackId] {
         &self.tracks
     }
@@ -119,12 +150,6 @@ impl TrackList {
     pub fn lay(&mut self, top: f32, theme: &Theme) -> f32 {
         self.top = top;
         self.y(self.tracks.len(), theme)
-    }
-
-    /// Goes to the beginning, for example when other tracks are found.
-    pub fn restart(&mut self) {
-        self.scroll.set_offset(point(px(0.), px(0.)));
-        self.point(None);
     }
 
     /// Puts the keyboard on the first row.
@@ -184,8 +209,76 @@ impl TrackList {
     }
 
     fn menu(&self, index: usize, at: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
-        let Some(&track) = self.tracks.get(index) else { return };
-        menus::open_track_on(track, self.shown.at(index), at, window, cx);
+        let Some(&track) = self.tracks.get(index).filter(|_| self.edit.is_none()) else { return };
+        menus::open_track_on(track, self.shown(index, cx), at, window, cx);
+    }
+
+    /// The page with the place of a track on it. Among the tracks that were found, it has another one than in the playlist.
+    fn shown(&self, index: usize, cx: &App) -> Shown {
+        let Shown::Playlist(playlist, Some(_)) = self.shown else { return self.shown };
+        if self.find.is_empty() {
+            return Shown::Playlist(playlist, Some(index as u32));
+        }
+        let all = Music::library(cx).list::<TrackId>(playlist, Sort::OWN, Filter::NONE, "");
+        Shown::Playlist(playlist, place_among(&all, &self.tracks[..=index]).map(|place| place as u32))
+    }
+
+    /// Takes a track out of the playlist.
+    fn remove(&mut self, index: usize, cx: &mut Context<Self>) {
+        let Shown::Playlist(playlist, Some(place)) = self.shown(index, cx) else { return };
+        let Some(row) = self.tracks.get(index).and_then(|&track| Music::library(cx).row(track)) else { return };
+        let title = row.title().to_owned();
+        if menus::remove_from_playlist(playlist, place, &title, cx) {
+            self.tracks.remove(index);
+            if let Some(edit) = &mut self.edit {
+                edit.keys.remove(index);
+                let height = Theme::get(cx).sizes.row_track;
+                edit.reorder.update(cx, |reorder, cx| reorder.close(index, height, cx));
+            }
+            let last = self.tracks.len().checked_sub(1);
+            self.point(self.cursor.at.and_then(|at| last.map(|last| at.min(last))));
+            cx.notify();
+        }
+    }
+
+    /// Puts a track somewhere else in the playlist.
+    fn put(&mut self, from: usize, to: usize, cx: &mut Context<Self>) {
+        let (Shown::Playlist(playlist, _), Some(edit)) = (self.shown, &mut self.edit) else { return };
+        let change = Music::library(cx).playlist_move(playlist, from as u32, to as u32);
+        if change.is_some() {
+            let (track, key) = (self.tracks.remove(from), edit.keys.remove(from));
+            self.tracks.insert(to, track);
+            edit.keys.insert(to, key);
+            self.point(Some(to));
+        }
+        menus::keep(change, cx);
+        cx.notify();
+    }
+
+    /// Moves a track by one place, for the keyboard.
+    fn step(&mut self, from: usize, by: isize, cx: &mut Context<Self>) {
+        let Some(to) = from.checked_add_signed(by).filter(|&to| by != 0 && to < self.tracks.len()) else { return };
+        let Some(reorder) = self.edit.as_ref().filter(|edit| edit.order).map(|edit| edit.reorder.clone()) else { return };
+        self.put(from, to, cx);
+        let height = Theme::get(cx).sizes.row_track;
+        reorder.update(cx, |reorder, cx| reorder.slide(from, to, height, cx));
+        self.go(to, cx);
+    }
+
+    /// The pointer takes a row, or a key moves it.
+    fn hold(&mut self, index: usize, hold: Hold, cx: &mut Context<Self>) {
+        match hold {
+            Hold::Take(pointer) => {
+                let Some(edit) = &self.edit else { return };
+                let top = self.bounds(index, &Theme::get(cx)).top();
+                edit.reorder.update(cx, |reorder, cx| {
+                    reorder.hold(index, pointer, top);
+                    cx.notify();
+                });
+            }
+            Hold::Step(_, down) => self.step(index, down, cx),
+            Hold::Move(_) | Hold::Drop => {}
+        }
     }
 
     /// The place of a row on screen, for its menu.
@@ -202,23 +295,26 @@ impl TrackList {
         let at = self.cursor.at.unwrap_or(0);
         let page = f32::from(self.scroll.bounds().size.height) - covered(&theme);
         let here = self.cursor.focus.is_focused(window);
-        if let Some(to) = step(key, at, 1, (page / theme.sizes.row_track) as usize, self.tracks.len()) {
+        if key.modifiers.alt && !key.modifiers.control && matches!(key.key.as_str(), "up" | "down") {
+            self.step(at, if key.key == "up" { -1 } else { 1 }, cx);
+        } else if let Some(to) = step(key, at, 1, (page / theme.sizes.row_track) as usize, self.tracks.len()) {
             // From a button of a row, the arrows lead back into the list.
             window.focus(&self.cursor.focus, cx);
             self.go(to, cx);
-        } else if key.key == "enter" && here {
+        } else if key.key == "enter" && here && self.edit.is_none() {
             self.play(at, cx);
-        } else if key.key == "menu" || (key.key == "f10" && key.modifiers.shift) {
-            self.menu(at, self.bounds(at, &theme), window, cx);
-        } else if key.key == "delete" && here {
-            let Shown::Playlist(playlist, Some(index)) = self.shown.at(at) else { return };
-            let Some(row) = self.tracks.get(at).and_then(|&track| Music::library(cx).row(track)) else { return };
-            let title = row.title().to_owned();
-            menus::remove_from_playlist(playlist, index, &title, cx);
+        } else if key.key == "delete" && at < self.tracks.len() {
+            window.focus(&self.cursor.focus, cx);
+            self.remove(at, cx);
         } else {
             return;
         }
         cx.stop_propagation();
+    }
+
+    fn show_menu(&mut self, _: &ShowMenu, window: &mut Window, cx: &mut Context<Self>) {
+        let at = self.cursor.at.unwrap_or(0);
+        self.menu(at, self.bounds(at, &Theme::get(cx)), window, cx);
     }
 
     /// Covers further along in the direction of the movement are decoded before they come into view.
@@ -242,12 +338,12 @@ impl TrackList {
         }
     }
 
-    fn row(&self, index: usize, row: &Track, focused: bool, theme: &Theme, cx: &Context<Self>) -> TrackRow {
+    /// One row in its normal state.
+    fn row(&self, this: &Entity<Self>, index: usize, row: &Track, focused: bool, theme: &Theme, cx: &App) -> TrackRow {
         let track = self.tracks[index];
         let player = Music::player(cx);
         let liked = row.liked();
-        let this = cx.entity();
-        let (list, chosen) = (this.clone(), this.clone());
+        let (this, list, chosen) = (this.clone(), this.clone(), this.clone());
         let actions = RowActions {
             play: Rc::new(move |_, cx| this.update(cx, |list, cx| list.play(index, cx))),
             select: Rc::new(move |window, cx| {
@@ -270,7 +366,8 @@ impl TrackList {
         let source = Music::library(cx).source();
         let detail = matches!(&self.look, Look::Album(name) if *name != artist).then(|| artist.clone());
         let at = self.cursor.at == Some(index);
-        TrackRow::new(format!("track-{index}"), number, row.title().to_owned(), row.length(), actions)
+        let key = self.edit.as_ref().and_then(|edit| edit.keys.get(index)).copied().unwrap_or(index);
+        TrackRow::new(format!("track-{key}"), number, row.title().to_owned(), row.length(), actions)
             .detail(detail)
             .columns(self.columns(row, artist, theme))
             .find(self.find.clone())
@@ -282,6 +379,24 @@ impl TrackList {
             .playing((player.track == Some(track)).then_some(player.playing))
     }
 
+    /// The rows while the list is edited: each can be removed, and moved when the order may change.
+    fn draw_editing(&self, edit: &Edit, focused: bool, theme: &Theme, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let this = cx.entity();
+        let rows = VirtualRows { count: self.tracks.len(), height: theme.sizes.row_track, top: self.top };
+        let list = this.clone();
+        let moved: Moved = Rc::new(move |from, to, _, cx| list.update(cx, |list, cx| list.put(from, to, cx)));
+        let row = |index: usize, lifted: bool, _: &mut Window, cx: &mut App| {
+            let library = Music::library(cx);
+            let Some(row) = self.tracks.get(index).and_then(|&track| library.row(track)) else { return div().into_any_element() };
+            let (list, holder) = (this.clone(), this.clone());
+            let remove: Press = Rc::new(move |_, cx| list.update(cx, |list, cx| list.remove(index, cx)));
+            let holds = move |hold: Hold, _: &mut Window, cx: &mut App| holder.update(cx, |list, cx| list.hold(index, hold, cx));
+            let edit = RowEdit { remove, holds: edit.order.then(|| Rc::new(holds) as _), lifted };
+            self.row(&this, index, &row, focused, theme, cx).edit(Some(edit)).into_any_element()
+        };
+        Reorder::draw(&edit.reorder, &rows, &self.scroll, moved, window, cx, row).into_any_element()
+    }
+
     fn columns(&self, row: &Track, artist: SharedString, theme: &Theme) -> Option<Columns> {
         if matches!(self.look, Look::Album(_)) {
             return None;
@@ -289,13 +404,13 @@ impl TrackList {
         let artist_page = row.artist().filter(|_| self.shown != Shown::Artist);
         let artist = RowName {
             text: artist,
-            open: artist_page.map(|artist| -> crate::ui::Press { Rc::new(move |window, cx| Router::go(Route::Artist(artist), window, cx)) }),
+            open: artist_page.map(|artist| -> Press { Rc::new(move |window, cx| Router::go(Route::Artist(artist), window, cx)) }),
         };
         // The narrow layout has no room for the album and the quality.
         let more = (self.look != Look::Short && theme.layout == Layout::Wide).then(|| {
             let album = RowName {
                 text: if self.look == Look::Full { row.album_title().to_owned().into() } else { SharedString::default() },
-                open: row.album().map(|album| -> crate::ui::Press { Rc::new(move |window, cx| Router::go(Route::Album(album), window, cx)) }),
+                open: row.album().map(|album| -> Press { Rc::new(move |window, cx| Router::go(Route::Album(album), window, cx)) }),
             };
             (album, SharedString::from(music::quality(&row.format())))
         });
@@ -313,8 +428,11 @@ impl TrackList {
     }
 }
 
-/// What is above the first row and belongs to it, such as the title of a section.
-const ABOVE_FIRST: f32 = 90.;
+/// The place in the whole list of the last one of `found`. These are in the same order, and a track that is in the list twice is found twice.
+fn place_among(all: &[TrackId], found: &[TrackId]) -> Option<usize> {
+    let mut places = all.iter().enumerate();
+    found.iter().map(|track| places.find(|(_, other)| *other == track).map(|(place, _)| place)).last()?
+}
 
 fn heading_height(position: usize, theme: &Theme) -> f32 {
     if position == 0 { theme.sizes.disc_header_first } else { theme.sizes.disc_header }
@@ -340,13 +458,18 @@ impl Render for TrackList {
             let first = if range.start == 0 && from <= 0. { 0 } else { range.start + MORE + 1 };
             self.point(Some(first.min(self.tracks.len() - 1)));
         }
-        let rows = Music::library(cx).rows(&self.tracks[range.clone()]);
         let mut lines = Vec::with_capacity(range.len() + 2);
-        for (index, row) in range.zip(rows.iter()) {
-            lines.extend(self.draw_heading(index, &theme));
-            let Some(row) = row else { continue };
-            let line = div().absolute().left_0().right_0().top(px(self.y(index, &theme))).h(px(theme.sizes.row_track));
-            lines.push(line.child(self.row(index, &row, focused, &theme, cx)).into_any_element());
+        if let Some(edit) = &self.edit {
+            lines.push(self.draw_editing(edit, focused, &theme, window, cx));
+        } else {
+            let this = cx.entity();
+            let rows = Music::library(cx).rows(&self.tracks[range.clone()]);
+            for (index, row) in range.zip(rows.iter()) {
+                lines.extend(self.draw_heading(index, &theme));
+                let Some(row) = row else { continue };
+                let line = div().absolute().left_0().right_0().top(px(self.y(index, &theme))).h(px(theme.sizes.row_track));
+                lines.push(line.child(self.row(&this, index, &row, focused, &theme, cx)).into_any_element());
+            }
         }
         let height = self.y(self.tracks.len(), &theme);
         div()
@@ -357,6 +480,7 @@ impl Render for TrackList {
             .aria_size_of_set(self.tracks.len())
             .track_focus(&self.cursor.focus)
             .on_key_down(cx.listener(Self::key))
+            .on_action(cx.listener(Self::show_menu))
             .mx(px(theme.sizes.rows_margin))
             .h(px(height))
             .relative()

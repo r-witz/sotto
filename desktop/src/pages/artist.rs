@@ -64,8 +64,8 @@ impl ArtistPage {
         let library = Music::library(cx);
         let albums = library.list(artist, Sort::OWN, Filter::NONE, "").to_vec();
         let similar = library.similar(artist, 8).to_vec();
-        self.most_played.update(cx, |list, _| list.set(most_played));
-        self.without_album.update(cx, |list, _| list.set(without_album));
+        self.most_played.update(cx, |list, cx| list.set(most_played, cx));
+        self.without_album.update(cx, |list, cx| list.set(without_album, cx));
         self.albums.update(cx, |grid, _| grid.set(albums));
         self.similar.update(cx, |grid, _| grid.set(similar));
         cx.notify();

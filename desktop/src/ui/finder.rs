@@ -23,6 +23,8 @@ pub struct Finder {
     open: bool,
     /// Above the page, after its head has gone.
     floating: bool,
+    /// Dimmed and without effect, while the page is edited.
+    off: bool,
     shown: Glide,
 }
 
@@ -38,7 +40,7 @@ impl Finder {
             field.update(cx, |field, cx| field.set_text(find, window, cx));
         }
         cx.subscribe(&field, |_, _, event, cx| cx.emit(*event)).detach();
-        let finder = Self { kind, label, field, open, floating: false, shown: Glide::new(if open { 1. } else { 0. }) };
+        let finder = Self { kind, label, field, open, floating: false, off: false, shown: Glide::new(if open { 1. } else { 0. }) };
         if open {
             finder.close_with_escape(cx);
         }
@@ -56,6 +58,11 @@ impl Finder {
     /// Whether it floats above the page. It belongs to the frame that is being drawn, so nothing is drawn again.
     pub fn float(&mut self, floating: bool) {
         self.floating = floating;
+    }
+
+    /// Dims it and keeps it closed. Like [`float`](Self::float), it belongs to the frame that is being drawn.
+    pub fn off(&mut self, off: bool) {
+        self.off = off;
     }
 
     fn close_with_escape(&self, cx: &mut Context<Self>) {
@@ -114,8 +121,15 @@ impl Render for Finder {
         let field = div().absolute().left(px(left)).w(px(wide - left - side - 4.)).h_full().child(self.field.clone());
         let (name, label) = if self.open { (icons::CLOSE, texts::library_clear().into()) } else { (icons::SEARCH, self.label.clone()) };
         let button = IconButton::new("open", name, label).size(side, sizes.icon_button_icon).bright(self.kind == Kind::Round || self.floating);
+        let button = button.stop(!self.off);
         let this = cx.entity();
-        let button = button.action(move |_, window, cx| this.update(cx, |this, cx| this.toggle(window, cx)));
+        let button = button.action(move |_, window, cx| {
+            this.update(cx, |this, cx| {
+                if !this.off {
+                    this.toggle(window, cx);
+                }
+            });
+        });
         div()
             .id("finder")
             .role(Role::Search)
@@ -125,6 +139,7 @@ impl Render for Finder {
             .h(px(side))
             .rounded(px(side / 2.))
             .overflow_hidden()
+            .when(self.off, |finder| finder.opacity(effects::OFF_OPACITY))
             .bg(ground)
             .when(self.floating, |finder| finder.backdrop_blur(px(effects::ROUND_BLUR)))
             .shadow(shadows(shadow))

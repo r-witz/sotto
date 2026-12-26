@@ -174,15 +174,21 @@ pub struct MainButton {
     id: ElementId,
     icon: Option<Icon>,
     label: SharedString,
+    off: bool,
     action: Option<Action>,
 }
 
 impl MainButton {
     pub fn new(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Self {
-        Self { id: id.into(), icon: None, label: label.into(), action: None }
+        Self { id: id.into(), icon: None, label: label.into(), off: false, action: None }
     }
     pub fn icon(mut self, icon: Icon) -> Self {
         self.icon = Some(icon);
+        self
+    }
+    /// Dimmed and without effect.
+    pub fn off(mut self, off: bool) -> Self {
+        self.off = off;
         self
     }
     pub fn action(mut self, action: impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static) -> Self {
@@ -200,8 +206,9 @@ impl RenderOnce for MainButton {
         let inset = height * (1. - effects::BUTTON_PRESS_SCALE) / 2. * state.press;
         let fill = brighter(theme.accent.fill, 1. + (effects::MAIN_HOVER_BRIGHTNESS - 1.) * state.hover);
         let root = div().id(self.id).relative().flex_none().h(height).role(Role::Button).aria_label(self.label.clone());
+        let root = root.aria_disabled(self.off).when(self.off, |root| root.opacity(effects::OFF_OPACITY));
         state
-            .listen(root, self.action)
+            .listen(root, self.action.filter(|_| !self.off))
             .child(
                 div()
                     .absolute()

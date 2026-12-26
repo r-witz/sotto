@@ -9,14 +9,13 @@ use gpui::{App, Bounds, Global, Pixels, SharedString, Window};
 use sotto::{Filter, Item, PlaylistId, Sort};
 
 /// The playlist whose page should open in edit mode.
-#[derive(Default)]
 pub struct Editing(Option<PlaylistId>);
 impl Global for Editing {}
 
 impl Editing {
     /// True once, for the page that was meant.
     pub fn take(playlist: PlaylistId, cx: &mut App) -> bool {
-        let meant = cx.default_global::<Editing>().0 == Some(playlist);
+        let meant = cx.try_global::<Editing>().is_some_and(|meant| meant.0 == Some(playlist));
         if meant {
             cx.set_global(Editing(None));
         }

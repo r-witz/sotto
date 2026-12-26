@@ -1,11 +1,12 @@
 //! A track in a list: number, title, heart, menu and length, and in a list of many albums also the cover, the artist, the album and the quality.
 use super::control::{Action, Press};
-use super::{IconButton, bars, control, cover, icon, marked};
+use super::{Hold, IconButton, bars, control, cover, icon, marked, movable};
 use crate::shared::tokens::effects;
 use crate::shared::{format, icons, texts};
-use crate::theme::{Theme, Typed, mix};
+use crate::theme::{Theme, Typed, mix, shadows};
 use gpui::{
-    AccessibleAction, AnyElement, App, Bounds, Div, ElementId, IntoElement, MouseButton, RenderOnce, Role, SharedString, Window, div, prelude::*, px,
+    AccessibleAction, AnyElement, App, Bounds, Div, ElementId, IntoElement, MouseButton, Pixels, Point, RenderOnce, Role, SharedString, Window, div,
+    prelude::*, px,
 };
 use sotto::CoverId;
 use std::rc::Rc;
@@ -25,9 +26,14 @@ pub struct RowActions {
 #[derive(Clone)]
 pub struct RowEdit {
     pub remove: Press,
-    /// Moves the row up (-1) or down (1), for the arrow keys on the handle. `None` when the order is fixed.
-    pub step: Option<Rc<dyn Fn(isize, &mut Window, &mut App)>>,
+    /// The pointer takes the row, or an arrow key on its handle moves it. `None` when the order is fixed.
+    pub holds: Option<Rc<dyn Fn(Hold, &mut Window, &mut App)>>,
+    /// The pointer holds this row now.
+    pub lifted: bool,
 }
+
+/// How far the pointer goes before it takes a row that it pressed beside the handle.
+const TAKES: f32 = 6.;
 
 /// A name in a column. It may lead to a page.
 #[derive(Clone)]
@@ -186,6 +192,9 @@ impl RenderOnce for TrackRow {
         let spoken = self.spoken();
         let RowActions { play, select, like, menu } = self.actions;
         let editing = self.edit.is_some();
+        let holds = self.edit.as_ref().and_then(|edit| edit.holds.clone());
+        let lifted = self.edit.as_ref().is_some_and(|edit| edit.lifted);
+        let pressed = window.use_keyed_state(id("pressed"), cx, |_, _| None::<Point<Pixels>>);
         let current = self.playing.is_some();
         let playing = self.playing == Some(true);
         let group = self.id.clone();
@@ -281,31 +290,20 @@ impl RenderOnce for TrackRow {
                 let time = time.text_right().typed(theme.types.track_time).text_color(colours.text2).child(format::time(self.length.into()));
                 (buttons, time)
             }
-            Some(RowEdit { remove, step }) => {
+            Some(RowEdit { remove, .. }) => {
                 let cross = IconButton::new(id("remove"), icons::CLOSE, texts::playlist_remove_track(&self.title)).size(size, glyph).stop(self.at);
                 let cross = cross.action(move |_, window, cx| remove(window, cx));
-                let handle = step.map(|step| {
-                    let state = control(id("handle"), window, cx).stop(self.at);
-                    let handle = div()
-                        .id(id("handle"))
-                        .relative()
-                        .size(px(size))
+                let handle = holds.clone().map(|holds| {
+                    let state = control(id("handle"), window, cx);
+                    let handle = state.hovers(div().id(id("handle")).relative().size(px(size)));
+                    let handle = handle.role(Role::Button).aria_label(texts::playlist_move_track(&self.title));
+                    movable(handle, &state, move |hold, window, cx| holds(hold, window, cx))
+                        .track_focus(&state.focus.clone().tab_index(0).tab_stop(self.at))
                         .flex()
                         .items_center()
                         .justify_center()
-                        .role(Role::Button)
-                        .aria_label(texts::playlist_move_track(&self.title))
-                        .on_key_down(move |event, window, cx| {
-                            let by = match event.keystroke.key.as_str() {
-                                "up" => -1,
-                                "down" => 1,
-                                _ => return,
-                            };
-                            cx.stop_propagation();
-                            step(by, window, cx);
-                        });
-                    let handle = state.listen(handle, Some(Rc::new(|_, _, _| {}))).cursor_grab();
-                    handle.child(icon(icons::GRIP, px(glyph), colours.text2)).child(state.ring(px(size / 2.), cx))
+                        .child(icon(icons::GRIP, px(glyph), mix(colours.text2, colours.text, state.hover)))
+                        .child(state.ring(px(size / 2.), cx))
                 });
                 let buttons = div().flex_none().flex().justify_end().w(px(size * 2.)).child(cross);
                 (buttons, time.flex().justify_end().mr(px((glyph - size) / 2.)).children(handle))
@@ -325,6 +323,20 @@ impl RenderOnce for TrackRow {
             .rounded(px(sizes.row_radius))
             .when(self.selected && !editing, |row| row.bg(ground))
             .when(!editing, |row| row.hover(move |style| style.bg(ground)))
+            .when(lifted, |row| row.bg(colours.raise).shadow(shadows(colours.shadow_menu)))
+            .when_some(holds, |row, holds| {
+                // The whole row can be moved, but a press alone does nothing.
+                let press = pressed.clone();
+                row.on_mouse_down(MouseButton::Left, move |event, _, cx| press.update(cx, |at, _| *at = Some(event.position))).on_mouse_move(
+                    move |event, window, cx| {
+                        let at = pressed.read(cx).filter(|_| event.pressed_button == Some(MouseButton::Left));
+                        if let Some(at) = at.filter(|at| (event.position - *at).magnitude() > f64::from(TAKES)) {
+                            pressed.update(cx, |at, _| *at = None);
+                            holds(Hold::Take(at), window, cx);
+                        }
+                    },
+                )
+            })
             .role(Role::ListItem)
             .aria_label(spoken)
             .aria_selected(self.selected)

@@ -64,6 +64,16 @@ impl Reorder {
         }
     }
 
+    /// Lets the rows from `index` on close the gap that a removed one left.
+    pub fn close(&mut self, index: usize, height: f32, cx: &App) {
+        self.away.clear();
+        for index in index..index + 100 {
+            let mut glide = Glide::new(height);
+            glide.go(0., durations::REORDER, reorder, cx);
+            self.away.insert(index, glide);
+        }
+    }
+
     /// The rows near the window, each in its place now. The held one is always there, so that it stays under the pointer while the list scrolls.
     pub fn draw(
         this: &Entity<Self>,

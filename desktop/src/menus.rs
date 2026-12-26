@@ -49,16 +49,6 @@ pub enum Shown {
     Elsewhere,
 }
 
-impl Shown {
-    /// The same for the track at a place of the list.
-    pub fn at(self, index: usize) -> Self {
-        match self {
-            Self::Playlist(playlist, Some(_)) => Self::Playlist(playlist, Some(index as u32)),
-            other => other,
-        }
-    }
-}
-
 pub fn open_track(track: TrackId, on_album: bool, at: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
     open_track_on(track, if on_album { Shown::Album } else { Shown::Elsewhere }, at, window, cx);
 }
@@ -91,7 +81,9 @@ pub fn track_menu(track: TrackId, shown: Shown, at: Bounds<Pixels>, cx: &App) ->
         menu = menu.entry(Entry::new(icons::ARTIST, texts::menu_go_to_artist(), move |window, cx| Router::go(Route::Artist(artist), window, cx)));
     }
     if let Shown::Playlist(playlist, Some(index)) = shown {
-        let entry = Entry::new(icons::CLOSE, texts::menu_remove_from_playlist(), move |_, cx| remove_from_playlist(playlist, index, &title, cx));
+        let entry = Entry::new(icons::CLOSE, texts::menu_remove_from_playlist(), move |_, cx| {
+            remove_from_playlist(playlist, index, &title, cx);
+        });
         menu = menu.part(Part::Line).entry(entry);
     }
     Some(menu)
@@ -102,11 +94,14 @@ pub fn like(track: TrackId, liked: bool, cx: &mut App) {
     changes::keep(change, cx);
 }
 
-pub fn remove_from_playlist(playlist: PlaylistId, index: u32, title: &str, cx: &mut App) {
+/// False when the service did not allow it.
+pub fn remove_from_playlist(playlist: PlaylistId, index: u32, title: &str, cx: &mut App) -> bool {
     let change = Music::library(cx).playlist_remove(playlist, index..index + 1);
-    if change.is_some() {
+    let removed = change.is_some();
+    if removed {
         say(texts::message_removed_from_playlist(title), change, cx);
     }
+    removed
 }
 
 /// The artist of an album as it is written under the title.

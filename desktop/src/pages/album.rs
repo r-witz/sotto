@@ -57,9 +57,9 @@ impl AlbumPage {
                 }
             }
         }
-        self.tracks.update(cx, |list, _| {
+        self.tracks.update(cx, |list, cx| {
             list.look(Look::Album(artist));
-            list.set(tracks);
+            list.set(tracks, cx);
             headings.into_iter().for_each(|(index, text)| list.heading(index, text));
         });
         self.similar.update(cx, |grid, _| grid.set(similar));
@@ -101,7 +101,7 @@ impl Render for AlbumPage {
         let play = move |shuffle: bool, cx: &mut App| {
             let _ = Music::library(cx).play(album, None, shuffle);
         };
-        let actions = Actions::new(false, play, &theme).more(move |at, window, cx| menus::open_album(album, at, window, cx), &theme);
+        let actions = Actions::new(false, play, &theme).more(false, move |at, window, cx| menus::open_album(album, at, window, cx), &theme);
 
         let mut column = Column::new(cx);
         column.add(hero::height(&theme), div().child(head).child(actions.row()));

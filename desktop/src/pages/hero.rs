@@ -65,10 +65,7 @@ pub fn hero(picture: impl IntoElement, title: AnyElement, lines: impl IntoIterat
 }
 
 /// Play and shuffle, and what else belongs there.
-pub struct Actions {
-    row: Div,
-    off: bool,
-}
+pub struct Actions(Div);
 
 impl Actions {
     /// `play` gets whether to shuffle. When `off`, there is nothing to play now.
@@ -85,17 +82,17 @@ impl Actions {
             .gap(px(sizes.actions_gap))
             .child(div().mr(px(2.)).child(main))
             .child(round("shuffle", icons::SHUFFLE, texts::album_shuffle(), theme).off(off).action(move |_, _, cx| shuffle(true, cx)));
-        Self { row, off }
+        Self(row)
     }
 
-    /// The button that opens the menu.
-    pub fn more(mut self, open: impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static, theme: &Theme) -> Self {
-        self.row = self.row.child(round("more", icons::MORE, texts::album_more(), theme).off(self.off).action(open));
+    /// The button that opens the menu. An empty playlist still has one.
+    pub fn more(mut self, off: bool, open: impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static, theme: &Theme) -> Self {
+        self.0 = self.0.child(round("more", icons::MORE, texts::album_more(), theme).off(off).action(open));
         self
     }
 
     pub fn row(self) -> Div {
-        self.row
+        self.0
     }
 }
 

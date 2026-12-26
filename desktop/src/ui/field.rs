@@ -388,7 +388,10 @@ impl Render for Field {
                     window.handle_input(&focus, ElementInputHandler::new(place, painted.clone()), cx);
                 }
                 let focused = focus.is_focused(window) && window.is_window_active() && !off;
-                window.with_content_mask(Some(gpui::ContentMask { bounds: place }), |window| {
+                // The letters of a large title reach below their line.
+                let below = place.size.height * 0.2;
+                let mask = Bounds::new(place.origin, size(place.size.width, place.size.height + below));
+                window.with_content_mask(Some(gpui::ContentMask { bounds: mask }), |window| {
                     if focused && start != end {
                         let marked = Bounds::from_corners(point(start, place.top()), point(end, place.bottom()));
                         window.paint_quad(fill(marked, theme.colours.on));
@@ -403,7 +406,7 @@ impl Render for Field {
             },
         )
         .w_full()
-        .h(px(theme.types.field.line_height));
+        .h(px(self.inline.unwrap_or(theme.types.field).line_height));
         div()
             .id("field")
             .key_context(FIELD)
