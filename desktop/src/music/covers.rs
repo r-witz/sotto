@@ -12,8 +12,9 @@ use std::sync::Arc;
 use std::task::Poll;
 use std::time::{Duration, Instant};
 
-/// How much memory the pictures may take that are not on screen, in bytes. About three screens full of covers.
-const KEEP: usize = 24 << 20;
+/// How much memory all pictures may take, in bytes, unless even more is on screen. The graphics card holds them a second time, and the library
+/// has them on disk.
+const KEEP: usize = 20 << 20;
 
 /// How many covers go to the graphics card in one frame before they are needed, and how many at most while a page scrolls.
 const SEND: usize = 2;
