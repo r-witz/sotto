@@ -3,7 +3,7 @@ import { library } from '$/backend/library.svelte';
 import { player } from '$/backend/player.svelte';
 import { view } from '$/player/view.svelte';
 import { overlay, undo } from '$/ui/overlay.svelte';
-import { router } from './router.svelte';
+import { search } from './search.svelte';
 
 const TEN = 10000;
 
@@ -12,7 +12,7 @@ export function shortcuts(event: KeyboardEvent): void {
   const target = event.target as HTMLElement, typing = target.matches('input, textarea');
   if (((event.ctrlKey || event.metaKey) && event.key === 'k') || (event.key === '/' && !typing)) {
     event.preventDefault();
-    return router.go('/search');
+    return search.open();
   }
   if ((event.ctrlKey || event.metaKey) && event.key === 'z' && !typing) {
     event.preventDefault();

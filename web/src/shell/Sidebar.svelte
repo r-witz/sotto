@@ -3,12 +3,15 @@
 import { Kind, type Playlist } from 'sotto';
 import type { IconName } from '$/shared/icons';
 import { playlistTitle } from '$/app/names';
+import { layout } from '$/app/layout.svelte';
 import { href, router } from '$/app/router.svelte';
+import { search } from '$/app/search.svelte';
 import { library } from '$/backend/library.svelte';
 import { Rows } from '$/backend/rows.svelte';
 import { openPlaylistMenu } from '$/menus/album';
 import * as text from '$/shared/texts';
 import { navPlaylistCover } from '$/shared/tokens';
+import Field from '$/ui/Field.svelte';
 import Icon from '$/ui/Icon.svelte';
 import PlaylistCover from '$/ui/PlaylistCover.svelte';
 
@@ -32,7 +35,10 @@ $effect(() => library.onChange(['source', 'library', 'playlists', 'likes'], read
 
 <nav class="side" aria-label={text.navMain}>
   <svg class="logo" role="img" aria-label={text.appName}><use href="#i-wordmark" /></svg>
-  <a class="find" href={href('/search')} aria-label={text.navSearch}><Icon name="search" /><span>{text.navSearch}</span><kbd aria-hidden="true">/</kbd></a>
+  {#if layout.narrow}<button type="button" class="find" title={text.navSearch} aria-label={text.navSearch} onclick={search.open}><Icon name="search" /></button>
+  {:else}
+    <div class="find" onclick={() => { if (!search.here) search.open(); }} role="presentation"><Field label={text.navSearch} value={search.value} oninput={search.type} attach={search.attach}><kbd aria-hidden="true">/</kbd></Field></div>
+  {/if}
   {#each links as { path: to, icon, name } (to)}{@render link(to, icon, name)}{/each}
   <!-- The narrow bar has no room for the playlists themselves. -->
   {@render link('/playlists', 'list', text.navPlaylists, path === '/playlists' || path?.startsWith('/playlist/'), true)}
@@ -60,13 +66,10 @@ $effect(() => library.onChange(['source', 'library', 'playlists', 'likes'], read
 <style>
   .side { display: flex; flex-direction: column; min-height: 0; padding: 24px 12px 16px 16px; overflow: hidden auto; scrollbar-width: none; }
   .logo { width: var(--logo-width); height: var(--logo-height); margin: 0 8px 22px; }
-  .find {
-    height: var(--field); margin-bottom: 14px; padding: 0 10px; border-radius: var(--field-radius); display: flex; align-items: center; gap: 9px; flex: none; color: var(--text3);
-    background: var(--card); box-shadow: var(--shadow-card);
-  }
-  .find :global(svg) { width: var(--field-icon); height: var(--field-icon); }
-  .find span { flex: 1; padding-left: 2px; }
-  kbd { font: var(--type-key); }
+  .find { height: var(--field); margin-bottom: 14px; border-radius: var(--field-radius); flex: none; color: var(--text3); }
+  .find :global(.field) { gap: 11px; padding-left: 10px; }
+  .find :global(input) { padding-bottom: 2px; }
+  kbd { font: var(--type-key); padding-right: 10px; }
   .link { height: var(--nav-item); padding: 0 10px; border-radius: var(--nav-item-radius); display: flex; align-items: center; gap: 11px; flex: none; color: var(--text2); font: var(--type-nav-item); }
   .link > :global(svg) { width: var(--nav-icon); height: var(--nav-icon); }
   .narrow { display: none; }
@@ -79,8 +82,9 @@ $effect(() => library.onChange(['source', 'library', 'playlists', 'likes'], read
   @media (hover: hover) { .link:hover { color: var(--text); } }
   @media (max-width: 1040px) {
     .side { padding: 20px 12px; align-items: center; }
-    .logo, h2, ul, .link span, .find span, kbd { display: none; }
-    .find { width: 44px; height: 40px; padding: 0; justify-content: center; }
+    .logo, h2, ul, .link span { display: none; }
+    .find { width: 44px; height: 40px; display: grid; place-items: center; background: var(--card); box-shadow: var(--shadow-card); }
+    .find :global(svg) { width: var(--field-icon); height: var(--field-icon); }
     .link { width: 44px; padding: 0; justify-content: center; }
     .narrow { display: flex; }
   }

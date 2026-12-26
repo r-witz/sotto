@@ -1,5 +1,7 @@
 <script lang="ts">
 // A field to find something in a list. The cross empties it.
+import type { Snippet } from 'svelte';
+import type { Attachment } from 'svelte/attachments';
 import { dialogClose, libraryClear } from '$/shared/texts';
 import Icon from './Icon.svelte';
 import IconButton from './IconButton.svelte';
@@ -11,8 +13,12 @@ interface Props {
   onclose?(): void;
   tabindex?: number;
   oninput(value: string): void;
+  /** Gets the field itself. */
+  attach?: Attachment<HTMLInputElement>;
+  /** At its end. */
+  children?: Snippet;
 }
-let { value, label, onclose, tabindex, oninput }: Props = $props();
+let { value, label, onclose, tabindex, oninput, attach, children }: Props = $props();
 let input: HTMLInputElement;
 
 function clear() {
@@ -24,11 +30,12 @@ function clear() {
 <div class="field">
   <Icon name="search" />
   <input
-    bind:this={input} {value} type="search" placeholder={label} aria-label={label} autocomplete="off" autocapitalize="off" spellcheck="false" {tabindex}
+    bind:this={input} {value} type="search" placeholder={label} aria-label={label} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" {tabindex} {@attach attach}
     oninput={(event) => oninput(event.currentTarget.value)}
   />
   {#if onclose}<IconButton icon="close" label={dialogClose} onclick={onclose} />
   {:else if value}<IconButton icon="close" label={libraryClear} onclick={clear} />{/if}
+  {@render children?.()}
 </div>
 
 <style>

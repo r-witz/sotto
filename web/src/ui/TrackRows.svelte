@@ -11,6 +11,9 @@ import VirtualList from './VirtualList.svelte';
 interface Props {
   tracks: Rows<Track>;
   label: string;
+  /** Only the first so many. */
+  most?: number;
+  query?: string;
   onplay(index: number): void;
   /** For a playlist that can be changed. */
   onremove?(index: number): Promise<void>;
@@ -18,7 +21,7 @@ interface Props {
   editing?: boolean;
   onmove?(from: number, to: number): Promise<void>;
 }
-let { tracks, label, onplay, onremove, editing, onmove }: Props = $props();
+let { tracks, label, most = Infinity, query, onplay, onremove, editing, onmove }: Props = $props();
 let selected = $state.raw(-1);
 let list = $state.raw<VirtualList>();
 
@@ -36,10 +39,10 @@ function key(event: KeyboardEvent) {
 </script>
 
 <div class="tracks" onkeydown={key} role="presentation">
-  <VirtualList bind:this={list} count={tracks.count} height={layout.size(rowTrack)} {label} onnear={(from, to) => tracks.ahead(from, to)} onmove={editing ? onmove : undefined}>
+  <VirtualList bind:this={list} count={Math.min(tracks.count, most)} height={layout.size(rowTrack)} {label} onnear={(from, to) => tracks.ahead(from, to)} onmove={editing ? onmove : undefined}>
     {#snippet row(index, reach)}
       <TrackRow
-        {reach} track={tracks.at(index)} number={index + 1} selected={selected === index} onselect={() => { selected = index; }} onplay={() => onplay(index)}
+        {reach} {query} track={tracks.at(index)} number={index + 1} selected={selected === index} onselect={() => { selected = index; }} onplay={() => onplay(index)}
         extra={onremove && [{ icon: 'trash', text: menuRemoveFromPlaylist, run: () => void remove(index) }]} onremove={editing ? () => void remove(index) : undefined} movable={editing && onmove !== undefined}
       />
     {/snippet}

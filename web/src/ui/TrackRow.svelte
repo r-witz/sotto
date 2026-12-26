@@ -8,14 +8,14 @@ import { library } from '$/backend/library.svelte';
 import { isLiked, toggleLike } from '$/backend/likes.svelte';
 import { player } from '$/backend/player.svelte';
 import { openTrackMenu } from '$/menus/track';
-import { problemFileMissing } from '$/shared/texts';
 import { time } from '$/shared/format';
-import { playerLike, playerLiked, playerMoreFor, playerPause, playerPlayTrack, playlistMoveTrack, playlistRemoveTrack } from '$/shared/texts';
+import { playerLike, playerLiked, playerMoreFor, playerPause, playerPlayTrack, playlistMoveTrack, playlistRemoveTrack, problemFileMissing } from '$/shared/texts';
 import { rowCover } from '$/shared/tokens';
 import Bars from './Bars.svelte';
 import Cover from './Cover.svelte';
 import Icon from './Icon.svelte';
 import IconButton from './IconButton.svelte';
+import Marked from './Marked.svelte';
 import { say, type MenuItem } from './overlay.svelte';
 
 interface Props {
@@ -27,6 +27,8 @@ interface Props {
   selected?: boolean;
   /** The Tab key stops at the buttons. */
   reach?: boolean;
+  /** What was searched for. It is bold where it stands in the name of the artist. */
+  query?: string;
   /** What its menu has besides the usual. */
   extra?: MenuItem[];
   onselect?(): void;
@@ -36,7 +38,7 @@ interface Props {
   /** The same: it has a handle, which the list follows. */
   movable?: boolean;
 }
-let { track, number, short = false, selected = false, reach = false, extra, onselect, onplay, onremove, movable }: Props = $props();
+let { track, number, short = false, selected = false, reach = false, query, extra, onselect, onplay, onremove, movable }: Props = $props();
 
 const current = $derived(track !== undefined && player.state.track === track.id);
 const liked = $derived(track !== undefined && isLiked(track));
@@ -61,7 +63,7 @@ const menu = (event: MouseEvent, place: Element | { x: number; y: number }) => {
       <span class="words"><b class="cut">{track.title}</b>{#if !short && layout.phone}<small class="cut">{track.artistName}</small>{/if}</span>
     </button>
     {#if !short && !layout.phone}
-      {#if track.artist}<a class="cell cut" tabindex="-1" href={href('/artist/' + track.artist)}>{track.artistName}</a>{:else}<span class="cell cut">{track.artistName}</span>{/if}
+      {#if track.artist}<a class="cell cut" tabindex="-1" href={href('/artist/' + track.artist)}><Marked text={track.artistName} {query} /></a>{:else}<span class="cell cut">{track.artistName}</span>{/if}
       {#if track.album}<a class="cell album cut" tabindex="-1" href={href('/album/' + track.album)}>{track.albumTitle}</a>{:else}<span class="cell album"></span>{/if}
       <span class="cell quality num">{shortFormat(track.format)}</span>
     {/if}

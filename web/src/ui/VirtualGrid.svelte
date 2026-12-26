@@ -9,6 +9,8 @@ import VirtualList from './VirtualList.svelte';
 
 interface Props {
   count: number;
+  /** Only so many rows of them. */
+  most?: number;
   /** For screen readers. */
   label: string;
   /** Draws one of them, so many px wide. */
@@ -25,10 +27,10 @@ interface Props {
   /** What the scroll bar says at one of them. */
   name?(index: number): string;
   /** Where a letter begins, for the keyboard. */
-  jump?(letter: string): number | undefined;
+  jump?(letter: string): Promise<number | undefined> | undefined;
   onnear?(from: number, to: number): Promise<void>;
 }
-let { count, label, item, words, columns: rule = coversColumns, gap: across = gridColumnGap, below: down = gridRowGap, top = [0, 0, 0], name, jump, onnear }: Props = $props();
+let { count: all, most, label, item, words, columns: rule = coversColumns, gap: across = gridColumnGap, below: down = gridRowGap, top = [0, 0, 0], name, jump, onnear }: Props = $props();
 
 const margin = $derived(layout.size(pageMargin));
 const gap = $derived(layout.size(across));
@@ -36,6 +38,7 @@ const below = $derived(layout.size(down));
 const inner = $derived(Math.max(0, scroller.width - 2 * margin));
 const columns = $derived(columnsIn(rule, inner, gap));
 const width = $derived((inner - (columns - 1) * gap) / columns);
+const count = $derived(most ? Math.min(all, most * columns) : all);
 const rows = $derived(Math.ceil(count / columns));
 const height = $derived(width + words + below);
 
@@ -56,8 +59,9 @@ async function key(event: KeyboardEvent) {
   if (Number.isNaN(at)) return;
   let to = target(event, at, count, Math.floor(scroller.height / height), columns);
   if (to === undefined && event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
-    to = jump?.(event.key);
-    if (to !== undefined) event.stopPropagation(); // here a letter is no shortcut
+    const place = jump?.(event.key);
+    if (place) event.stopPropagation(); // here a letter is no shortcut
+    to = await place;
   }
   if (to === undefined) return;
   scroller.reveal(start() + Math.floor(to / columns) * height, height);

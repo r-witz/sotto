@@ -33,7 +33,8 @@ function name(index: number): string {
   return data.sort === Sort.ADDED && album && 'added' in album ? month(album.added) : String(value);
 }
 /** Where a letter begins. */
-const jump = (letter: string) => (letters ? marks.find(({ value }) => String.fromCodePoint(value) === (/\d/.test(letter) ? '#' : letter.toUpperCase()))?.index : undefined);
+const find = async (letter: string) => (await data.marks).find(({ value }) => String.fromCodePoint(value) === (/\d/.test(letter) ? '#' : letter.toUpperCase()))?.index;
+const jump = (letter: string) => (letters ? find(letter) : undefined);
 </script>
 
 <LibraryHead {of} count={data.rows.count}>{#if !of.sorts.length}<IconButton icon="plus" look="tool" label={navNewPlaylist} onclick={() => void newPlaylist()} />{/if}</LibraryHead>

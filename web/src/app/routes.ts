@@ -17,6 +17,9 @@ const routes: [path: RegExp, page: Entry][] = [
   [/^\/album\/(\d+)$/, album],
   [/^\/artist\/(\d+)$/, () => more.load().then(({ artist }) => artist)],
   [/^\/playlist\/(\d+)$/, () => more.load().then(({ playlist }) => playlist)],
+  [/^\/search$/, () => more.load().then(({ search }) => search)],
+  [/^\/genre\/(\d+)$/, () => more.load().then(({ genre }) => genre)],
+  [/^\/decade\/(\d+)$/, () => more.load().then(({ decade }) => decade)],
   [/^\/settings$/, () => more.load().then(({ settings }) => settings)],
 ];
 

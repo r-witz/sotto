@@ -4,5 +4,7 @@ export { watchProblems } from './app/problems';
 export { choosePins, edit } from './pages/home/edit';
 export { default as artist } from './pages/artist';
 export { default as playlist } from './pages/playlist';
+export { default as search } from './pages/search/page';
+export { decade, genre } from './pages/search/shelf';
 export { LargePlayer, Panel } from './player/large';
 export { choose, Drop, openSignIn, settings, Welcome } from './sources';
