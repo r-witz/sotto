@@ -57,6 +57,14 @@ impl Reorder {
         cx.notify();
     }
 
+    /// The row was only tapped: the pointer let it go before it was drawn.
+    pub fn tapped(&mut self, cx: &mut Context<Self>) {
+        if self.held.is_some() {
+            self.cancel();
+            cx.notify();
+        }
+    }
+
     /// The user does not want to move the row after all. It and the others glide back.
     fn give_back(&mut self, cx: &mut Context<Self>) {
         let Some(held) = self.held.take() else { return };
@@ -192,6 +200,21 @@ fn between(from: usize, to: usize) -> Range<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use gpui::{TestAppContext, point};
+
+    #[gpui::test]
+    fn a_tapped_row_and_one_that_is_given_back_are_not_held(cx: &mut TestAppContext) {
+        let list = cx.new(|_| Reorder::default());
+        let hold = |state: &mut Reorder, cx: &mut Context<Reorder>| state.hold(3, point(px(5.), px(180.)), px(174.), cx);
+        list.update(cx, |state, cx| {
+            hold(state, cx);
+            state.tapped(cx);
+            assert!(state.held().is_none() && state.away.is_empty());
+            hold(state, cx);
+            state.give_back(cx);
+            assert!(state.held().is_none() && state.away[&3].target() == 0.);
+        });
+    }
 
     #[test]
     fn rows_make_room_on_the_way() {

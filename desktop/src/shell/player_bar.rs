@@ -75,7 +75,7 @@ impl PlayerBar {
 
     fn buttons(&self, theme: &Theme, cx: &App) -> AnyElement {
         // A narrow page keeps only the buttons that everybody needs.
-        let all = theme.page > 640.;
+        let all = theme.page > 780.;
         let time = |clock: &Entity<Clock>| {
             let size = StyleRefinement::default().w(px(40.)).h(px(theme.types.bar_time.line_height)).flex_none();
             clock.clone().cached(size)

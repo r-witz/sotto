@@ -138,7 +138,7 @@ impl RenderOnce for Slider {
         let value = state.held.unwrap_or(self.value);
         let grown = state.grown.draw(window);
         let over = state.held.or(state.over).filter(|_| state.grown.target() > 0.);
-        let (focus, bounds, held) = (state.focus.clone(), state.bounds.clone(), state.held.is_some());
+        let (focus, bounds) = (state.focus.clone(), state.bounds.clone());
         let thick = self.thick + (self.thick_held - self.thick) * grown;
         let knob = self.knob * if self.knob_always { 1. } else { grown };
         let (upright, change) = (self.upright, self.change);
@@ -177,34 +177,33 @@ impl RenderOnce for Slider {
                     let around = part(0., 1.).dilate(px(6.));
                     window.paint_quad(gpui::outline(around, ring, gpui::BorderStyle::Solid).border_widths(px(2.)).corner_radii(px(8.)));
                 }
-                if held {
-                    // The pointer may leave the slider while it holds it.
-                    let (state, change) = (drag.clone(), dragged.clone());
-                    window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
-                        if phase == DispatchPhase::Capture {
-                            let value = value_at(event.position, bounds, upright);
-                            state.update(cx, |state, cx| {
-                                state.held = Some(value);
-                                cx.notify();
-                            });
-                            change(Slide::To(value), window, cx);
-                            cx.stop_propagation();
-                        }
-                    });
-                    window.on_mouse_event(move |event: &MouseUpEvent, phase, window, cx| {
-                        if phase == DispatchPhase::Capture && event.button == MouseButton::Left {
-                            let value = value_at(event.position, bounds, upright);
-                            dragged(Slide::Set(value), window, cx);
-                            drag.update(cx, |state, cx| {
-                                state.held = None;
-                                if state.over.is_none() {
-                                    state.grown.go(0., durations::PROGRESS_GROW, settle, cx);
-                                }
-                                cx.notify();
-                            });
-                        }
-                    });
-                }
+                // The pointer may leave the slider while it holds it. This listens all the time, because a tap on a touchpad lets go before
+                // the next frame is drawn.
+                let (state, change) = (drag.clone(), dragged.clone());
+                window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
+                    if phase == DispatchPhase::Capture && state.read(cx).held.is_some() {
+                        let value = value_at(event.position, bounds, upright);
+                        state.update(cx, |state, cx| {
+                            state.held = Some(value);
+                            cx.notify();
+                        });
+                        change(Slide::To(value), window, cx);
+                        cx.stop_propagation();
+                    }
+                });
+                window.on_mouse_event(move |event: &MouseUpEvent, phase, window, cx| {
+                    if phase == DispatchPhase::Capture && event.button == MouseButton::Left && drag.read(cx).held.is_some() {
+                        let value = value_at(event.position, bounds, upright);
+                        dragged(Slide::Set(value), window, cx);
+                        drag.update(cx, |state, cx| {
+                            state.held = None;
+                            if state.over.is_none() {
+                                state.grown.go(0., durations::PROGRESS_GROW, settle, cx);
+                            }
+                            cx.notify();
+                        });
+                    }
+                });
             },
         )
         .size_full();
@@ -286,5 +285,71 @@ impl RenderOnce for Slider {
             })
             .child(lines)
             .children(bubble)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::theme::Choice;
+    use gpui::{MouseDownEvent, PlatformInput, Render, StyleRefinement, TestAppContext, VisualTestContext, point};
+
+    struct Page {
+        state: Entity<SliderState>,
+        value: f32,
+        drawn: usize,
+    }
+    impl Render for Page {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            self.drawn += 1;
+            let this = cx.entity();
+            Slider::new("slider", &self.state, "Volume", self.value, move |slide, _, cx| {
+                this.update(cx, |page, _| {
+                    if let Slide::To(value) | Slide::Set(value) = slide {
+                        page.value = value
+                    }
+                })
+            })
+        }
+    }
+
+    /// Keeps the page from being drawn again with everything else, as the frame of the app does.
+    struct Frame(Entity<Page>);
+    impl Render for Frame {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            self.0.clone().cached(StyleRefinement::default().w(px(200.)).h(px(20.)))
+        }
+    }
+
+    fn page(cx: &mut TestAppContext) -> (Entity<Page>, &mut VisualTestContext) {
+        cx.update(|cx| Theme::init(Choice::Dark, cx));
+        let (frame, cx) = cx.add_window_view(|_, cx| Frame(cx.new(|cx| Page { state: SliderState::new(cx), value: 0., drawn: 0 })));
+        cx.run_until_parked();
+        (frame.read_with(cx, |frame, _| frame.0.clone()), cx)
+    }
+
+    #[gpui::test]
+    fn a_tap_between_two_frames_does_not_hold_it(cx: &mut TestAppContext) {
+        let (page, cx) = page(cx);
+        let (position, button) = (point(px(50.), px(10.)), MouseButton::Left);
+        cx.update(|window, cx| {
+            let down = MouseDownEvent { position, button, click_count: 1, ..Default::default() };
+            window.dispatch_event(PlatformInput::MouseDown(down), cx);
+            window.dispatch_event(PlatformInput::MouseUp(MouseUpEvent { position, button, click_count: 1, ..Default::default() }), cx);
+        });
+        cx.simulate_mouse_move(point(px(150.), px(10.)), None, Default::default());
+        page.read_with(cx, |page, cx| assert_eq!((page.value, page.state.read(cx).held), (0.25, None)));
+    }
+
+    #[gpui::test]
+    fn a_cached_view_follows_the_pointer(cx: &mut TestAppContext) {
+        let (page, cx) = page(cx);
+        cx.simulate_mouse_move(point(px(50.), px(10.)), None, Default::default());
+        let before = page.read_with(cx, |page, _| page.drawn);
+        cx.simulate_mouse_move(point(px(100.), px(10.)), None, Default::default());
+        page.read_with(cx, |page, cx| {
+            assert_eq!(page.state.read(cx).over, Some(0.5));
+            assert!(page.drawn > before, "drawn again");
+        });
     }
 }

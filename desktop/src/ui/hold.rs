@@ -32,10 +32,11 @@ pub enum Hold {
 /// Gets what happens.
 pub type Holds = Rc<dyn Fn(Hold, &mut Window, &mut App)>;
 
-/// Lets the pointer and the arrow keys move `element`, which tells `Take` and `Step`. The view then draws [`held`] until it gets `Drop`.
+/// Lets the pointer and the arrow keys move `element`, which tells `Take` and `Step`. The view then draws [`held`] until it gets `Drop`,
+/// which can come twice.
 pub fn movable(element: Stateful<gpui::Div>, state: &Drawn, holds: impl Fn(Hold, &mut Window, &mut App) + 'static) -> Stateful<gpui::Div> {
     let holds: Holds = Rc::new(holds);
-    let keys = holds.clone();
+    let (keys, drops) = (holds.clone(), holds.clone());
     element
         .key_context(ARROWS)
         .track_focus(&state.focus.clone().tab_index(0).tab_stop(true))
@@ -45,6 +46,8 @@ pub fn movable(element: Stateful<gpui::Div>, state: &Drawn, holds: impl Fn(Hold,
             cx.stop_propagation();
             holds(Hold::Take(event.position), window, cx);
         })
+        // A tap on a touchpad lets go before the next frame is drawn, and only then does `held` listen.
+        .on_mouse_up(MouseButton::Left, move |_, window, cx| drops(Hold::Drop, window, cx))
         .on_key_down(move |event: &KeyDownEvent, window, cx| {
             let step = match event.keystroke.key.as_str() {
                 _ if event.keystroke.modifiers.modified() => return,

@@ -206,7 +206,7 @@ impl QueueList {
             div().when(!within, |button| button.opacity(0.).group_hover(group.clone(), |style| style.opacity(1.))).child(remove_button);
 
         let state = control(id("grip"), window, cx).stop(chosen);
-        let (take, step, up, down) = (this.clone(), this.clone(), this.clone(), this.clone());
+        let (take, step, up, down, tapped) = (this.clone(), this.clone(), this.clone(), this.clone(), self.reorder.clone());
         let grip = div()
             .id(id("grip"))
             .relative()
@@ -225,6 +225,7 @@ impl QueueList {
                 cx.stop_propagation();
                 take.update(cx, |list, cx| list.take(row, event.position, cx));
             })
+            .on_mouse_up(MouseButton::Left, move |_, _, cx| tapped.update(cx, |reorder, cx| reorder.tapped(cx)))
             .on_key_down(move |event, _, cx| {
                 let down = match event.keystroke.key.as_str() {
                     _ if event.keystroke.modifiers.modified() => return,

@@ -282,7 +282,12 @@ impl TrackList {
                 });
             }
             Hold::Step(_, down) => self.step(index, down, cx),
-            Hold::Move(_) | Hold::Drop => {}
+            Hold::Drop => {
+                if let Some(edit) = &self.edit {
+                    edit.reorder.update(cx, |reorder, cx| reorder.tapped(cx));
+                }
+            }
+            Hold::Move(_) => {}
         }
     }
 
