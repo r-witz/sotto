@@ -1180,6 +1180,7 @@ pub struct Types {
     pub field_row_label: TypeStyle,
     pub field_row_text: TypeStyle,
     pub dialog_message: TypeStyle,
+    pub code: TypeStyle,
 }
 
 pub static PHONE_TYPES: Types = Types {
@@ -1272,6 +1273,7 @@ pub static PHONE_TYPES: Types = Types {
     field_row_label: TypeStyle { family: "Sotto Row Title", size: 15.0, line_height: 20.0, weight: 600.0, tabular: false },
     field_row_text: TypeStyle { family: "Sotto Lead 400", size: 16.0, line_height: 20.0, weight: 400.0, tabular: false },
     dialog_message: TypeStyle { family: "Sotto Text 400", size: 13.5, line_height: 20.0, weight: 400.0, tabular: false },
+    code: TypeStyle { family: "Sotto Dialog Title", size: 28.0, line_height: 32.0, weight: 800.0, tabular: false },
 };
 
 pub static NARROW_TYPES: Types = Types {
@@ -1364,6 +1366,7 @@ pub static NARROW_TYPES: Types = Types {
     field_row_label: TypeStyle { family: "Sotto Text 600", size: 14.0, line_height: 20.0, weight: 600.0, tabular: false },
     field_row_text: TypeStyle { family: "Sotto Text 400", size: 15.0, line_height: 20.0, weight: 400.0, tabular: false },
     dialog_message: TypeStyle { family: "Sotto Text 400", size: 13.5, line_height: 20.0, weight: 400.0, tabular: false },
+    code: TypeStyle { family: "Sotto Dialog Title", size: 28.0, line_height: 32.0, weight: 800.0, tabular: false },
 };
 
 pub static WIDE_TYPES: Types = Types {
@@ -1456,6 +1459,7 @@ pub static WIDE_TYPES: Types = Types {
     field_row_label: TypeStyle { family: "Sotto Text 600", size: 14.0, line_height: 20.0, weight: 600.0, tabular: false },
     field_row_text: TypeStyle { family: "Sotto Text 400", size: 15.0, line_height: 20.0, weight: 400.0, tabular: false },
     dialog_message: TypeStyle { family: "Sotto Text 400", size: 13.5, line_height: 20.0, weight: 400.0, tabular: false },
+    code: TypeStyle { family: "Sotto Dialog Title", size: 28.0, line_height: 32.0, weight: 800.0, tabular: false },
 };
 
 pub mod effects {

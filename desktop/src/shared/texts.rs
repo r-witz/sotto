@@ -1081,7 +1081,7 @@ pub fn settings_quality_best() -> &'static str {
 
 /// settings.qualityGood
 pub fn settings_quality_good() -> &'static str {
-    "CD"
+    "High"
 }
 
 /// settings.qualitySmall
@@ -1457,6 +1457,11 @@ pub fn folder_tracks_stay() -> &'static str {
 /// folder.allMusic
 pub fn folder_all_music() -> &'static str {
     "All music on this device"
+}
+
+/// folder.card
+pub fn folder_card() -> &'static str {
+    "SD card"
 }
 
 /// folder.allowAccess
