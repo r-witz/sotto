@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.sotto.Sotto</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <name>Sotto</name>
+  <summary>Play your music collection</summary>
+  <description>
+    <p>
+      Sotto plays the music that is yours: files on this computer, or a collection on your own Navidrome, Jellyfin or Plex server.
+      It plays albums without gaps, and can send the sound to your output unchanged.
+    </p>
+    <ul>
+      <li>FLAC, ALAC, DSD, WavPack, APE, MP3, AAC, Opus, Vorbis and more</li>
+      <li>An equaliser for each output, the same volume for every track, and crossfade</li>
+      <li>Lyrics, playlists, likes, and a Home page that you arrange yourself</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">org.sotto.Sotto.desktop</launchable>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+    <category>Player</category>
+    <category>Music</category>
+  </categories>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">560</display_length>
+  </requires>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-26"/>
+  </releases>
+</component>
