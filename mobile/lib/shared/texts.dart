@@ -447,6 +447,7 @@ abstract final class Texts {
   static const webStoppedDetail = 'Your library is safe.';
   static const webStartAgain = 'Start again';
   static const webNewVersion = 'A new version is ready';
+  static const webInstallNow = 'Install';
   static const webInstallDetail = 'Its own window, and it starts without a network';
   static const webServerRefuses = 'The server doesn’t let this website in';
   static const webOnlyHttps = 'This website can only reach servers with https';
