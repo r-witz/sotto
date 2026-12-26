@@ -26,6 +26,7 @@ void main() {
     }
     // One that is in Recent, and is not playing any more.
     app.sotto
+      ..addToPlaylist(app.sotto.newPlaylist('Sunday, slowly'), albums[2])
       ..play(albums[4])
       ..play(albums[2])
       ..setPlaying(false);
@@ -85,6 +86,26 @@ void main() {
     await finger.up();
     await app.settle();
     expect(pins(app), [before[1], before[2], before[0], before[3]]);
+    await app.close();
+  });
+
+testWidgets('a section is dragged below another', (tester) async {
+    final app = await withPins(tester);
+    await app.tap(label(Texts.homeEdit));
+    final grip = find.descendant(of: find.byType(HomePage), matching: find.byType(Handle)).at(pins(app).length);
+    await tester.ensureVisible(grip);
+    await app.settle();
+    final before = app.sotto.homeOrder, at = tester.getCenter(grip), finger = await tester.startGesture(at);
+    await finger.moveBy(const Offset(0, 10));
+    await finger.moveBy(const Offset(0, 1));
+    await tester.pump();
+    expect((tester.getCenter(grip).dy - at.dy - 11).abs(), lessThan(1), reason: 'the handle stays under the finger');
+    await finger.moveBy(const Offset(0, 134));
+    await tester.pump(const Duration(milliseconds: 300));
+    await expectLater(find.byType(SottoApp), matchesGoldenFile('goldens/home-section-moving-390-dark.png'));
+    await finger.up();
+    await app.settle();
+    expect(app.sotto.homeOrder.map((s) => s.$1).take(2), [before[1].$1, before[0].$1]);
     await app.close();
   });
 

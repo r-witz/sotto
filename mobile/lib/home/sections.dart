@@ -374,11 +374,15 @@ class _Grid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final columns = Columns.homeSection(0, phone: true), tiles = [for (final album in section.albums) AlbumTile(key: ValueKey(album.id), album: album)];
+    final columns = Columns.homeSection(0, phone: true), playlists = section.playlists.isNotEmpty;
+    final tiles = [
+      for (final album in section.albums) AlbumTile(key: ValueKey(album.id), album: album),
+      for (final playlist in section.playlists) PlaylistTile(key: ValueKey(playlist.id), playlist: playlist),
+    ];
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: sizes.pageMargin),
+      padding: EdgeInsets.fromLTRB(sizes.pageMargin, playlists && !folded ? sizes.stackTop : 0, sizes.pageMargin, 0),
       child: Column(
-        spacing: sizes.gridRowGap,
+        spacing: playlists ? sizes.stackRowGapTight : sizes.gridRowGap,
         children: [
           for (var i = 0; i < tiles.length; i += columns)
             w.Row(

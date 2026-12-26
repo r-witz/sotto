@@ -32,7 +32,7 @@ final class Division {
   static Division playlists(BuildContext context, {bool tight = false}) => _of(
     Columns.covers(_page(context), phone: true),
     sizes.gridColumnGap,
-    tight ? 28 : sizes.stackRowGap,
+    tight ? sizes.stackRowGapTight : sizes.stackRowGap,
     (width) => PlaylistTile.height(context, width),
     context,
     top: sizes.stackTop,
