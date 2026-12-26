@@ -1489,6 +1489,11 @@ pub fn folder_allow_access() -> &'static str {
     "Allow access to music"
 }
 
+/// folder.allowInSettings
+pub fn folder_allow_in_settings() -> &'static str {
+    "Allow access in the settings of your phone"
+}
+
 /// scan.running
 pub fn scan_running() -> &'static str {
     "Looking for music"
