@@ -154,6 +154,7 @@ abstract final class Texts {
   static String playerOutputNow(String name, String quality) => 'Output: $name, $quality';
   static const playerRegion = 'Player';
   static String playerQueueLeft(String tracks, String length) => '$tracks · $length left';
+  static String playerQueueCount(String tracks, String length) => '$tracks, $length';
   static const playerLastTrack = 'Last track';
   static const playerClearQueue = 'Clear';
   static const playerNothingUpNext = 'Nothing up next';
@@ -182,6 +183,7 @@ abstract final class Texts {
   static const menuGoToAlbum = 'Go to album';
   static const menuGoToArtist = 'Go to artist';
   static const menuRemoveFromPlaylist = 'Remove from playlist';
+  static const menuRemoveFromQueue = 'Remove from queue';
   static const menuShowFile = 'Show file';
   static const menuNewPlaylist = 'New playlist';
   static const menuEdit = 'Edit';
