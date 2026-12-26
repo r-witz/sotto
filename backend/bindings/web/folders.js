@@ -21,7 +21,11 @@ export async function pick(every = false) {
   }
   const input = Object.assign(document.createElement('input'), { type: 'file', multiple: true, webkitdirectory: true });
   return new Promise((done) => {
-    input.onchange = () => done(fromList(input.files));
+    input.onchange = () => {
+      const folder = fromList(input.files);
+      input.value = ''; // the browser may keep the input for long, and with it all the files
+      done(folder);
+    };
     input.oncancel = () => done(null);
     input.click();
   });
