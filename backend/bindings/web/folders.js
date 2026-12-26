@@ -14,8 +14,9 @@ async function store(database, how, use) {
 export const canRemember = 'showDirectoryPicker' in globalThis;
 
 // Returns { name, handle }, or { name, files } with files as [path, File] pairs, or null when nothing was chosen. Call it from a click.
-export async function pick() {
-  if (canRemember) {
+// every: also in Chromium, uses the dialog that leaves nothing out, whose folder cannot be remembered.
+export async function pick(every = false) {
+  if (canRemember && !every) {
     try { const handle = await showDirectoryPicker({ mode: 'read' }); return { name: handle.name, handle }; } catch (e) { if (e.name === 'AbortError') return null; throw e; }
   }
   const input = Object.assign(document.createElement('input'), { type: 'file', multiple: true, webkitdirectory: true });
@@ -55,7 +56,8 @@ export async function dropped(event) {
 export class Remembered {
   constructor(database) { this.database = database; }
   async all() { return canRemember ? store(this.database, 'readonly', (s) => s.getAll()) : []; }
-  async add({ name, handle }) { if (handle) await store(this.database, 'readwrite', (s) => s.put({ name, handle }, name)); }
+  // Without a handle, it forgets an older one: after a reload, that would bring back a folder in which Chromium leaves out files.
+  async add({ name, handle }) { if (handle) await store(this.database, 'readwrite', (s) => s.put({ name, handle }, name)); else await this.remove(name); }
   async remove(name) { if (canRemember) await store(this.database, 'readwrite', (s) => s.delete(name)); }
   // Whether the folder may be read. With ask, the browser asks the user, which works only from a click.
   async allowed({ handle }, ask) {

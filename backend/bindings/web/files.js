@@ -35,7 +35,7 @@ export class Files {
   has(name, top) { return this.music.children.get(name) === top; } // false when it was removed or replaced
   ready(name) { this.music.children.get(name).wait = false; }
   // files: [path, File] pairs. Do not pass too many at once: in WebKit, reading a size for the first time asks another process. They are joined into one
-  // blob, because Chromium spends 8 KB on each blob that a page keeps, which is 900 MB for 110,000 files. A slice of the joined blob reads only its own file,
+  // blob, because Chromium spends 6 KB on each blob that a page keeps, 700 MB for 110,000 files. A slice of the joined blob reads only its own file,
   // so when a file is gone or has changed, the others can still be read.
   add(name, files) {
     const top = this.music.children.get(name);

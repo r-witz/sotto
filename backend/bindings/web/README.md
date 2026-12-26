@@ -58,6 +58,8 @@ node bindings/web/deploy.mjs FOLDER       # copies everything a page needs, with
 - Only Chromium remembers a folder. After a reload its state can be `waits`: call `allowFolder` from a click.
 - In other browsers the state is `choose`, and the user has to choose the folder again. Its tracks, likes and playlists are
   still there. So an empty list does not always mean "no music".
+- A file that was changed, renamed or deleted after the folder was chosen reports a problem when it is played. Choose the folder
+  again to read the changes. In Chromium, a reload is enough.
 
 **Covers**
 
@@ -90,6 +92,10 @@ TypeScript types.
 ## Known limits
 
 - Tested in Chromium, Firefox and WebKit on Linux. Never tested in Safari itself, on a phone, or on Windows and macOS.
+- On Linux, Chromium leaves out files and folders of a remembered or dropped folder whose name contains
+  `: ? " * < > | \`, begins with a space or `~`, or, for folders, ends with a dot or a space. It reports nothing, so the music
+  in them is missing: 7,581 of 110,000 files in our test library. So tell the user, and offer the other way: `pick(true)`
+  leaves nothing out, but the folder is not remembered. More in [Known limits](../../docs/limits.md).
 - DSD is always converted to PCM. `setDsd` with `Dsd.DOP` rejects with `NOT_SUPPORTED`.
 - Tokens of servers are in the private storage of the page, where every script of the same site can read them. A browser has
   no better place.

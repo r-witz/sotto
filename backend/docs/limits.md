@@ -67,4 +67,8 @@ What does not work, or not as you might expect. Limits of the sound are in [Soun
 - On Android the first scan through a folder chosen by the user is slow: 559 s for 20,000 tracks in the emulator.
 - On Android the processor wakes about 33 times a second while music plays, also with the screen off. A larger buffer would
   halve that, but make every press react about 0.14 s later. This should be decided with a real phone.
+- On Linux, Chromium leaves out files of a folder that it can remember when a name contains `: ? " * < > | \`, begins with a
+  space or `~`, or is `AUX`, `CON` and the like; also folders that end with a dot, a space, `.lnk` or `.url`. It reports
+  nothing. In our test library 7,581 of 110,000 files were missing, mostly classical titles ("Op. 108: I. Largo"). To see it,
+  drop a folder with a file `a:b.flac` on the example page. `<input type="file" webkitdirectory>` gives all files.
 - In a browser, the library came back empty once during testing. The cause was never found, and it did not happen again.

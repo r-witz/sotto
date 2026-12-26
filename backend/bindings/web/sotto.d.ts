@@ -112,11 +112,12 @@ export type Folder = { name: string; handle: FileSystemDirectoryHandle } | { nam
  * - reads: the files are being listed.
  * - ready: the folder can be used.
  * - missing: the folder could not be read. */
-export interface FolderState { name: string; state: 'waits' | 'choose' | 'reads' | 'ready' | 'missing' }
+export interface FolderState { name: string; state: 'waits' | 'choose' | 'reads' | 'ready' | 'missing'; /** Only when the browser remembers it. */ handle?: FileSystemDirectoryHandle }
 /** Whether the browser remembers folders after a reload. Where it does not, the user has to choose them again. The library still knows their tracks. */
 export declare const canRemember: boolean;
-/** Lets the user choose a folder. Resolves to null when nothing was chosen. Call it from a click. */
-export declare function pick(): Promise<Folder | null>;
+/** Lets the user choose a folder. Resolves to null when nothing was chosen. Call it from a click. On Linux, Chromium leaves out files with `:`, `?` and some
+ * other characters in their names. With every = true nothing is left out, but the folder is not remembered. */
+export declare function pick(every?: boolean): Promise<Folder | null>;
 /** The folders that the user dropped on the page. Call it inside the drop event. */
 export declare function dropped(event: DragEvent): Promise<Folder[]>;
 /** The files of an <input type="file">, with or without webkitdirectory. */

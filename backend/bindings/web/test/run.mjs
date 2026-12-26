@@ -947,6 +947,15 @@ const tests = {
     });
     if (!r) return say(true, 'this browser cannot remember folders');
     say(r.track && r.track === r.now && r.playing && !r.problems.length && !r.scan.added && !r.scan.removed, 'opened again, played at once:', JSON.stringify(r));
+    await choose(page, exact); // the same folder, now without a handle: the old handle must be forgotten
+    const forgot = await page.evaluate(async () => {
+      const { handle } = sotto.folders[0], before = (await sotto.remembered.all()).length;
+      await sotto.addFolder({ name: 'My music', files: chosen().files });
+      const after = (await sotto.remembered.all()).length;
+      await sotto.addFolder({ name: 'My music', handle });
+      return [!!handle, before, after, (await sotto.remembered.all()).length].join();
+    });
+    say(forgot === 'true,1,0,1', 'a folder chosen again as single files is no longer remembered', forgot);
     await page.evaluate(async () => { await sotto.close(); await (await navigator.storage.getDirectory()).removeEntry('My music', { recursive: true }); });
     await page.close();
     page = await tab();
