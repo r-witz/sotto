@@ -120,6 +120,10 @@ export declare function dropped(event: DragEvent): Promise<Folder[]>;
 /** The files of an <input type="file">, with or without webkitdirectory. */
 export declare function fromList(list: FileList): Folder | null;
 
+/** Shows the music in the media panel of the browser and the system, and makes the media keys work (Media Session). Call it once, after open(). Returns a
+ * function that ends it; call that before close(). side: of the cover, in pixels. */
+export declare function showPlaying(sotto: Sotto, options?: { side?: number }): () => void;
+
 export interface Options {
   /** The URLs of sotto.wasm, aeffmpeg.wasm and sotto.wasm32.json. By default they are where the project has them. */
   program?: string | URL; ffmpeg?: string | URL; layout?: string | URL;

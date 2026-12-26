@@ -7,6 +7,7 @@ import { Remembered } from './folders.js';
 import { Event, Kind, Problem, Sort } from './names.js';
 export * from './names.js';
 export { pick, dropped, fromList, canRemember } from './folders.js';
+export { showPlaying } from './session.js';
 
 const PART = 50; // files passed to the Worker at once. Each takes up to 0.3 ms, so 20,000 together would block the page or the Worker for seconds
 const FIRST = 100, BLOCK = 64; // how many rows come with a list, and how many are fetched together later

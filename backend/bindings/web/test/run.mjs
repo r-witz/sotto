@@ -123,6 +123,41 @@ const tests = {
     say(seek < 1000, 'seek', ms(seek));
   },
 
+  async session({ open }) { // what the media panel is told, and the media keys
+    const page = await open();
+    await choose(page, exact);
+    const r = await page.evaluate(async () => {
+      const did = {}, real = navigator.mediaSession.setActionHandler.bind(navigator.mediaSession), { mediaSession: m } = navigator, play = HTMLMediaElement.prototype.play;
+      navigator.mediaSession.setActionHandler = (name, f) => { did[name] = f; real(name, f); };
+      let silent;
+      HTMLMediaElement.prototype.play = function () { silent = this; return play.call(this); };
+      await sotto.addFolder(chosen());
+      await scanned();
+      const end = showPlaying(sotto, { side: 64 }), before = m.playbackState;
+      document.querySelector('button').click();
+      await sotto.play(Kind.ALBUM, (await sotto.list(Kind.ALBUM)).ids[0], 0, false);
+      await until(() => m.metadata?.artwork.length && m.playbackState === 'playing');
+      const [{ src, sizes }] = m.metadata.artwork, picture = await createImageBitmap(await (await fetch(src)).blob()), about = [m.metadata.title, m.metadata.artist, m.metadata.album, sizes, picture.width].join();
+      await until(() => !silent.paused, 5000).catch(() => {});
+      const plays = !silent.paused && silent.duration > 5;
+      did.nexttrack();
+      await until(() => m.metadata?.title === 'Noise 2');
+      did.seekto({ seekTime: 2 });
+      await until(() => sotto.position() >= 2000);
+      silent.pause(); // as the browser does when the headphones are unplugged
+      await until(() => !sotto.player.playing && m.playbackState === 'paused');
+      did.play();
+      await until(() => sotto.player.playing && !silent.paused);
+      did.pause(); did.play(); // the event of the first pause comes after the second call
+      await sleep(500);
+      const goes = sotto.player.playing;
+      end();
+      await sleep(100);
+      return { before, about, plays, goes, after: [m.metadata, m.playbackState, did.play, silent.paused].join() };
+    });
+    say(r.before === 'none' && r.plays && r.goes && r.after === ',none,,true' && /^Noise 1,.*,64x64,64$/.test(r.about), 'the media panel and the media keys', JSON.stringify(r));
+  },
+
   async words({ open }) { // pictures, looks, lyrics, playlists, undo
     const page = await open();
     await choose(page, exact);

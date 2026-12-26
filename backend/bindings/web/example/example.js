@@ -1,5 +1,5 @@
 // The example page: a list with search, a player, folders and servers, in plain JavaScript. index.html says how to run it.
-import { Kind, Problem, Sort, Sotto, SottoError, dropped, pick } from '../sotto.js';
+import { Kind, Problem, Sort, Sotto, SottoError, dropped, pick, showPlaying } from '../sotto.js';
 
 const $ = (id) => document.getElementById(id), HEIGHT = 40, say = (text) => { $('state').textContent = text; };
 const name = Object.fromEntries(Object.entries(Problem).map(([k, v]) => [v, k]));
@@ -7,6 +7,7 @@ addEventListener('unhandledrejection', (e) => say(e.reason instanceof SottoError
 
 const sotto = await Sotto.open().catch((e) => { say(e.problem === Problem.IN_USE ? 'It is open in another tab.' : String(e)); throw e; });
 globalThis.sotto = sotto;
+showPlaying(sotto);
 
 // ---- The list: only the visible rows exist as elements ----
 let list, asked = 0;

@@ -68,6 +68,8 @@ node bindings/web/deploy.mjs FOLDER       # copies everything a page needs, with
 **Sound and servers**
 
 - Browsers play no sound before a click or a key. Until then `sotto.output` is `blocked`.
+- `showPlaying(sotto)` puts the title and the cover into the media panel of the browser and the system, and makes the media
+  keys work. It plays a silent sound beside the music, because browsers show nothing for an `AudioContext` alone.
 - A server must allow the page to read its answers (CORS), as Navidrome does. Otherwise the problem is `NO_CONNECTION`,
   because the browser does not tell the reason.
 
@@ -98,6 +100,7 @@ TypeScript types.
 |---|---|---|
 | `sotto.js`, `names.js`, `folders.js` | page | the API, the constants of `sotto.h`, choosing folders |
 | `page.js` | page | the `AudioContext` |
+| `session.js` | page | the media panel and the media keys |
 | `worker.js` | Worker | runs the library in small steps and answers the page |
 | `load.js`, `wasi.js`, `native.js` | Worker | load the modules, give them a clock, call C functions |
 | `files.js`, `disk.js` | Worker | chosen folders, and a small file system in the private storage |
