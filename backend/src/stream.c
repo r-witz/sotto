@@ -92,6 +92,7 @@ struct so_streams {
     void *user, *answer_user;
     bool lost;                // the server cannot be reached, see so_streams_connected
     double failed_at;         // when a request last got no answer
+    double asked_at;          // the last call of so_streams_ask
 };
 
 #if defined(SO_TEST)
@@ -528,7 +529,8 @@ static void on_done(void *user, const so_answer *a) {
     // After 429 the server only wants to be asked less often.
     bool failed_now = (a->problem == SOTTO_NO_CONNECTION && a->status != 429) || a->problem == SOTTO_NOT_TRUSTED, answered = !a->problem && l->begun;
     double silent = so_now() - SO_MAX(l->since, e->progress);
-    if (failed_now && heard(e)) s->failed_at = so_now(); // what loads in the background says nothing to somebody who presses play
+    // What loads in the background says nothing to somebody who presses play, nor does a request from before that.
+    if (failed_now && heard(e) && l->since >= s->asked_at) s->failed_at = so_now();
     if (e->main == l) e->main = NULL; else e->side = NULL;
     if (l->version == e->version) {
         i32 problem = l->problem ? l->problem : a->problem;
@@ -1142,7 +1144,7 @@ void so_streams_connected(so_streams *s, bool on) {
     so_unlock(&s->lock);
     if (on) so_streams_retry(s);
 }
-void so_streams_ask(so_streams *s) { so_lock(&s->lock); s->failed_at = 0; so_unlock(&s->lock); }
+void so_streams_ask(so_streams *s) { so_lock(&s->lock); s->failed_at = 0; s->asked_at = so_now(); so_unlock(&s->lock); }
 void so_streams_metered(so_streams *s, bool on) { so_lock(&s->lock); s->metered = on; so_unlock(&s->lock); poke(s); }
 void so_streams_retry(so_streams *s) {
     so_lock(&s->lock);

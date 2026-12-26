@@ -799,6 +799,29 @@ static void by_hand(const char *folder) {
     CHECK(folder_bytes(folder, "cache") > 3600000, "%llu: a download that is not finished put out what was heard",
         (unsigned long long)folder_bytes(folder, "cache"));
     so_streams_close(hand);
+    // The server is away, and somebody presses play while an older request is still open. When that one fails, it says
+    // nothing about the server now. When a newer one fails, the others need not wait.
+    CHECK(!so_streams_open_on(&racing, hand_net, cache, keep, 1000000, true, &hand));
+    so_streams_connected(hand, false);
+    ae_io io;
+    first = request_count;
+    f = hand_from(8);
+    CHECK(so_stream_io(hand, &f, NULL, &io) == SO_STREAM_NOT_YET);
+    hand_turns(5);
+    so_streams_ask(hand);
+    CHECK(request_count == first + 1 && requests[first].open);
+    requests[first].open = false;
+    so_net_done(hand_net, requests[first].id, SOTTO_NO_CONNECTION);
+    hand_turns(5);
+    CHECK(so_stream_io(hand, &f, NULL, &io) == SO_STREAM_NOT_YET);
+    so_test_skip += 1000;
+    hand_turns(5);
+    CHECK(request_count == first + 2 && requests[first + 1].open);
+    requests[first + 1].open = false;
+    so_net_done(hand_net, requests[first + 1].id, SOTTO_NO_CONNECTION);
+    hand_turns(5);
+    CHECK(so_stream_io(hand, &f, NULL, &io) == SOTTO_NO_CONNECTION);
+    so_streams_close(hand);
     so_net_free(hand_net);
     so_test_skip = 0;
 }
