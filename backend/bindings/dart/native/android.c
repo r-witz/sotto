@@ -10,12 +10,13 @@
 #include <pthread.h>
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
 static JavaVM *vm;
 static jclass java;
-static jmethodID java_list, java_open, java_secret, java_keep;
+static jmethodID java_list, java_open, java_picture, java_secret, java_keep;
 static pthread_key_t attached;
 
 static void detach(void *any) { (void)any; (*vm)->DetachCurrentThread(vm); }
@@ -28,9 +29,10 @@ JNIEXPORT jint JNI_OnLoad(JavaVM *of, void *reserved) { // called by System.load
     if (!c || pthread_key_create(&attached, detach)) return JNI_ERR;
     java_list = (*e)->GetStaticMethodID(e, c, "list", "([BJJ)I");
     java_open = (*e)->GetStaticMethodID(e, c, "open", "([B)I");
+    java_picture = (*e)->GetStaticMethodID(e, c, "picture", "([B)I");
     java_secret = (*e)->GetStaticMethodID(e, c, "secret", "([B)[B");
     java_keep = (*e)->GetStaticMethodID(e, c, "keep", "([B[B)V");
-    if (!java_list || !java_open || !java_secret || !java_keep) return JNI_ERR;
+    if (!java_list || !java_open || !java_picture || !java_secret || !java_keep) return JNI_ERR;
     java = (*e)->NewGlobalRef(e, c);
     vm = of;
     return JNI_VERSION_1_6;
@@ -84,18 +86,40 @@ static int is_no_music(const char *name) {
     for (size_t i = 0; i < sizeof names / sizeof *names; i++) if (!strcmp(name, names[i])) return 1;
     return 0;
 }
+static int is_picture(const char *name) {
+    static const char *const endings[] = { ".jpg", ".jpeg", ".png", ".webp" };
+    const char *end = strrchr(name, '.');
+    for (size_t i = 0; end && i < sizeof endings / sizeof *endings; i++) if (!strcasecmp(end, endings[i])) return 1;
+    return 0;
+}
+// With the permission for music, Android 13 and later leave pictures out of a folder and do not open them. They still say
+// that a picture is there when asked for its name, in any case of its letters. file_open gets it through a track beside it.
+static void hidden_cover(DIR *d, const char *folder, sotto_file_add add, void *to) {
+    static const char *const names[] = { "cover.jpg", "folder.jpg", "front.jpg", "cover.png", "folder.png", "front.png", "cover.jpeg", "albumart.jpg", "album.jpg" };
+    char path[4096];
+    struct stat t;
+    for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+        if (fstatat(dirfd(d), names[i], &t, 0) || !S_ISREG(t.st_mode)) continue;
+        if (snprintf(path, sizeof path, "%s/%s", folder, names[i]) < (int)sizeof path) add(to, path, 0, (uint64_t)t.st_size, t.st_mtime);
+        return;
+    }
+}
 static int32_t list_folder(const char *folder, sotto_file_add add, void *to) {
     DIR *d = opendir(folder);
     int volume = is_volume(folder);
     if (!d) return volume ? 1 : errno == ENOENT || errno == ENOTDIR ? SOTTO_NOT_FOUND : SOTTO_NOT_ALLOWED; // 1: the card is out
     char path[4096];
     struct stat t;
+    int files = 0, pictures = 0;
     errno = 0;
     for (struct dirent *f; (f = readdir(d)); errno = 0) {
         if (!strcmp(f->d_name, ".") || !strcmp(f->d_name, "..") || (volume && is_no_music(f->d_name)) || fstatat(dirfd(d), f->d_name, &t, 0)) continue;
+        files += S_ISREG(t.st_mode) != 0;
+        pictures += is_picture(f->d_name);
         if (snprintf(path, sizeof path, "%s/%s", folder, f->d_name) < (int)sizeof path) add(to, path, S_ISDIR(t.st_mode), (uint64_t)t.st_size, t.st_mtime);
     }
     int32_t problem = errno ? SOTTO_NOT_ALLOWED : SOTTO_OK;
+    if (files && !pictures) hidden_cover(d, folder, add, to);
     closedir(d);
     return problem;
 }
@@ -113,16 +137,16 @@ static int32_t file_list(void *user, const char *folder, sotto_file_add add, voi
 // A file handle is the descriptor plus 1, so that it is never NULL.
 static void *file_open(void *user, const char *path, uint64_t *size) {
     (void)user;
-    int fd = -1;
+    int fd = is_document(path) ? -1 : open(path, O_RDONLY | O_CLOEXEC);
     struct stat t;
-    if (is_document(path)) {
+    if (fd < 0 && (is_document(path) || is_picture(path))) {
         JNIEnv *e = begin();
         if (!e) return NULL;
         jbyteArray b = bytes(e, path);
-        if (b) fd = (*e)->CallStaticIntMethod(e, java, java_open, b);
+        if (b) fd = (*e)->CallStaticIntMethod(e, java, is_document(path) ? java_open : java_picture, b);
         if ((*e)->ExceptionCheck(e)) fd = -1;
         end(e);
-    } else fd = open(path, O_RDONLY | O_CLOEXEC);
+    }
     if (fd < 0) return NULL;
     if (fstat(fd, &t) || !S_ISREG(t.st_mode)) { close(fd); return NULL; } // a pipe from a cloud provider cannot be read from the middle
     *size = (uint64_t)t.st_size;

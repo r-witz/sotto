@@ -1,17 +1,22 @@
 package app.sotto;
 
 import android.content.ContentResolver;
+import android.content.ContentUris;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.AssetFileDescriptor;
 import android.database.Cursor;
+import android.graphics.Point;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Environment;
 import android.os.ParcelFileDescriptor;
 import android.Manifest;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
+import android.provider.MediaStore;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
@@ -142,6 +147,26 @@ final class Native {
         } catch (Exception e) {
             return -1;
         }
+    }
+
+    /** The same for a picture beside the music that this app may not open. Android gives it as the picture of a track of its folder. */
+    static int picture(byte[] file) {
+        String path = text(file), folder = path.substring(0, path.lastIndexOf('/') + 1);
+        ContentResolver resolver = context.getContentResolver();
+        Uri tracks = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
+        String[] columns = { MediaStore.Audio.Media._ID, MediaStore.Audio.Media.DATA }, between = { folder, folder.substring(0, folder.length() - 1) + "0" }; // 0 follows /
+        Bundle size = new Bundle();
+        size.putParcelable(ContentResolver.EXTRA_SIZE, new Point(2048, 2048));
+        try (Cursor c = resolver.query(tracks, columns, MediaStore.Audio.Media.DATA + " > ? AND " + MediaStore.Audio.Media.DATA + " < ?", between, null)) {
+            while (c != null && c.moveToNext()) {
+                if (c.getString(1).lastIndexOf('/') + 1 != folder.length()) continue; // in a folder below
+                try (AssetFileDescriptor f = resolver.openTypedAssetFileDescriptor(ContentUris.withAppendedId(tracks, c.getLong(0)), "image/*", size)) {
+                    return f == null ? -1 : f.getParcelFileDescriptor().detachFd();
+                }
+            }
+        } catch (Exception e) { // Android has not indexed the folder, or cannot read the picture
+        }
+        return -1;
     }
 
     // ---- Secrets: in the preferences of the app, encrypted with a key that never leaves the device ----
