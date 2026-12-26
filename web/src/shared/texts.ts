@@ -445,6 +445,7 @@ export const webStopped = 'Sotto has stopped';
 export const webStoppedDetail = 'Your library is safe.';
 export const webStartAgain = 'Start again';
 export const webNewVersion = 'A new version is ready';
+export const webInstallNow = 'Install';
 export const webInstallDetail = 'Its own window, and it starts without a network';
 export const webServerRefuses = 'The server doesn’t let this website in';
 export const webOnlyHttps = 'This website can only reach servers with https';
