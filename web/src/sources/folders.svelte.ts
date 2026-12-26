@@ -22,9 +22,9 @@ export async function add(chosen: readonly Folder[]): Promise<void> {
   }
 }
 
-/** Lets the user choose a folder. Call it from a click. */
-export async function choose(): Promise<void> {
-  const folder = await pick().catch(() => say(problemFolderNotAllowed));
+/** Lets the user choose a folder. Call it from a click. `every`: with the dialog that leaves no file out, but whose folder has to be chosen again after a reload. */
+export async function choose(every = false): Promise<void> {
+  const folder = await pick(every).catch(() => say(problemFolderNotAllowed));
   if (folder) await add([folder]);
 }
 

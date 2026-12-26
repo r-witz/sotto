@@ -3,6 +3,7 @@ import { Kind, type Id, type Track } from 'sotto';
 import { layout } from '$/app/layout.svelte';
 import { library } from '$/backend/library.svelte';
 import type { Rows } from '$/backend/rows.svelte';
+import { openArtistMenu } from '$/menus/album';
 import * as text from '$/shared/texts';
 import { albumCover } from '$/shared/tokens';
 import AlbumTile from '$/ui/AlbumTile.svelte';
@@ -23,6 +24,7 @@ const play = (tracks: Rows<Track>, fromId: Id) => (start: number) => void librar
 <Hero
   round title={artist.name || text.unknownArtist} kind={Kind.ARTIST} id={artist.id} tracks={artist.tracks}
   lines={[artist.genres, [artist.albums ? text.countAlbums(artist.albums) : '', text.countTracks(artist.tracks)].filter(Boolean).join(', ')]}
+  onmenu={(place) => void openArtistMenu(place, artist)}
 >
   {#snippet art()}<Cover cover={artist.cover} size={layout.size(albumCover)} round />{/snippet}
 </Hero>

@@ -42,6 +42,9 @@ export async function choose(page: Page, button: string, folder: string): Promis
   await (await chooser).setFiles(folder);
 }
 
+/** To be called between a change and leaving the page. WebKit ends a page without letting it save, so what was changed in its last 300 ms is lost there. */
+export const saved = async (page: Page, browserName: string): Promise<void> => { if (browserName === 'webkit') await page.waitForTimeout(500); };
+
 /** Opens the app, chooses the folder and waits for all albums. */
 export async function openLibrary(page: Page): Promise<void> {
   await page.goto('/albums');

@@ -2,7 +2,7 @@ import { cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { choose, expect, openLibrary, test } from './app.ts';
+import { choose, expect, openLibrary, saved, test } from './app.ts';
 import { music } from './music.ts';
 
 const rows = (page: Page) => page.locator('[data-row]');
@@ -92,7 +92,7 @@ test('a deleted playlist comes back', async ({ page }) => {
   await expect(tile).toBeVisible();
 });
 
-test('a track whose file is gone stays in the playlist, and says so when it is played', async ({ page }) => {
+test('a track whose file is gone stays in the playlist, and says so when it is played', async ({ page, browserName }) => {
   const folder = mkdtempSync(path.join(tmpdir(), 'sotto-music-')), album = 'River Autumn 0/River Stone 0';
   cpSync(path.join(music, album), path.join(folder, album), { recursive: true });
   await page.goto('/albums');
@@ -105,6 +105,7 @@ test('a track whose file is gone stays in the playlist, and says so when it is p
   await page.getByRole('menuitem', { name: 'New playlist' }).click();
   await expect(page.getByText('Added to New playlist')).toBeVisible();
   rmSync(path.join(folder, album, readdirSync(path.join(folder, album)).sort()[0]!));
+  await saved(page, browserName);
   await page.goto('/playlists');
   await choose(page, 'Choose again', folder);
   await page.getByRole('list', { name: 'Playlists' }).getByRole('link', { name: 'New playlist' }).click();
@@ -124,6 +125,9 @@ test('the page of an artist leads to albums and similar artists', async ({ page 
   await expect(page.getByText('4 albums, 40 tracks')).toBeVisible();
   await expect(page.getByRole('list', { name: 'Most played' }).getByRole('listitem')).toHaveCount(5);
   await expect(page.getByRole('list', { name: 'Albums' }).getByRole('listitem')).toHaveCount(4);
+  await page.getByRole('main').getByRole('button', { name: 'More', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'Pin' })).toBeVisible();
+  await page.keyboard.press('Escape');
   const similar = page.getByRole('main').getByRole('list').last().getByRole('link').first(), name = (await similar.getAttribute('aria-label'))!.replace(/, artist$/, '');
   await similar.click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
@@ -143,5 +147,11 @@ test.describe('on a phone', () => {
     await expect(title(page, 0)).toHaveText(second!);
     await expect(title(page, 1)).toHaveText(third!);
     await expect(title(page, 2)).toHaveText(first!);
+    // A press on it, as a screen reader makes it, asks which way.
+    await grip.click();
+    await expect(page.getByRole('menuitem')).toHaveText(['Move down']);
+    await page.getByRole('menuitem').click();
+    await expect(title(page, 1)).toHaveText(second!);
+    await expect(page.locator('[data-row="1"]').getByRole('button', { name: /^Move/ })).toBeFocused();
   });
 });

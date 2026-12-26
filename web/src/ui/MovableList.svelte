@@ -1,11 +1,13 @@
 <script lang="ts">
 // A long list whose rows can be moved and taken out, as far as there are functions for it. A row is dragged at its handle, any element with data-grip, or moved with the arrow keys there.
-// Everywhere in a row, Alt with an arrow key moves it, and Delete takes it out.
+// Everywhere in a row, Alt with an arrow key moves it, and Delete takes it out. For a finger and a screen reader, a press on the handle offers both ways in a menu.
 import { flushSync, type Snippet } from 'svelte';
 import { follow } from '$/app/drag';
 import { scrollAtEdges } from '$/app/edges';
 import { arrive } from '$/app/glide';
 import { scroller as page, type Scroller } from '$/app/scroller.svelte';
+import { menuMoveDown, menuMoveUp } from '$/shared/texts';
+import { openMenu } from './overlay.svelte';
 import VirtualList from './VirtualList.svelte';
 
 interface Props {
@@ -25,6 +27,8 @@ interface Props {
 let { count, height, row: inner, label, onnear, onmove, onremove, scroller = page, anywhere = false }: Props = $props();
 
 let box: HTMLElement, list: VirtualList;
+/** The last press has dragged a row, so the click that ends it is none. */
+let dragged = false;
 /** The row that the pointer holds, the place it would go to, and how far it is from its own. */
 let held = $state.raw(-1), place = $state.raw(-1), way = $state.raw(0);
 /** The rows between stand aside. */
@@ -36,6 +40,7 @@ function press(event: PointerEvent) {
   const grip = (event.target as Element).closest('[data-grip]'), from = indexOf(event.target), rows = count;
   if (!onmove || event.button || from < 0 || !(grip || (anywhere && event.pointerType === 'mouse' && !(event.target as Element).closest('button')))) return;
   event.preventDefault();
+  dragged = false;
   const start = event.clientY + scroller.top, top = box.getBoundingClientRect().top + scroller.top - scroller.offsetOf(box);
   let y = event.clientY, stop = () => {};
   const put = () => {
@@ -45,7 +50,7 @@ function press(event: PointerEvent) {
   follow(event, (now, first) => {
     if (count !== rows) return end(); // the list has changed meanwhile, and this row is another one now
     y = now.clientY;
-    if (first) { held = from; stop = scrollAtEdges(scroller, () => y - top, put); }
+    if (first) { held = from; dragged = true; stop = scrollAtEdges(scroller, () => y - top, put); }
     put();
   }, () => {
     if (held < 0) return;
@@ -71,15 +76,28 @@ function key(event: KeyboardEvent) {
   event.preventDefault();
   event.stopPropagation();
   if (!by) return remove(from);
+  move(from, by, target);
+}
+
+function move(from: number, by: number, focus: HTMLElement): void {
   const to = from + by;
   if (to < 0 || to >= count) return;
   flushSync(() => onmove!(from, to));
   for (const line of lines()) if (indexOf(line) === from || indexOf(line) === to) arrive(line.firstElementChild!, `translateY(${(indexOf(line) === to ? -by : by) * height}px)`);
-  void list.go(to, target);
+  void list.go(to, focus);
+}
+
+function click({ target, detail }: MouseEvent) {
+  const grip = (target as Element).closest<HTMLElement>('[data-grip]'), from = indexOf(target);
+  if (!grip || !onmove || (detail && dragged)) return;
+  openMenu(grip, { label: grip.ariaLabel!, items: [
+    ...(from ? [{ text: menuMoveUp, run: () => move(from, -1, grip) }] : []),
+    ...(from < count - 1 ? [{ text: menuMoveDown, run: () => move(from, 1, grip) }] : []),
+  ] });
 }
 </script>
 
-<div bind:this={box} role="presentation" onpointerdown={press} onkeydowncapture={key}>
+<div bind:this={box} role="presentation" onpointerdown={press} onkeydowncapture={key} onclick={click}>
   <VirtualList bind:this={list} {count} {height} {label} {onnear} {scroller} keep={held}>
     {#snippet row(index, reach)}
       <div class={{ aside: held >= 0, held: index === held }} style:transform={index === held ? `translateY(${way}px)` : aside(index) ? `translateY(${aside(index)}px)` : undefined}>

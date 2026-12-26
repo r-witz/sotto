@@ -1,7 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { cpSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { music } from './music.ts';
-import { expect, openLibrary, player, test as base } from './app.ts';
+import { choose as chooseFolder, expect, openLibrary, player, saved, test as base } from './app.ts';
 import { Navidrome, PASSWORD } from './navidrome.ts';
 import type { Page } from '@playwright/test';
 
@@ -86,9 +86,10 @@ test('without its server, what is on the device still plays', async ({ page, ser
   await expect(player(page).getByText(/^0:(0[1-9]|1\d)$/)).toBeVisible({ timeout: 20_000 });
 });
 
-test('a server that no longer knows the password asks for it once', async ({ page, server }) => {
+test('a server that no longer knows the password asks for it once', async ({ page, server, browserName }) => {
   await openAlbum(page, server);
   server.become('refuses');
+  await saved(page, browserName);
   await page.reload();
   await message(page).getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByLabel('Address')).toHaveValue(server.address);
@@ -144,7 +145,7 @@ test('after a reload the folder is chosen again, and what was to be played plays
   await expect(player(page).getByRole('button', { name: 'Pause' })).toBeVisible();
 });
 
-test('a browser that remembers the folder asks once, and then plays', async ({ page, browserName, context }) => {
+test('a browser that remembers the folder asks once, and then plays', async ({ page, browserName, context }, info) => {
   test.skip(browserName !== 'chromium', 'only Chromium remembers folders');
   // A folder in the private storage of the browser takes the place of one that a person would choose.
   await context.addInitScript(() => {
@@ -189,6 +190,13 @@ test('a browser that remembers the folder asks once, and then plays', async ({ p
   await play(page).click();
   await expect(allow).toBeHidden();
   await expect(player(page).getByRole('button', { name: 'Pause' })).toBeVisible();
+  // On Linux, Chromium leaves out some names in such a folder. Chosen again as files, all of them are there.
+  const copy = info.outputPath('My music'), readAll = page.getByRole('button', { name: 'Read all files' });
+  cpSync(album, copy, { recursive: true });
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await chooseFolder(page, 'Read all files', copy);
+  await expect(readAll).toBeHidden();
+  await expect(page.getByText('My music', { exact: true })).toHaveCount(1);
 });
 
 test('the equaliser and the look stay as they were set', async ({ page }) => {

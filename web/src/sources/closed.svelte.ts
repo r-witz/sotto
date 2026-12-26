@@ -22,7 +22,7 @@ export const closed = {
 
 /** Opens a folder. Call it from a click. */
 export async function open({ name, state }: FolderState): Promise<void> {
-  if (state !== 'waits') return choose();
+  if (state !== 'waits') return choose(true);
   await library.api.allowFolder(name);
   if (first()?.state === 'waits') wanted = 0; // the user said no
 }

@@ -77,15 +77,15 @@ The first file, with all that is needed to start and to use the library, has to 
 | 26 December 2026 | Brotli | gzip |
 |---|---|---|
 | First file | 43.5 KB | 49.1 KB |
-| `src/more.ts`, fetched 1.5 seconds later | 20.7 KB | 23.6 KB |
+| `src/more.ts`, fetched 1.5 seconds later | 21.0 KB | 23.9 KB |
 | The service worker | 0.8 KB | 1.0 KB |
-| **Together** | **65.1 KB** | **73.6 KB** |
+| **Together** | **65.3 KB** | **74.0 KB** |
 | Svelte's runtime, part of the first file | 14.4 KB | 15.8 KB |
 
 `tests/build.spec.ts` guards the first file, and a ceiling for all of it that may only go down. Whoever raises it adds a line here that says why.
 
 - 61 to 65 KB: the search, with recent searches, the best match, hits in lyrics, and the pages of genres and decades.
-- 65 to 65.5 KB: more shade behind names on pale covers, so that they can be read, and taking a track out of the queue with its menu.
+- 65 to 65.5 KB: more shade behind names on pale covers, so that they can be read, taking a track out of the queue with its menu, moving a track with a menu, and the files that Chromium leaves out.
 
 So:
 
