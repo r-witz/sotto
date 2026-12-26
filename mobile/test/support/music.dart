@@ -37,12 +37,15 @@ void makeMany(String folder, int count) {
   }
 }
 
-/// Writes files with missing tags: an album without an artist, a track of The Lanterns without an album, and one with nothing at all.
+/// Writes files with missing tags: an album without an artist, a track of The Lanterns without an album, and one with nothing at all. And an album by
+/// two artists.
 void makeOdd(String folder) {
   void file(String name, Map<String, String> tags) => File('$folder/$name')
     ..createSync(recursive: true)
     ..writeAsBytesSync(_song(tags, seconds: 2));
   file('nobody/1.wav', {'TIT2': 'By Nobody', 'TALB': 'Lost Tape', 'TRCK': '1'});
+  file('mixed/1.wav', {'TIT2': 'First Guest', 'TPE1': 'Ada Moreau', 'TALB': 'Mixed Tape', 'TRCK': '1'});
+  file('mixed/2.wav', {'TIT2': 'Second Guest', 'TPE1': 'The Lanterns', 'TALB': 'Mixed Tape', 'TRCK': '2'});
   file('loose/loose.wav', {'TIT2': 'Loose Track', 'TPE1': 'The Lanterns'});
   file('bare/bare.wav', {'TIT2': 'Bare Track'});
 }

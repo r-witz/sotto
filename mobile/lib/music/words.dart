@@ -32,9 +32,11 @@ String qualityOf(sotto.Format f) =>
 String longQualityOf(sotto.Format f) =>
     f.codec == sotto.Codec.unknown ? '' : Format.qualityLong(_codec(f.codec), bits: f.lossless ? f.bits : 0, rate: f.rate, kbps: f.kbps);
 
+/// Not every file names its artist, and an album by several artists has none of its own.
+String _by(String artist, {required bool several}) => artist.isNotEmpty ? artist : (several ? Texts.unknownVariousArtists : Texts.unknownArtist);
+
 extension AlbumWords on sotto.Album {
-  /// An album by several artists has no artist of its own.
-  String get by => artistName.isEmpty ? Texts.unknownVariousArtists : artistName;
+  String get by => _by(artistName, several: severalArtists);
 
   /// Year, genre, tracks, discs and length, without those that are unknown.
   String get facts =>
@@ -42,8 +44,7 @@ extension AlbumWords on sotto.Album {
 }
 
 extension TrackWords on sotto.Track {
-  /// Not every file names its artist.
-  String get by => artistName.isEmpty ? Texts.unknownArtist : artistName;
+  String get by => _by(artistName, several: false);
 }
 
 extension TileWords on sotto.Tile {
@@ -62,7 +63,7 @@ extension RowWords on sotto.Row {
   String get about => switch (kind) {
     sotto.Kind.artist => Texts.kindArtist,
     sotto.Kind.playlist => Texts.kindPlaylist,
-    _ => subtitle.isEmpty ? Texts.unknownVariousArtists : subtitle,
+    _ => _by(subtitle, several: severalArtists),
   };
 
   /// What a screen reader says for it.

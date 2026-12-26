@@ -78,7 +78,7 @@ final class TestApp {
         makeMany('${_folder.path}/more', more);
         sotto.addFolder('${_folder.path}/more');
       }
-      final wanted = albums.length + more + (odd ? 1 : 0);
+      final wanted = albums.length + more + (odd ? 2 : 0);
       await happens(() => sotto.source.type == SourceType.local && !sotto.scanState.running && sotto.albums().length == wanted, what: 'The first scan');
       return sotto;
     }))!;

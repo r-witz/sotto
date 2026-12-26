@@ -173,7 +173,7 @@ class _BestState extends State<_Best> implements CoverSource {
   Widget build(BuildContext context) {
     final sotto = Music.of(context).sotto, palette = context.palette, item = widget.item, row = sotto.row(item);
     if (row == null) return const SizedBox();
-    final by = item.kind == Kind.track && row.subtitle.isEmpty ? Texts.unknownArtist : row.about, name = row.name;
+    final by = row.about, name = row.name;
     final picture = Art.of(sotto, row), track = item.kind == Kind.track ? sotto.track(item.id) : null;
     final detail = switch (item.kind) {
       Kind.album => Texts.searchAlbumBy(by),

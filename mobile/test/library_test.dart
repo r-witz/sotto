@@ -22,7 +22,6 @@ import 'package:sotto_app/widgets/tile.dart';
 import 'package:sotto_app/widgets/track_row.dart';
 
 import 'support/app.dart';
-import 'support/server.dart' show happens;
 
 void main() {
   tearDownAll(TestApp.clean);
@@ -170,6 +169,10 @@ void main() {
   testWidgets('what has no artist or no album', (tester) async {
     final app = await TestApp.start(tester, odd: true);
     await app.tap(words(Texts.navLibrary));
+    await type(app, 'tape');
+    Finder tile(String album) => find.byWidgetPredicate((it) => it is AlbumTile && it.album.title == album);
+    expect(find.descendant(of: tile('Lost Tape'), matching: words(Texts.unknownArtist)), findsOneWidget);
+    expect(find.descendant(of: tile('Mixed Tape'), matching: words(Texts.unknownVariousArtists)), findsOneWidget);
     await app.tap(words(Texts.searchArtists));
     await app.tap(words('The Lanterns'));
     await tester.scrollUntilVisible(words(Texts.unknownWithoutAlbum), 200, scrollable: find.byType(Scrollable).hitTestable().first);
