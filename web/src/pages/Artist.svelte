@@ -26,7 +26,7 @@ const play = (tracks: Rows<Track>, fromId: Id) => (start: number) => void librar
 >
   {#snippet art()}<Cover cover={artist.cover} size={layout.size(albumCover)} round />{/snippet}
 </Hero>
-{#if data.most.count}
+{#if data.albums.count || data.most.count < data.alone.count}<!-- otherwise the same tracks follow below -->
   <Section title={text.artistMostPlayed} />
   <TrackRows tracks={data.most} label={text.artistMostPlayed} onplay={play(data.most, artist.id)} />
 {/if}

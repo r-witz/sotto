@@ -54,5 +54,5 @@ function draw(canvas: HTMLCanvasElement) {
   .cover { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; background: var(--fill); }
   .round { border-radius: 50%; }
   canvas { width: 100%; height: 100%; }
-  .none { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text3); }
+  .none { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text); mask: linear-gradient(var(--text3) 0 0); } /* text3 as a mask: the strokes of the note overlap, and would show it */
 </style>
