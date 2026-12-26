@@ -72,7 +72,14 @@ class _CoverState extends State<Cover> with SingleTickerProviderStateMixin {
 
   /// How much of a picture that came late can be seen. null: all of it.
   AnimationController? _fade;
-  late final _listener = ImageStreamListener(_loaded, onError: (_, _) => _loaded(null, false));
+  late final _listener = ImageStreamListener(
+    _loaded,
+    onError: (_, _) {
+      if (_asking) _none = true; // known at once, in the middle of a layout that will draw it
+      _loaded(null, _asking);
+    },
+  );
+  bool _asking = false;
 
   @override
   void initState() {
@@ -106,7 +113,9 @@ class _CoverState extends State<Cover> with SingleTickerProviderStateMixin {
     if (stream.key == _stream?.key) return;
     final before = _stream;
     _stream = stream;
+    _asking = true;
     stream.addListener(_listener);
+    _asking = false;
     before?.removeListener(_listener);
     if (_image == null && _standIn == null) {
       final other = _shown[widget.cover]?.where((c) => c._image != null).firstOrNull;

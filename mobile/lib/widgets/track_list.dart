@@ -6,14 +6,16 @@ import '../menus/track_menu.dart';
 import '../music/music.dart';
 import '../shared/texts.dart';
 import 'reorder.dart';
+import 'server_gone.dart';
 import 'toast.dart';
 import 'track_row.dart';
 
 /// What pressing a track in a list does: it plays, or stops when it is what plays.
 void playOrPause(BuildContext context, Track track, VoidCallback play) {
-  final sotto = Music.of(context).sotto, player = sotto.player;
+  final music = Music.of(context), sotto = music.sotto, player = sotto.player;
   if (player.track == track.id) return sotto.setPlaying(!player.playing);
   if (track.gone) return Toasts.of(context).show(Texts.problemFileMissing(track.title));
+  if (music.away.value && !track.here) return showServerGone(context, play);
   play();
 }
 

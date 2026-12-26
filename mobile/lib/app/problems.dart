@@ -7,6 +7,7 @@ import '../music/music.dart';
 import '../player/output_menu.dart';
 import '../shared/texts.dart';
 import '../sign_in/sign_in.dart';
+import '../widgets/server_gone.dart';
 import '../widgets/source_icon.dart';
 import '../widgets/toast.dart';
 
@@ -27,9 +28,8 @@ class _ProblemsState extends State<Problems> {
   /// Servers that have asked to sign in again. The user is told once per start.
   final _asked = <SourceType>{};
 
-  /// When the user was last told that the server is gone. A queue that finds nothing it can play says so once, and a finger always gets an answer.
-  final _sinceGone = Stopwatch();
-  static const _once = Duration(seconds: 8);
+  /// Whether the user was told that the server is gone. Once is enough until something plays again.
+  bool _toldGone = false;
 
   /// Runs while a track waits for a server that is out of reach.
   Timer? _stuck;
@@ -100,12 +100,14 @@ class _ProblemsState extends State<Problems> {
   }
 
   void _look() {
-    if (_music.away.value && _music.player.value.waiting) {
+    final PlayerState(:playing, :waiting) = _music.player.value;
+    if (_music.away.value && waiting) {
       // The server may be back just now, which takes a moment to show.
-      _stuck ??= Timer(const Duration(seconds: 2), _playWhatIsHere);
+      _stuck ??= Timer(const Duration(seconds: 1), _playWhatIsHere);
     } else {
       _stuck?.cancel();
       _stuck = null;
+      if (!_music.away.value && playing && !waiting) _toldGone = false;
     }
   }
 
@@ -114,10 +116,11 @@ class _ProblemsState extends State<Problems> {
     _stuck = null;
     final queue = _sotto.queue;
     for (var i = queue.current + 1; i < queue.tracks.length; i++) {
-      if (queue.tracks[i].here) return _sotto.queueGo(queue.entries[i]);
+      if (queue.tracks[i].here && !queue.tracks[i].gone) return _sotto.queueGo(queue.entries[i]);
     }
     _sotto.setPlaying(false);
-    _sinceGone.stop();
+    // The user may have pressed something that cannot play, so this always answers.
+    _toldGone = false;
     _serverGone();
   }
 
@@ -130,18 +133,9 @@ class _ProblemsState extends State<Problems> {
   String get _outputName => _sotto.output?.name ?? '';
 
   void _serverGone() {
-    if (_sinceGone.isRunning && _sinceGone.elapsed < _once) return;
-    _sinceGone
-      ..reset()
-      ..start();
-    _toasts.problem(Texts.problemServerGone(_sotto.source.type.title), action: Texts.problemTryAgain, onAction: _tryAgain);
-  }
-
-  void _tryAgain() {
-    _sinceGone.stop();
-    _sotto
-      ..scan()
-      ..setPlaying(true);
+    if (_toldGone) return;
+    _toldGone = true;
+    showServerGone(context, () => _sotto.setPlaying(true));
   }
 
   void _signIn() {
