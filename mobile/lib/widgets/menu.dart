@@ -52,7 +52,7 @@ class _Menu extends StatelessWidget {
       children: [
         if (title.isNotEmpty) ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 14),
             child: MergeSemantics(
               child: Row(
                 spacing: 12,

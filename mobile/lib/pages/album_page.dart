@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart' hide Row;
 import 'package:flutter/widgets.dart' as w show Row;
 import 'package:sotto/sotto.dart';
@@ -68,7 +70,7 @@ class _Head extends StatelessWidget {
       child: Column(
         children: [
           SizedBox.square(
-            dimension: sizes.albumCover,
+            dimension: math.min(MediaQuery.sizeOf(context).width * sizes.albumCoverShare, sizes.albumCoverMost),
             child: CoverHero(tag: PlaceRoute.of(context)?.cover ?? this, cover: album.cover, radius: sizes.albumCoverRadius, shadows: palette.shadowCoverAlbum),
           ),
           SizedBox(height: sizes.heroGap),
