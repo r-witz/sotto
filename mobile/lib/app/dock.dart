@@ -25,7 +25,7 @@ class Dock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette, safe = MediaQuery.paddingOf(context).bottom, tabs = scaled(context, sizes.tabBar, texts: 14) + safe;
+    final palette = context.palette, safe = MediaQuery.paddingOf(context).bottom, tabs = tabsHeight(context) + safe;
     return ValueListenableBuilder(
       valueListenable: Music.of(context).track,
       builder: (context, track, _) {

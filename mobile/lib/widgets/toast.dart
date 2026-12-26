@@ -10,6 +10,7 @@ import '../music/music.dart';
 import '../shared/texts.dart';
 import 'announce.dart';
 import 'press.dart';
+import 'scale.dart';
 import 'words.dart';
 
 /// Shows the messages above the small player. There is one at a time, and the newest wins.
@@ -145,7 +146,9 @@ class ToastsState extends State<Toasts> {
             left: 16,
             right: 16,
             bottom:
-                (_overDialog ? sizes.toastBottomDialog : sizes.toastBottom) + MediaQuery.paddingOf(context).bottom + MediaQuery.viewInsetsOf(context).bottom,
+                (_overDialog ? sizes.toastBottomDialog : sizes.toastBottom + dockGrowth(context)) +
+                MediaQuery.paddingOf(context).bottom +
+                MediaQuery.viewInsetsOf(context).bottom,
             child: IgnorePointer(
               ignoring: !_shown,
               child: ExcludeFocus(

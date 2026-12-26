@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../design/palette.dart';
 import 'words.dart';
 
 /// The height of something that is [height] high at the normal text size and holds lines of [texts] points in total.
@@ -16,3 +17,10 @@ double scaled(BuildContext context, double height, {required double texts, doubl
 
 /// Whether the texts are so large that names do not fit any more where they usually do.
 bool isLarge(BuildContext context) => MediaQuery.textScalerOf(context).scale(100) >= 140;
+
+/// The heights of the small player and of the tabs.
+double barHeight(BuildContext context) => scaled(context, sizes.bar, texts: 36);
+double tabsHeight(BuildContext context) => scaled(context, sizes.tabBar, texts: 14);
+
+/// How much higher both are together with larger text. What ends above them has to end that much sooner.
+double dockGrowth(BuildContext context) => barHeight(context) + tabsHeight(context) - sizes.bar - sizes.tabBar;

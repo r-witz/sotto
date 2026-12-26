@@ -145,7 +145,7 @@ class _SectionsState extends State<Sections> with SingleTickerProviderStateMixin
     if (_order == null) return;
     final page = _page;
     // No further than to where the last strip can be seen.
-    final last = _begin + _order!.length * _step - page.viewportDimension + sizes.pageBottom;
+    final last = _begin + _order!.length * _step - page.viewportDimension + PageFrame.end(context);
     final to = (page.pixels + (_finger < 70 ? -7 : 7)).clamp(0.0, math.max(page.pixels, last)).toDouble();
     if (to == page.pixels) return;
     setState(() => page.jumpTo(to));

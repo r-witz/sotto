@@ -17,6 +17,7 @@ import '../widgets/fast_scroll.dart';
 import '../widgets/glyph.dart';
 import '../widgets/layers.dart';
 import '../widgets/rush.dart';
+import '../widgets/scale.dart';
 import '../widgets/words.dart';
 import '../widgets/heading.dart';
 import '../widgets/held_row.dart';
@@ -66,9 +67,11 @@ class PageFrame extends StatefulWidget {
 
   /// What the clock, the bar and the small player lie over.
   static EdgeInsets covered(BuildContext context) {
-    final safe = MediaQuery.paddingOf(context);
-    return EdgeInsets.only(top: safe.top + bar, bottom: safe.bottom + sizes.pageBottom - 12);
+    return EdgeInsets.only(top: MediaQuery.paddingOf(context).top + bar, bottom: end(context) - 12);
   }
+
+  /// The room below the last thing on a page, so that it can be seen above the small player.
+  static double end(BuildContext context) => sizes.pageBottom + dockGrowth(context) + MediaQuery.paddingOf(context).bottom;
 
   @override
   State<PageFrame> createState() => _PageFrameState();
@@ -122,7 +125,7 @@ class _PageFrameState extends State<PageFrame> {
   }
 
   /// How much of a list can be seen between the bar and the small player.
-  double get _shownHeight => _scroll.position.viewportDimension - sizes.pageBottom - PageFrame.bar - MediaQuery.paddingOf(context).vertical;
+  double get _shownHeight => _scroll.position.viewportDimension - PageFrame.end(context) - PageFrame.bar - MediaQuery.paddingOf(context).top;
 
   void _toTop() {
     if (!_scroll.hasClients) return;
@@ -232,7 +235,7 @@ class _PageFrameState extends State<PageFrame> {
                   ),
                 ),
               ...widget.slivers,
-              SliverPadding(padding: EdgeInsets.only(bottom: sizes.pageBottom + safe.bottom)),
+              SliverPadding(padding: EdgeInsets.only(bottom: PageFrame.end(context))),
             ],
           ),
         ),
@@ -240,7 +243,7 @@ class _PageFrameState extends State<PageFrame> {
         if (widget.above == null)
           Positioned.fill(
             top: safe.top + PageFrame.bar + 8,
-            bottom: sizes.pageBottom + safe.bottom - 8,
+            bottom: PageFrame.end(context) - 8,
             child: FastScroll(scroll: _scroll, rush: _rush, name: _placeName),
           ),
         if (widget.above case final above?)

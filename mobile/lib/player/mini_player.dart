@@ -30,8 +30,6 @@ class MiniPlayer extends StatelessWidget {
   /// The fade of the dock, which lies below the glass.
   final (Gradient, EdgeInsets) veil;
 
-  static double height(BuildContext context) => scaled(context, 66, texts: 36);
-
   @override
   Widget build(BuildContext context) {
     final palette = context.palette, sotto = Music.of(context).sotto;
@@ -42,7 +40,7 @@ class MiniPlayer extends StatelessWidget {
         shadows: palette.shadowBar,
         veil: veil,
         child: SizedBox(
-          height: height(context),
+          height: barHeight(context),
           child: Stack(
             children: [
               Positioned(
