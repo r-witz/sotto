@@ -36,6 +36,7 @@ void main() {
     expect([for (final a in albums) a.artistName], [...names, names[0]]);
     expect(albums[3].length, const Duration(seconds: 10));
     expect(albums[3].year, 1983);
+    expect(albums.any((a) => a.severalArtists), isFalse);
     final tracks = s.tracks(of: albums[1]);
     expect([for (final t in tracks) t.title], [for (var i = 1; i <= 5; i++) 'Song $i of 1']);
     final t = tracks.first;

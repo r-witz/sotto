@@ -46,13 +46,14 @@ export interface Track {
 export interface Album {
   id: Id; artist: Id; cover: Id; title: string; artistName: string; genre: string; label: string; year: number; tracks: number; discs: number; length: number; added: number;
   liked: boolean; here: boolean; format: Format;
+  /** By several artists: write "Various artists". If this is false and artist is 0, no artist is known. */ severalArtists: boolean;
 }
 export interface Artist { id: Id; cover: Id; name: string; genres: string; albums: number; tracks: number }
 export interface Playlist { id: Id; title: string; tracks: number; length: number; covers: number; cover: Id[]; canEdit: boolean }
 /** A genre or a decade. */
 export interface Tile { kind: Kind; id: Id; name: string; albums: number; cover: Id }
 /** A row of a list with items of several kinds. */
-export interface Row { kind: Kind; id: Id; cover: Id; count: number; title: string; subtitle: string;
+export interface Row { kind: Kind; id: Id; cover: Id; count: number; title: string; subtitle: string; /** As in Album. */ severalArtists: boolean;
   /** When it was last played from, in seconds since 1970, for what is in recent(). 0: not known. */ played: number }
 export interface RowOf { 1: Track; 2: Album; 3: Artist; 4: Playlist; 5: Tile; 6: Tile; 8: Row }
 

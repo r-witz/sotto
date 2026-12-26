@@ -372,10 +372,11 @@ typedef struct sotto_track {
 } sotto_track;
 typedef struct sotto_album {
     sotto_id id, artist, cover;
-    const char *title, *artist_name;     // several artists: artist is 0 and artist_name is "" (the app writes "Various artists")
+    const char *title, *artist_name;     // artist 0 and "": by several artists, or no artist is known, see several_artists
     const char *genre;                   // the first one, as written in the files, or ""
     const char *label;
     uint32_t year, tracks, discs;
+    int32_t several_artists;             // 1: the app writes "Various artists". 0 and artist 0: "Unknown artist"
     uint64_t length;
     int64_t added;
     int32_t liked, here;
@@ -414,6 +415,7 @@ typedef struct sotto_row {
     uint32_t kind;                       // SOTTO_NOTHING: it does not exist any more
     sotto_id id, cover;
     uint32_t count;                      // albums of an artist, genre or decade; tracks of an album or playlist; 0 for a track
+    int32_t several_artists;             // of an album, as in sotto_album
     const char *title;                   // "" for liked tracks and for before 1970: the app names them
     const char *subtitle;                // the artist of a track or an album, otherwise ""
     int64_t played;                      // when it was last played from, for what is in sotto_recent; 0: not known

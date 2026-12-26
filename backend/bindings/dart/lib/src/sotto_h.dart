@@ -192,6 +192,8 @@ final class sotto_album extends Struct {
   external int tracks;
   @Uint32()
   external int discs;
+  @Int32()
+  external int several_artists;
   @Uint64()
   external int length;
   @Int64()
@@ -253,6 +255,8 @@ final class sotto_row extends Struct {
   external int cover;
   @Uint32()
   external int count;
+  @Int32()
+  external int several_artists;
   external Pointer<Char> title;
   external Pointer<Char> subtitle;
   @Int64()

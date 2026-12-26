@@ -1970,6 +1970,28 @@ static void in_album_order(void) {
     old_sections_free();
 }
 
+// An album without an artist: is it by several, or does nobody know?
+static void unknown_or_several(void) {
+    static const char *const files_ = "m/1/1|a|A|Both|||1|\nm/1/2|b|B|Both|||2|\nm/2/1|c||None|||1|\nm/2/2|d|Unknown Artist|None|||2|\nm/3/1|e||Named so|Various Artists||1|\n"
+        "m/4/1|f|C|One|||1|\nk5|g||Server none||||ak=s1\nk6|h|A|Server both||||ak=s2\nk7|i|B|Server both||||ak=s2\nk8|j||Server both||||ak=s2\n";
+    static const struct { const char *title; bool several, artist; } want[] = { { "Both", true, false }, { "None", false, false }, { "Named so", true, false }, { "One", false, true },
+        { "Server none", false, false }, { "Server both", true, false } };
+    static so_track_in t[16];
+    disk d = { 0 };
+    so_library *l = library_with(&d, t, read_files(files_, t), 0);
+    sotto_list *a = so_library_list(l, SOTTO_ALBUM, SOTTO_EVERYTHING, 0, SOTTO_SORT_NAME, 0, "");
+    CHECK(a->count == SO_LEN(want), "%u", a->count);
+    for (u32 i = 0; i < a->count; i++) for (u32 k = 0; k < SO_LEN(want); k++) {
+        sotto_album x;
+        so_library_albums(l, &a->ids[i], 1, &x);
+        if (!strcmp(x.title, want[k].title)) CHECK(x.several_artists == want[k].several && !x.artist == !want[k].artist && !*x.artist_name == !want[k].artist, "%s: %d", x.title, x.several_artists);
+    }
+    so_free(a);
+    so_library_close(l);
+    disk_free(&d);
+    old_sections_free();
+}
+
 // ---- What other modules ask for ----
 static u32 told[8];
 static void changed(void *user, so_change_type type, u32 kind, sotto_id id) { (void)user; (void)kind; (void)id; told[type]++; }
@@ -2021,6 +2043,7 @@ static void lyrics_first(void) { // a name that lacks one of the words must not 
 static void for_others(void) {
     best_match();
     in_album_order();
+    unknown_or_several();
     lyrics_first();
     disk d = { 0 };
     static so_track_in t[4000];

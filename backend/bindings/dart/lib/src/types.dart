@@ -265,6 +265,7 @@ final class Album extends Item {
     required this.year,
     required this.tracks,
     required this.discs,
+    required this.severalArtists,
     required this.length,
     required this.added,
     required this.liked,
@@ -272,9 +273,12 @@ final class Album extends Item {
     required this.format,
   }) : super(Kind.album, id);
 
-  /// Ids. For an album by several artists, [artist] is 0 and [artistName] is '', and the app writes 'Various artists'.
+  /// Ids. Without an artist, [artist] is 0 and [artistName] is '': see [severalArtists].
   final int artist, cover;
   final String title, artistName;
+
+  /// It is by several artists, and the app writes 'Various artists'. If this is false and [artist] is 0, no artist is known.
+  final bool severalArtists;
 
   /// The first genre as written in the files, or ''.
   final String genre;
@@ -331,11 +335,23 @@ typedef Mark = ({int index, int value});
 
 /// A row of any kind, for lists that mix kinds.
 final class Row extends Item {
-  const Row(super.kind, super.id, {required this.cover, required this.count, required this.title, required this.subtitle, required this.played});
+  const Row(
+    super.kind,
+    super.id, {
+    required this.cover,
+    required this.count,
+    required this.severalArtists,
+    required this.title,
+    required this.subtitle,
+    required this.played,
+  });
   final int cover;
 
   /// The number of albums of an artist, genre or decade, or of tracks in an album or playlist. 0 for a track.
   final int count;
+
+  /// For an album, as [Album.severalArtists].
+  final bool severalArtists;
 
   /// '' for the liked tracks and for the time before 1970, which the app names itself.
   final String title;

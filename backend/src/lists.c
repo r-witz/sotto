@@ -519,6 +519,17 @@ void so_library_groups(so_library *l, const sotto_id *tracks, u32 count, u32 *ar
         albums[i] = album(l, a)->flags & B_LISTED ? a : so_album_now(l, a);
     }
 }
+// Whether an album without an artist of its own is by several, or no file says who it is by.
+static bool by_several(const so_library *l, u32 a) {
+    for (u32 p = album(l, a)->first; p; p = part(l, p)->album_next) {
+        const so_part *q = part(l, p);
+        if (!q->count) continue;
+        if (q->who || q->flags & P_MANY) return true;
+        // From a server: the artist belongs to the album, so its tracks may still have others.
+        if (q->flags & P_SERVER) for (u32 t = q->first, left = q->count; left--; t = track(l, t)->next) if (track(l, t)->name) return true;
+    }
+    return false;
+}
 u32 so_library_albums(so_library *l, const sotto_id *ids, u32 count, sotto_album *out) {
     u32 found = 0;
     so_settle(l);
@@ -529,7 +540,7 @@ u32 so_library_albums(so_library *l, const sotto_id *ids, u32 count, sotto_album
         out[i] = (sotto_album){
             .id = a, .artist = x->artist_id, .cover = x->cover, .title = text(l, x->title), .artist_name = text(l, x->artist),
             .genre = text(l, genres(l, x->genres)->first), .label = text(l, x->label), .year = x->year, .tracks = x->tracks, .discs = x->discs,
-                .length = x->length,
+            .several_artists = !x->artist_id && by_several(l, a), .length = x->length,
             .added = x->added, .liked = (x->flags & B_LIKED) != 0, .here = (x->flags & B_HERE) != 0, .format = format_out(l, x->format, x->kbps)
         };
         found++;

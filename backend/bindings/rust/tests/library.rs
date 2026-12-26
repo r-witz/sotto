@@ -102,6 +102,7 @@ fn list_search_change() {
     assert_eq!((marks[0].index, char::from_u32(marks[0].value)), (0, library.row(named[0]).unwrap().title().chars().next()));
     assert!(library.marks(&named, Sort::OWN).is_empty());
     assert_eq!(library.mixed(&[first.album().unwrap().into()])[0].unwrap().title(), album.title());
+    assert_eq!(album.several_artists(), album.artist().is_none()); // every track of this music names an artist
 
     let mine = library.new_playlist("Mine").unwrap();
     library.playlist_add(mine, first.album().unwrap()).unwrap();
