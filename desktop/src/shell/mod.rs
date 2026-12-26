@@ -8,7 +8,7 @@ use crate::music::Music;
 use crate::router::{Route, Router};
 use crate::search::Search;
 use crate::theme::{Accent, Theme};
-use crate::ui::{FIELD, Overlays};
+use crate::ui::{FIELD, MENU, Overlays};
 use backdrop::Backdrop;
 use gpui::{
     App, Context, Entity, FocusHandle, IntoElement, KeyBinding, Render, Rgba, Role, StyleRefinement, Window, actions, canvas, div, prelude::*, px,
@@ -27,12 +27,18 @@ actions!(sotto, [Toggle, Next, Previous, Forward, Backward, FocusNext, FocusPrev
 const KEYS: &str = "Sotto";
 
 pub fn bind_keys(cx: &mut App) {
-    let here = Some(KEYS);
+    cx.bind_keys(bindings());
+}
+
+fn bindings() -> [KeyBinding; 13] {
+    // An open menu has all keys for itself.
+    let no_menu = format!("{KEYS} && !{MENU}");
+    let here = Some(no_menu.as_str());
     // These belong to a text field while the user writes in it.
-    let not_writing = format!("{KEYS} && !{FIELD}");
+    let not_writing = format!("{no_menu} && !{FIELD}");
     let free = Some(not_writing.as_str());
     let mac = cfg!(target_os = "macos");
-    cx.bind_keys([
+    [
         KeyBinding::new("space", Toggle, free),
         KeyBinding::new("n", Next, free),
         KeyBinding::new("p", Previous, free),
@@ -46,7 +52,7 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new(if mac { "cmd-]" } else { "alt-right" }, PageForward, here),
         KeyBinding::new("escape", Escape, here),
         KeyBinding::new(if mac { "cmd-q" } else { "ctrl-q" }, Quit, None),
-    ]);
+    ]
 }
 
 pub struct Shell {
@@ -179,5 +185,24 @@ impl Render for Shell {
                 div().relative().flex_1().min_w_0().h_full().child(self.router.read(cx).page().cached(full())).child(self.player.clone().cached(bar)),
             ))
             .child(div().absolute().top_0().left_0().size_full().child(self.overlays.clone()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gpui::KeyContext;
+
+    /// How many keys work with these elements around the focus.
+    fn keys(around: &[&str]) -> usize {
+        let around: Vec<KeyContext> = around.iter().map(|name| KeyContext::parse(name).unwrap()).collect();
+        bindings().iter().filter(|binding| binding.predicate().is_none_or(|predicate| predicate.depth_of(&around).is_some())).count()
+    }
+
+    #[test]
+    fn menus_and_fields_keep_their_keys() {
+        assert_eq!(keys(&[KEYS]), 13);
+        assert_eq!(keys(&[KEYS, MENU]), 1, "only quitting");
+        assert_eq!(keys(&[KEYS, FIELD]), 7, "none that writes");
     }
 }

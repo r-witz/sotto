@@ -58,20 +58,20 @@ fn read(cx: &Context<Sidebar>) -> Vec<Playlist> {
     playlists.collect()
 }
 
-/// One line of the sidebar.
-fn item(
-    id: impl Into<SharedString>,
+struct Line {
+    id: SharedString,
     title: SharedString,
+    route: Route,
+    /// Whether it is the page that is open.
     on: bool,
     height: f32,
-    picture: impl FnOnce(&Theme, bool, &gpui::App) -> AnyElement,
+    /// Playlists are written lighter than pages.
     quiet: bool,
-    route: Route,
-    window: &mut Window,
-    cx: &mut Context<Sidebar>,
-) -> AnyElement {
+}
+
+fn item(line: Line, picture: AnyElement, window: &mut Window, cx: &mut Context<Sidebar>) -> AnyElement {
+    let Line { id, title, route, on, height, quiet } = line;
     let theme = Theme::get(cx);
-    let id: SharedString = id.into();
     let state = control(gpui::ElementId::Name(id.clone()), window, cx);
     let wide = theme.layout == Layout::Wide;
     let text = if on || state.hover > 0.5 { theme.colours.text } else { theme.colours.text2 };
@@ -97,7 +97,7 @@ fn item(
         .when(on, |row| row.bg(theme.colours.nav_on).shadow(shadows(theme.colours.shadow_nav_on)))
         .typed(style)
         .text_color(text)
-        .child(picture(&theme, on, cx))
+        .child(picture)
         .when(wide, |row| row.child(div().min_w_0().truncate().child(title)))
         .child(state.ring(px(theme.sizes.nav_item_radius) - px(2.), cx))
         .into_any_element()
@@ -108,10 +108,9 @@ fn page(name: &'static str, title: &'static str, picture: Icon, route: Route, wi
     let here = Router::route(cx);
     // Every playlist belongs to the page with all of them.
     let on = here == route || (route == Route::Playlists && matches!(here, Route::Playlist(_)));
-    let picture = move |theme: &Theme, on: bool, _: &gpui::App| {
-        icon(picture, px(theme.sizes.nav_icon), if on { theme.accent.line } else { theme.colours.text2 }).into_any_element()
-    };
-    item(name, title.into(), on, theme.sizes.nav_item, picture, false, route, window, cx)
+    let picture = icon(picture, px(theme.sizes.nav_icon), if on { theme.accent.line } else { theme.colours.text2 }).into_any_element();
+    let line = Line { id: name.into(), title: title.into(), route, on, height: theme.sizes.nav_item, quiet: false };
+    item(line, picture, window, cx)
 }
 
 impl Render for Sidebar {
@@ -144,13 +143,18 @@ impl Render for Sidebar {
                 .playlists
                 .iter()
                 .map(|playlist| {
-                    let covers = playlist.covers.clone();
-                    let picture = move |theme: &Theme, _: bool, cx: &gpui::App| {
-                        mosaic(covers.as_deref(), theme.sizes.nav_playlist_cover, theme.sizes.nav_playlist_cover_radius, cx).into_any_element()
-                    };
+                    let (side, radius) = (theme.sizes.nav_playlist_cover, theme.sizes.nav_playlist_cover_radius);
+                    let picture = mosaic(playlist.covers.as_deref(), side, radius, cx).into_any_element();
                     let route = Route::Playlist(playlist.id);
-                    let id = format!("nav-playlist-{}", playlist.id.get());
-                    item(id, playlist.title.clone(), here == route, theme.sizes.nav_playlist, picture, true, route, window, cx)
+                    let line = Line {
+                        id: format!("nav-playlist-{}", playlist.id.get()).into(),
+                        title: playlist.title.clone(),
+                        route,
+                        on: here == route,
+                        height: theme.sizes.nav_playlist,
+                        quiet: true,
+                    };
+                    item(line, picture, window, cx)
                 })
                 .collect();
             let heading = div().flex_none().mt(px(22.)).mx(px(10.)).mb(px(6.)).typed(theme.types.nav_heading).text_color(theme.colours.text3);

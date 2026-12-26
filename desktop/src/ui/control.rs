@@ -8,6 +8,8 @@ use gpui::{
 use std::cell::Cell;
 use std::rc::Rc;
 
+/// What a press does that needs no place.
+pub type Press = Rc<dyn Fn(&mut Window, &mut App)>;
 /// What a control does. It gets its own place on screen, so that a menu can open next to it.
 pub type Action = Rc<dyn Fn(Bounds<Pixels>, &mut Window, &mut App)>;
 

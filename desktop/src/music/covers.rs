@@ -226,7 +226,7 @@ impl Covers {
 /// A picture for GPUI, from RGBA pixels.
 pub fn image(width: u32, height: u32, rgba: &[u8]) -> Option<Arc<RenderImage>> {
     let mut pixels = rgba.to_vec();
-    for pixel in pixels.chunks_exact_mut(4) {
+    for pixel in pixels.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
     }
     let frame = ImageFrame::from_bgra(width, height, pixels, Duration::ZERO).ok()?;

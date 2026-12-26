@@ -26,7 +26,7 @@ pub use field::{FIELD, Field, FieldEvent};
 pub use icon::{Icon, icon};
 pub use link::Link;
 pub use mosaic::mosaic;
-pub use overlays::Overlays;
+pub use overlays::{MENU, Overlays};
 pub use scrollbar::Scrollbar;
 pub use slider::{Slide, Slider, SliderState, wheel_steps};
 pub use tile::{TILE_TEXT, Tile};

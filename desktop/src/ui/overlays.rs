@@ -1,5 +1,6 @@
 //! What lies on top of the page: one menu and one message.
 use super::IconButton;
+use super::control::Press;
 use super::menu::Menu;
 use super::motion::{Glide, ease, settle};
 use crate::shared::tokens::durations;
@@ -17,7 +18,8 @@ use std::time::Duration;
 const GAP: Pixels = px(6.);
 const EDGE: Pixels = px(12.);
 
-type Undo = Rc<dyn Fn(&mut Window, &mut App)>;
+/// The key context of an open menu. GPUI asks key bindings before `on_key_down`, so the bindings of the app must leave it out.
+pub const MENU: &str = "Menu";
 
 pub struct Overlays {
     dialog: Option<Dialog>,
@@ -49,7 +51,7 @@ struct Open {
 
 struct Message {
     text: SharedString,
-    undo: Option<Undo>,
+    undo: Option<Press>,
     _gone: Task<()>,
 }
 
@@ -140,7 +142,7 @@ impl Overlays {
     }
 
     /// Shows a short message, with "Undo" when there is something to take back.
-    pub fn say(text: impl Into<SharedString>, undo: Option<Undo>, cx: &mut App) {
+    pub fn say(text: impl Into<SharedString>, undo: Option<Press>, cx: &mut App) {
         let text = text.into();
         cx.global::<Handle>().0.clone().update(cx, |overlays, cx| {
             let time = if undo.is_some() { durations::TOAST_LONG } else { durations::TOAST_SHORT };
@@ -225,6 +227,7 @@ impl Overlays {
         let keys = this.clone();
         div()
             .id("menu")
+            .key_context(MENU)
             .role(Role::Menu)
             .aria_label(open.menu.label.clone())
             .track_focus(&open.focus)

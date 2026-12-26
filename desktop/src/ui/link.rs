@@ -1,4 +1,5 @@
 //! A name that leads to a page, such as the artist of an album. It is underlined under the pointer.
+use super::control::Press;
 use super::{Action, control};
 use gpui::{App, ElementId, IntoElement, RenderOnce, Role, SharedString, Window, div, prelude::*, px};
 use std::rc::Rc;
@@ -7,7 +8,7 @@ use std::rc::Rc;
 pub struct Link {
     id: ElementId,
     text: SharedString,
-    open: Option<Rc<dyn Fn(&mut Window, &mut App)>>,
+    open: Option<Press>,
 }
 
 impl Link {

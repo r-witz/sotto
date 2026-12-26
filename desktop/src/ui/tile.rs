@@ -1,13 +1,11 @@
 //! A cover with its name: an album in a grid or on a shelf.
-use super::control::control;
+use super::control::{Press, control};
 use super::{bars, cover, icon};
 use crate::shared::{icons, texts};
 use crate::theme::{Theme, Typed, shadows};
 use gpui::{App, Bounds, ElementId, IntoElement, Pixels, RenderOnce, Role, SharedString, Window, div, prelude::*, px};
 use sotto::CoverId;
 use std::rc::Rc;
-
-type Action = Rc<dyn Fn(&mut Window, &mut App)>;
 
 /// The height of the text under a cover, with the gap above it.
 pub const TILE_TEXT: f32 = 48.;
@@ -21,9 +19,9 @@ pub struct Tile {
     detail: SharedString,
     /// Whether it is where the music comes from, and whether it plays now.
     playing: Option<bool>,
-    open: Action,
-    play: Action,
-    detail_action: Option<Action>,
+    open: Press,
+    play: Press,
+    detail_action: Option<Press>,
 }
 
 impl Tile {
@@ -36,7 +34,7 @@ impl Tile {
         open: impl Fn(&mut Window, &mut App) + 'static,
         play: impl Fn(&mut Window, &mut App) + 'static,
     ) -> Self {
-        let (open, play): (Action, Action) = (Rc::new(open), Rc::new(play));
+        let (open, play): (Press, Press) = (Rc::new(open), Rc::new(play));
         Self { id: id.into(), cover, size, title: title.into(), detail: detail.into(), playing: None, open, play, detail_action: None }
     }
     /// Marks it as the one that the music comes from.

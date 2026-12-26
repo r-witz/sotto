@@ -1,12 +1,9 @@
 //! A track in a list: number, title, heart, menu and length.
-use super::control::Action;
+use super::control::{Action, Press};
 use super::{IconButton, bars, icon};
 use crate::shared::{format, icons, texts};
 use crate::theme::{Theme, Typed};
 use gpui::{App, Bounds, ElementId, IntoElement, MouseButton, RenderOnce, Role, SharedString, Window, div, prelude::*, px};
-use std::rc::Rc;
-
-type Press = Rc<dyn Fn(&mut Window, &mut App)>;
 
 /// What a row can do.
 #[derive(Clone)]

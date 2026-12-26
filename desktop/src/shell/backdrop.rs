@@ -160,7 +160,7 @@ fn bake(source: &[u8], opacity: f32, page: Rgba, view: Size<Pixels>, scale: f32)
     let mut light = vec![255; LIGHT * rows * 4];
     // The mean brightness of every row, for the grain.
     let mut brightness = vec![0.; rows];
-    for y in 0..rows {
+    for (y, brightness) in brightness.iter_mut().enumerate() {
         let at = (y as f32 + 0.5) / rows as f32;
         let strength = opacity * fading(at);
         let source_y = (at * height - top) / side * SOURCE as f32 - 0.5;
@@ -172,7 +172,7 @@ fn bake(source: &[u8], opacity: f32, page: Rgba, view: Size<Pixels>, scale: f32)
             for channel in 0..3 {
                 let value = ground[channel] + (colour[channel] - ground[channel]) * strength;
                 light[pixel + channel] = (value * 255. + 0.5) as u8;
-                brightness[y] += value / (3 * LIGHT) as f32;
+                *brightness += value / (3 * LIGHT) as f32;
             }
         }
     }
@@ -239,7 +239,7 @@ mod tests {
     #[test]
     fn grain_changes_a_dark_ground_only_a_little() {
         let image = bake_grain(&[0.04], 256, 256).unwrap();
-        let strongest = image.as_bytes(0).unwrap().chunks_exact(4).filter(|pixel| pixel[0] == 255).map(|pixel| pixel[3]).max();
+        let strongest = image.as_bytes(0).unwrap().as_chunks::<4>().0.iter().filter(|pixel| pixel[0] == 255).map(|pixel| pixel[3]).max();
         assert!(strongest.unwrap_or(0) <= 2, "white grain on a dark page would show: {strongest:?}");
     }
 }

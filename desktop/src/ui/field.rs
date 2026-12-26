@@ -190,23 +190,23 @@ impl Field {
     }
 
     /// From a place in the text to one on screen, and back.
-    fn to_shown(&self, at: usize) -> usize {
+    fn shown_at(&self, at: usize) -> usize {
         if self.secret { self.text[..at].chars().count() * '•'.len_utf8() } else { at }
     }
-    fn from_shown(&self, at: usize) -> usize {
+    fn typed_at(&self, at: usize) -> usize {
         if self.secret { self.text.char_indices().nth(at / '•'.len_utf8()).map_or(self.text.len(), |(at, _)| at) } else { at }
     }
 
     fn at(&self, position: Point<Pixels>) -> usize {
-        self.line.as_ref().map_or(0, |line| self.from_shown(line.closest_index_for_x(position.x - self.place.left() + self.shift)))
+        self.line.as_ref().map_or(0, |line| self.typed_at(line.closest_index_for_x(position.x - self.place.left() + self.shift)))
     }
 
     /// Input methods count in UTF-16.
-    fn to_utf16(&self, range: &Range<usize>) -> Range<usize> {
+    fn utf16_of(&self, range: &Range<usize>) -> Range<usize> {
         let count = |at: usize| self.text[..at].encode_utf16().count();
         count(range.start)..count(range.end)
     }
-    fn from_utf16(&self, range: &Range<usize>) -> Range<usize> {
+    fn bytes_of(&self, range: &Range<usize>) -> Range<usize> {
         let find = |goal: usize| {
             let mut count = 0;
             let found = self.text.char_indices().find(|(_, c)| {
@@ -235,14 +235,14 @@ impl Field {
         };
         let runs = match &self.marked {
             Some(marked) if !empty => {
-                let (start, end) = (self.to_shown(marked.start), self.to_shown(marked.end));
+                let (start, end) = (self.shown_at(marked.start), self.shown_at(marked.end));
                 vec![run(start, false), run(end - start, true), run(text.len() - end, false)]
             }
             _ => vec![run(text.len(), false)],
         };
         let runs: Vec<_> = runs.into_iter().filter(|run| run.len > 0).collect();
         let line = window.text_system().shape_line(text, style.font_size.to_pixels(window.rem_size()), &runs, None);
-        let caret = if empty { px(0.) } else { line.x_for_index(self.to_shown(self.caret())) };
+        let caret = if empty { px(0.) } else { line.x_for_index(self.shown_at(self.caret())) };
         let room = place.size.width - px(2.);
         self.shift = if empty { px(0.) } else { self.shift.clamp((caret - room).max(px(0.)), caret).min((line.width() - room).max(px(0.))) };
         self.place = place;
@@ -253,17 +253,17 @@ impl Field {
 
 impl EntityInputHandler for Field {
     fn text_for_range(&mut self, range: Range<usize>, actual: &mut Option<Range<usize>>, _: &mut Window, _: &mut Context<Self>) -> Option<String> {
-        let range = self.from_utf16(&range);
-        actual.replace(self.to_utf16(&range));
+        let range = self.bytes_of(&range);
+        actual.replace(self.utf16_of(&range));
         Some(self.text[range].to_owned())
     }
 
     fn selected_text_range(&mut self, _: bool, _: &mut Window, _: &mut Context<Self>) -> Option<UTF16Selection> {
-        Some(UTF16Selection { range: self.to_utf16(&self.selected), reversed: self.reversed })
+        Some(UTF16Selection { range: self.utf16_of(&self.selected), reversed: self.reversed })
     }
 
     fn set_selected_text_range(&mut self, range: Range<usize>, window: &mut Window, cx: &mut Context<Self>) {
-        self.select(self.from_utf16(&range), false, window, cx);
+        self.select(self.bytes_of(&range), false, window, cx);
     }
 
     fn text_length_utf16(&mut self, _: &mut Window, _: &mut Context<Self>) -> Option<usize> {
@@ -271,7 +271,7 @@ impl EntityInputHandler for Field {
     }
 
     fn marked_text_range(&self, _: &mut Window, _: &mut Context<Self>) -> Option<Range<usize>> {
-        self.marked.as_ref().map(|marked| self.to_utf16(marked))
+        self.marked.as_ref().map(|marked| self.utf16_of(marked))
     }
 
     fn unmark_text(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -281,7 +281,7 @@ impl EntityInputHandler for Field {
     }
 
     fn replace_text_in_range(&mut self, range: Option<Range<usize>>, text: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let range = range.map(|range| self.from_utf16(&range)).or(self.marked.take()).unwrap_or(self.selected.clone());
+        let range = range.map(|range| self.bytes_of(&range)).or(self.marked.take()).unwrap_or(self.selected.clone());
         self.marked = None;
         self.replace(range, text, window, cx);
         self.changed(window, cx);
@@ -295,15 +295,15 @@ impl EntityInputHandler for Field {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let range = range.map(|range| self.from_utf16(&range)).or(self.marked.take()).unwrap_or(self.selected.clone());
+        let range = range.map(|range| self.bytes_of(&range)).or(self.marked.take()).unwrap_or(self.selected.clone());
         let start = range.start;
         self.replace(range, text, window, cx);
         let end = self.selected.end;
         self.marked = (end > start).then_some(start..end);
         if let Some(selected) = selected {
             // Counted from the beginning of the new text.
-            let base = self.to_utf16(&(start..start)).start;
-            let selected = self.from_utf16(&(base + selected.start..base + selected.end));
+            let base = self.utf16_of(&(start..start)).start;
+            let selected = self.bytes_of(&(base + selected.start..base + selected.end));
             self.select(selected.start.min(end)..selected.end.min(end), false, window, cx);
         }
         self.changed(window, cx);
@@ -311,14 +311,14 @@ impl EntityInputHandler for Field {
 
     fn bounds_for_range(&mut self, range: Range<usize>, place: Bounds<Pixels>, _: &mut Window, _: &mut Context<Self>) -> Option<Bounds<Pixels>> {
         let line = self.line.as_ref()?;
-        let range = self.from_utf16(&range);
-        let x = |at: usize| place.left() - self.shift + line.x_for_index(self.to_shown(at));
+        let range = self.bytes_of(&range);
+        let x = |at: usize| place.left() - self.shift + line.x_for_index(self.shown_at(at));
         Some(Bounds::from_corners(point(x(range.start), place.top()), point(x(range.end), place.bottom())))
     }
 
     fn character_index_for_point(&mut self, position: Point<Pixels>, _: &mut Window, _: &mut Context<Self>) -> Option<usize> {
         let at = self.at(position);
-        Some(self.to_utf16(&(at..at)).start)
+        Some(self.utf16_of(&(at..at)).start)
     }
 }
 
@@ -334,7 +334,7 @@ impl Render for Field {
                 let theme = Theme::get(cx);
                 let field = painted.read(cx);
                 let (focus, shift) = (field.focus.clone(), field.shift);
-                let x = |at: usize| place.left() - shift + if field.text.is_empty() { px(0.) } else { line.x_for_index(field.to_shown(at)) };
+                let x = |at: usize| place.left() - shift + if field.text.is_empty() { px(0.) } else { line.x_for_index(field.shown_at(at)) };
                 let (start, end, caret) = (x(field.selected.start), x(field.selected.end), x(field.caret()));
                 window.handle_input(&focus, ElementInputHandler::new(place, painted.clone()), cx);
                 let focused = focus.is_focused(window) && window.is_window_active();
@@ -438,9 +438,9 @@ mod tests {
     fn places_in_utf16_and_utf8_agree(cx: &mut TestAppContext) {
         let field = cx.new(|cx| field("e🙂漢", cx));
         field.read_with(cx, |field, _| {
-            assert_eq!(field.from_utf16(&(1..3)), 1..5);
-            assert_eq!(field.to_utf16(&(1..5)), 1..3);
-            assert_eq!(field.from_utf16(&(3..99)), 5..8);
+            assert_eq!(field.bytes_of(&(1..3)), 1..5);
+            assert_eq!(field.utf16_of(&(1..5)), 1..3);
+            assert_eq!(field.bytes_of(&(3..99)), 5..8);
         });
     }
 
@@ -449,7 +449,7 @@ mod tests {
         let field = cx.new(|cx| field("né", cx).secret());
         field.read_with(cx, |field, _| {
             assert_eq!(field.shown(), "••");
-            assert_eq!((field.to_shown(3), field.from_shown(3), field.from_shown(6)), (6, 1, 3));
+            assert_eq!((field.shown_at(3), field.typed_at(3), field.typed_at(6)), (6, 1, 3));
         });
     }
 }

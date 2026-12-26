@@ -5,13 +5,16 @@ use crate::theme::{Theme, Typed, shadows};
 use gpui::{App, IntoElement, RenderOnce, Role, SharedString, Window, div, prelude::*, px};
 use std::rc::Rc;
 
+/// Gets what the user chose.
+type Choose<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
+
 #[derive(IntoElement)]
 pub struct Segments {
     id: &'static str,
     label: SharedString,
     names: Vec<SharedString>,
     chosen: usize,
-    choose: Rc<dyn Fn(usize, &mut Window, &mut App)>,
+    choose: Choose<usize>,
 }
 
 impl Segments {
@@ -85,7 +88,7 @@ pub struct Switch {
     id: &'static str,
     label: SharedString,
     on: bool,
-    turn: Rc<dyn Fn(bool, &mut Window, &mut App)>,
+    turn: Choose<bool>,
 }
 
 impl Switch {
