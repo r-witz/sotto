@@ -461,6 +461,9 @@ abstract final class Texts {
   static const webFolderChoose = 'Choose again';
   static String webFolderAsks(String name) => 'The browser asks before it opens “$name”';
   static const webFolderAllow = 'Allow';
+  static const webFolderLeavesOut = 'This browser leaves out files with : ? " * < > | or \\ in their name';
+  static const webFolderLeavesOutDetail = 'To have them all, choose the folder again after each start';
+  static const webFolderReadAll = 'Read all files';
   static const webMayDelete = 'The browser may delete this library';
   static const webMayDeleteDetail = 'When the device runs out of space';
   static const webKeep = 'Keep it';
