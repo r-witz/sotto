@@ -81,15 +81,8 @@ impl SearchPage {
         })
         .detach();
         let scroll = place.scroll.clone();
-        let page = cx.weak_entity();
-        let play = move |index: usize, cx: &mut App| {
-            let _ = page.update(cx, |page, cx| {
-                let tracks = page.tracks.read(cx).tracks();
-                let _ = Music::library(cx).play_tracks(tracks, Some(index as u32), false, None);
-            });
-        };
         let at = (scroll.clone(), place.at.clone());
-        let tracks = cx.new(|cx| TrackList::new(texts::search_tracks(), Look::Full, Shown::Elsewhere, at, play, window, cx));
+        let tracks = cx.new(|cx| TrackList::new(texts::search_tracks(), Look::Full, Shown::Elsewhere, at, None, window, cx));
         let part = Part::ALL.get(place.part.get()).copied().unwrap_or(Part::All);
         let mut page = Self {
             recent: cx.new(|cx| Grid::new(texts::search_recent(), scroll.clone(), Rc::default(), window, cx)),
@@ -371,5 +364,25 @@ impl Render for SearchPage {
             self.results(&mut column, &theme, cx);
         }
         frame(&self.place.scroll, column.parts(), cx)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::{Folder, app, double_click, music, wait};
+    use gpui::size;
+
+    #[test]
+    fn a_track_that_was_found_plays() {
+        let folder = Folder::new("play-found");
+        let cx = &mut app(Route::Search, &folder);
+        cx.simulate_resize(size(px(1440.), px(900.)));
+        music(4, &folder, cx);
+        cx.update(Search::show);
+        cx.simulate_input("track");
+        cx.run_until_parked();
+        double_click(point(px(800.), px(195.)), cx);
+        wait(cx, |cx| Music::player(cx).track.is_some());
     }
 }

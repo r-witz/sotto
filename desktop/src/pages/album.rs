@@ -29,12 +29,9 @@ impl AlbumPage {
             _ => {}
         })
         .detach();
-        let play = move |index: usize, cx: &mut App| {
-            let _ = Music::library(cx).play(album, Some(index as u32), false);
-        };
         let at = (place.scroll.clone(), place.at.clone());
         let look = Look::Album(SharedString::default());
-        let tracks = cx.new(|cx| TrackList::new(texts::search_tracks(), look, Shown::Album, at, play, window, cx));
+        let tracks = cx.new(|cx| TrackList::new(texts::search_tracks(), look, Shown::Album, at, Some(album.into()), window, cx));
         let similar = cx.new(|cx| {
             let mut grid = Grid::new(texts::album_similar(), place.scroll.clone(), Rc::default(), window, cx);
             grid.most(Some(1));

@@ -103,7 +103,50 @@ fn add_to_new(item: Item, cx: &mut App) {
 
 #[cfg(test)]
 mod tests {
-    use super::free_title;
+    use super::*;
+    use crate::testing::{Folder, app};
+    use gpui::VisualTestContext;
+
+    /// The names of the playlists that the user made.
+    fn titles(cx: &mut VisualTestContext) -> Vec<String> {
+        cx.run_until_parked();
+        cx.update(|_, cx| {
+            let library = Music::library(cx);
+            let playlists = library.list::<PlaylistId>(Item::Everything, Sort::OWN, Filter::NONE, "");
+            let own = playlists.iter().filter(|&&playlist| playlist != PlaylistId::LIKED);
+            own.map(|&playlist| title(playlist, cx).to_string()).collect()
+        })
+    }
+
+    #[test]
+    fn a_new_playlist_waits_for_its_name() {
+        let folder = Folder::new("new-playlist");
+        let cx = &mut app(Route::Playlists, &folder);
+        cx.update(create);
+        assert_eq!(titles(cx), ["New playlist"]);
+        assert!(matches!(cx.update(|_, cx| Router::route(cx)), Route::Playlist(_)));
+        // The name is selected, so writing takes its place. Escape ends it, and keeps the name.
+        cx.simulate_input("Rain");
+        cx.simulate_keystrokes("escape");
+        assert_eq!(titles(cx), ["Rain"]);
+    }
+
+    #[test]
+    fn a_deleted_playlist_comes_back() {
+        let folder = Folder::new("deleted-playlist");
+        let cx = &mut app(Route::Playlists, &folder);
+        cx.update(create);
+        cx.simulate_keystrokes("escape");
+        cx.update(|window, cx| {
+            if let Route::Playlist(playlist) = Router::route(cx) {
+                delete(playlist, window, cx);
+            }
+        });
+        assert!(titles(cx).is_empty());
+        assert!(cx.update(|_, cx| Router::route(cx)) == Route::Playlists);
+        cx.simulate_keystrokes(if cfg!(target_os = "macos") { "cmd-z" } else { "ctrl-z" });
+        assert_eq!(titles(cx), ["New playlist"]);
+    }
 
     #[test]
     fn a_new_playlist_gets_a_name_of_its_own() {

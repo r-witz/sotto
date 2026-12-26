@@ -37,12 +37,8 @@ impl PlaylistPage {
         })
         .detach();
         let at = (place.scroll.clone(), place.at.clone());
-        let page = cx.weak_entity();
-        let play = move |index: usize, cx: &mut App| {
-            let _ = page.update(cx, |page, cx| page.play(index, cx));
-        };
         let shown = Shown::Playlist(playlist, Music::library(cx).row(playlist).filter(|row| row.can_edit()).map(|_| 0));
-        let tracks = cx.new(|cx| TrackList::new(texts::search_tracks(), Look::Full, shown, at, play, window, cx));
+        let tracks = cx.new(|cx| TrackList::new(texts::search_tracks(), Look::Full, shown, at, Some(playlist.into()), window, cx));
         let finder = cx.new(|cx| Finder::new(FinderKind::Round, texts::library_find_in_this_playlist(), &place.find.borrow(), window, cx));
         cx.subscribe_in(&finder, window, |this, finder, event, window, cx| match event {
             FieldEvent::Changed => {
@@ -69,15 +65,6 @@ impl PlaylistPage {
             list.set(tracks, cx);
         });
         cx.notify();
-    }
-
-    fn play(&self, index: usize, cx: &App) {
-        let library = Music::library(cx);
-        let _ = if self.place.find.borrow().is_empty() {
-            library.play(self.playlist, Some(index as u32), false)
-        } else {
-            library.play_tracks(self.tracks.read(cx).tracks(), Some(index as u32), false, Some(self.playlist.into()))
-        };
     }
 
     fn edit_when_meant(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -227,5 +214,50 @@ impl Render for PlaylistPage {
         let done = TextButton::new("done", texts::playlist_done(), ButtonLook::Done);
         let done = done.action(move |_, window, cx| this.update(cx, |page, cx| page.stop_editing(window, cx)));
         page.child(tools(&self.place.scroll, DONE_TOP, &theme).0.child(done))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::router::Route;
+    use crate::testing::{Folder, app, double_click, music, wait};
+    use gpui::{Modifiers, Pixels, Point, VisualTestContext, point, size};
+    use sotto::TrackId;
+
+    /// Opens a playlist with so many tracks in a window of 1440 x 900.
+    fn open(count: usize, folder: &Folder) -> (VisualTestContext, PlaylistId, Vec<TrackId>) {
+        let mut cx = app(Route::Playlists, folder);
+        cx.simulate_resize(size(px(1440.), px(900.)));
+        let music = music(count, folder, &mut cx);
+        let playlist = cx.update(|window, cx| {
+            let library = Music::library(cx);
+            let playlist = library.new_playlist("Mine").expect("a playlist");
+            for &track in &music {
+                library.playlist_add(playlist, track);
+            }
+            Router::go(Route::Playlist(playlist), window, cx);
+            playlist
+        });
+        cx.run_until_parked();
+        (cx, playlist, music)
+    }
+
+    /// The name of the artist in a row, as long as the page has not scrolled.
+    fn artist(row: usize) -> Point<Pixels> {
+        point(px(692.), px(424. + row as f32 * 56.))
+    }
+
+    #[test]
+    fn a_track_that_was_found_in_the_playlist_plays() {
+        let folder = Folder::new("play-found-here");
+        let (mut cx, ..) = open(12, &folder);
+        let cx = &mut cx;
+        // The button at the end of the row with the Play button opens the field.
+        cx.simulate_click(point(px(1390.), px(350.)), Modifiers::default());
+        cx.simulate_input("Track 7");
+        cx.run_until_parked();
+        double_click(point(px(400.), artist(0).y), cx);
+        wait(cx, |cx| Music::playing(cx).is_some_and(|playing| playing.title == "Track 7"));
     }
 }

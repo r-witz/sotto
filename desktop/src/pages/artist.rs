@@ -38,15 +38,11 @@ impl ArtistPage {
         })
         .detach();
         let scroll = place.scroll.clone();
-        // Each section plays only its own tracks.
-        let tracks = |label, look, place, read: fn(ArtistId, &App) -> Vec<TrackId>, window: &mut Window, cx: &mut Context<Self>| {
-            let play = move |index: usize, cx: &mut App| {
-                let _ = Music::library(cx).play_tracks(&read(artist, cx), Some(index as u32), false, Some(artist.into()));
-            };
-            cx.new(|cx| TrackList::new(label, look, Shown::Artist, place, play, window, cx))
+        let tracks = |label, look, place, window: &mut Window, cx: &mut Context<Self>| {
+            cx.new(|cx| TrackList::new(label, look, Shown::Artist, place, Some(artist.into()), window, cx))
         };
-        let most_played = tracks(texts::artist_most_played(), Look::Full, (scroll.clone(), place.at.clone()), most_played, window, cx);
-        let without_album = tracks(texts::unknown_without_album(), Look::WithoutAlbum, (scroll.clone(), Rc::default()), without_album, window, cx);
+        let most_played = tracks(texts::artist_most_played(), Look::Full, (scroll.clone(), place.at.clone()), window, cx);
+        let without_album = tracks(texts::unknown_without_album(), Look::WithoutAlbum, (scroll.clone(), Rc::default()), window, cx);
         let albums = cx.new(|cx| {
             let mut grid = Grid::new(texts::artist_albums(), scroll.clone(), Rc::default(), window, cx);
             grid.second(Second::Year);

@@ -13,7 +13,7 @@ use gpui::{
     AnyElement, App, Bounds, Context, Entity, IntoElement, KeyDownEvent, Pixels, Render, Role, ScrollHandle, SharedString, Window, div, point,
     prelude::*, px, size,
 };
-use sotto::{Filter, Sort, Track, TrackId};
+use sotto::{Filter, Item, Sort, Track, TrackId};
 use std::cell::Cell;
 use std::ops::Range;
 use std::rc::Rc;
@@ -37,9 +37,6 @@ pub enum Look {
     Short,
 }
 
-/// Plays the list from this place on.
-pub type Play = Rc<dyn Fn(usize, &mut App)>;
-
 /// What editing needs. The keys stay with the tracks when these change places, so that the keyboard stays on the handle that it moves.
 struct Edit {
     keys: Vec<usize>,
@@ -58,7 +55,8 @@ pub struct TrackList {
     label: SharedString,
     look: Look,
     shown: Shown,
-    play: Play,
+    /// What the page shows, which Recent will name when the list is played. Results of a search have nothing.
+    from: Option<Item>,
     tracks: Vec<TrackId>,
     headings: Vec<Heading>,
     edit: Option<Edit>,
@@ -81,7 +79,7 @@ impl TrackList {
         look: Look,
         shown: Shown,
         (scroll, place): (ScrollHandle, Rc<Cell<Option<usize>>>),
-        play: impl Fn(usize, &mut App) + 'static,
+        from: Option<Item>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -94,7 +92,7 @@ impl TrackList {
             label: label.into(),
             look,
             shown,
-            play: Rc::new(play),
+            from,
             tracks: Vec::new(),
             headings: Vec::new(),
             edit: None,
@@ -109,12 +107,13 @@ impl TrackList {
     }
 
     pub fn set(&mut self, tracks: Vec<TrackId>, cx: &mut App) {
+        // The page writes them again, also when the tracks are the same.
+        self.headings.clear();
         // After an edit, the list has the new order already.
         if tracks == self.tracks {
             return;
         }
         self.tracks = tracks;
-        self.headings.clear();
         if let Some(edit) = &mut self.edit {
             edit.keys = (0..self.tracks.len()).collect();
             edit.reorder.update(cx, |reorder, _| reorder.cancel());
@@ -210,7 +209,8 @@ impl TrackList {
         } else if let Some(row) = Music::library(cx).row(track).filter(|row| row.gone()) {
             menus::say(texts::problem_file_missing(row.title()), None, cx);
         } else {
-            (self.play.clone())(index, cx);
+            // The tracks as they stand here. Asking the library again could give another order, and the wrong track.
+            let _ = Music::library(cx).play_tracks(&self.tracks, Some(index as u32), false, self.from);
         }
     }
 
