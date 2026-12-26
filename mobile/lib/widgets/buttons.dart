@@ -53,11 +53,15 @@ class IconPress extends StatelessWidget {
 
 /// A round button of light glass that lies on the backdrop.
 class RoundButton extends StatelessWidget {
-  const RoundButton(this.icon, {required this.label, required this.onTap, this.size = 42, super.key});
+  const RoundButton(this.icon, {required this.label, required this.onTap, this.size = 42, super.key}) : quiet = false;
+
+  /// For the head of a page, beside its title.
+  const RoundButton.quiet(this.icon, {required this.label, required this.onTap, this.size = 42, super.key}) : quiet = true;
   final IconShape icon;
   final String label;
   final VoidCallback? onTap;
   final double size;
+  final bool quiet;
 
   @override
   Widget build(BuildContext context) => Press(
@@ -66,13 +70,57 @@ class RoundButton extends StatelessWidget {
     shrink: .92,
     radius: Panel.round,
     child: Panel(
-      color: context.palette.round,
+      color: quiet ? context.palette.card : context.palette.round,
       radius: Panel.round,
-      shadows: context.palette.shadowRound,
+      shadows: quiet ? context.palette.shadowCard : context.palette.shadowRound,
       child: SizedBox.square(
         dimension: size,
-        child: Center(child: Glyph(icon, size: 22, color: context.palette.text)),
+        child: Center(child: Glyph(icon, size: 22, color: quiet ? context.palette.text2 : context.palette.text)),
       ),
+    ),
+  );
+}
+
+/// Ends something, like changing the home page. It lies above the page.
+class DoneButton extends StatelessWidget {
+  const DoneButton({required this.text, required this.onTap, super.key});
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Press(
+    onTap: onTap,
+    label: text,
+    shrink: Effects.buttonPressScale,
+    radius: Panel.round,
+    child: Panel(
+      color: context.accent.fill,
+      radius: Panel.round,
+      shadows: context.palette.shadowDone,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: sizes.doneHeight),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Center(widthFactor: 1, heightFactor: 1, child: Words(text, types.done, color: context.accent.onFill)),
+        ),
+      ),
+    ),
+  );
+}
+
+/// A word to press in the head of a section.
+class TextPress extends StatelessWidget {
+  const TextPress(this.text, {required this.label, required this.onTap, super.key});
+  final String text, label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Press(
+    onTap: onTap,
+    label: label,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Words(text, types.textButton, color: context.palette.text2),
     ),
   );
 }

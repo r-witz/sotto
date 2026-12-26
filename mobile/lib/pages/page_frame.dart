@@ -14,12 +14,15 @@ import '../widgets/words.dart';
 
 /// What every page has: it scrolls below the clock and behind the small player, and its title appears in a bar at the top once it has scrolled away.
 class PageFrame extends StatefulWidget {
-  const PageFrame({required this.title, required this.slivers, this.actions = const [], this.titleLeaves = 12, super.key});
+  const PageFrame({required this.title, required this.slivers, this.actions = const [], this.titleLeaves = 12, this.above, super.key});
   final String title;
   final List<Widget> slivers;
 
   /// Round buttons at the right of the bar.
   final List<Widget> actions;
+
+  /// Stays at the top right instead of the bar.
+  final Widget? above;
 
   /// How far the page scrolls until its own title is gone.
   final double titleLeaves;
@@ -80,13 +83,16 @@ class _PageFrameState extends State<PageFrame> {
             SliverPadding(padding: EdgeInsets.only(bottom: sizes.pageBottom + safe.bottom)),
           ],
         ),
-        Positioned(
-          left: 0,
-          top: 0,
-          right: 0,
-          height: safe.top + PageFrame.bar,
-          child: _Bar(title: widget.title, scrolled: _scrolled, leading: first ? null : const _BackButton(), actions: first ? const [] : widget.actions),
-        ),
+        if (widget.above case final above?)
+          Positioned(top: safe.top + sizes.pageTop, right: 16, child: above)
+        else
+          Positioned(
+            left: 0,
+            top: 0,
+            right: 0,
+            height: safe.top + PageFrame.bar,
+            child: _Bar(title: widget.title, scrolled: _scrolled, leading: first ? null : const _BackButton(), actions: first ? const [] : widget.actions),
+          ),
       ],
     );
   }
@@ -188,17 +194,34 @@ class PageHead extends StatelessWidget {
 
 /// The title of a part of a page.
 class SectionHead extends StatelessWidget {
-  const SectionHead(this.title, {super.key});
+  const SectionHead(this.title, {this.end, this.gap, this.below, this.height, this.opacity = 1, super.key});
   final String title;
+
+  /// Something at the right: "Show all", or what changes the section.
+  final Widget? end;
+
+  /// The space above and below and the least height, when they are not the usual ones.
+  final double? gap, below, height;
+
+  /// Of the title.
+  final double opacity;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(sizes.pageMargin, sizes.sectionGap, sizes.pageMargin, sizes.sectionHeaderGap),
+    padding: EdgeInsets.fromLTRB(sizes.pageMargin, gap ?? sizes.sectionGap, sizes.pageMargin, below ?? sizes.sectionHeaderGap),
     child: ConstrainedBox(
-      constraints: BoxConstraints(minHeight: sizes.sectionHeader),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Semantics(header: true, child: Words(title, types.sectionTitle, color: context.palette.text)),
+      constraints: BoxConstraints(minHeight: height ?? sizes.sectionHeader),
+      child: Row(
+        children: [
+          Expanded(
+            child: AnimatedOpacity(
+              opacity: opacity,
+              duration: Motion.fadeOf(context, Times.sectionFade),
+              child: Semantics(header: true, child: Words(title, types.sectionTitle, color: context.palette.text)),
+            ),
+          ),
+          ?end,
+        ],
       ),
     ),
   );

@@ -14,6 +14,12 @@ final class Nav extends ChangeNotifier {
   late final Map<Tab, History> histories;
   Tab _tab = Tab.home;
 
+  /// What the library tab shows.
+  final shelf = ValueNotifier<Shelf>(Shelf.albums);
+
+  /// Leaves something that the first page of a tab is in the middle of. Going back does this first.
+  VoidCallback? _leave;
+
   Tab get tab => _tab;
   History get history => histories[_tab]!;
 
@@ -21,7 +27,7 @@ final class Nav extends ChangeNotifier {
   Place get place => history.places.last;
 
   /// Whether going back leads to another page and not out of the app.
-  bool get canGoBack => history.places.length > 1 || _tab != Tab.home;
+  bool get canGoBack => _leave != null || history.places.length > 1 || _tab != Tab.home;
 
   /// Opens a page in the tab that is shown. [from] is the cover that was pressed: it grows into the cover of the page.
   void open(Place place, {CoverSource? from}) {
@@ -30,8 +36,22 @@ final class Nav extends ChangeNotifier {
     history.navigatorKey.currentState!.push(route);
   }
 
+  /// Shows the first page of the library tab, with [shelf].
+  void openShelf(Shelf to) {
+    shelf.value = to;
+    histories[Tab.library]!.navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    if (_tab != Tab.library) choose(Tab.library);
+  }
+
+  /// Call this when a first page begins something that going back should end, and with null when it has ended.
+  void leaveWith(VoidCallback? leave) {
+    _leave = leave;
+    notifyListeners();
+  }
+
   /// Shows a tab. When it is already shown: back to its first page, and there to the top.
   void choose(Tab tab) {
+    _leave?.call();
     if (tab != _tab) {
       _tab = tab;
       notifyListeners();
@@ -44,6 +64,10 @@ final class Nav extends ChangeNotifier {
 
   /// One step back. Returns false when there is none.
   bool back() {
+    if (_leave case final leave?) {
+      leave();
+      return true;
+    }
     if (history.places.length > 1) {
       history.navigatorKey.currentState!.pop();
       return true;
@@ -59,6 +83,7 @@ final class Nav extends ChangeNotifier {
 
   @override
   void dispose() {
+    shelf.dispose();
     for (final h in histories.values) {
       h.again.dispose();
     }

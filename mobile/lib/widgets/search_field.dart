@@ -12,8 +12,11 @@ import 'words.dart';
 
 /// The field for searching, with a cross that empties it.
 class SearchField extends StatefulWidget {
-  const SearchField({required this.hint, required this.onChanged, super.key});
+  const SearchField({required this.hint, required this.onChanged, this.small = false, super.key});
   final String hint;
+
+  /// For a dialog.
+  final bool small;
   final ValueChanged<String> onChanged;
 
   @override
@@ -38,7 +41,7 @@ class _SearchFieldState extends State<SearchField> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette;
+    final palette = context.palette, small = widget.small;
     return ListenableBuilder(
       listenable: Listenable.merge([_text, _focus]),
       builder: (context, _) => GestureDetector(
@@ -47,26 +50,26 @@ class _SearchFieldState extends State<SearchField> {
         onTap: _focus.requestFocus,
         child: Panel(
           color: palette.card,
-          radius: BorderRadius.circular(sizes.fieldRadius),
+          radius: BorderRadius.circular(small ? sizes.dialogFieldRadius : sizes.fieldRadius),
           shadows: _focus.hasFocus ? palette.shadowFieldFocus : palette.shadowField,
           child: SizedBox(
-            height: scaled(context, sizes.field, texts: 22),
+            height: scaled(context, small ? sizes.dialogField : sizes.field, texts: 22),
             child: Row(
               children: [
-                const SizedBox(width: 15),
-                Glyph(SottoIcons.search, size: sizes.fieldIcon, color: palette.text2),
+                SizedBox(width: small ? 10 : 15),
+                Glyph(SottoIcons.search, size: small ? 17 : sizes.fieldIcon, color: palette.text2),
                 const SizedBox(width: 11),
                 Expanded(
                   child: Stack(
                     alignment: Alignment.centerLeft,
                     children: [
-                      if (_text.text.isEmpty) ExcludeSemantics(child: Words.line(widget.hint, types.field, color: palette.text3)),
+                      if (_text.text.isEmpty) ExcludeSemantics(child: Words.line(widget.hint, small ? types.body : types.field, color: palette.text3)),
                       Semantics(
                         label: widget.hint,
                         child: EditableText(
                           controller: _text,
                           focusNode: _focus,
-                          style: types.field.inColor(palette.text),
+                          style: (small ? types.body : types.field).inColor(palette.text),
                           cursorColor: palette.text,
                           backgroundCursorColor: palette.text3,
                           selectionColor: palette.fill2,
@@ -81,7 +84,10 @@ class _SearchFieldState extends State<SearchField> {
                     ],
                   ),
                 ),
-                if (_text.text.isEmpty) const SizedBox(width: 15) else IconPress(SottoIcons.close, label: Texts.searchClear, iconSize: 18, onTap: _clear),
+                if (_text.text.isEmpty)
+                  SizedBox(width: small ? 10 : 15)
+                else
+                  IconPress(SottoIcons.close, label: Texts.searchClear, iconSize: 18, onTap: _clear),
               ],
             ),
           ),

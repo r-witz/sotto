@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -19,7 +20,7 @@ import 'words.dart';
 Future<void> showSheet(BuildContext context, Widget Function(BuildContext context, VoidCallback close) builder) =>
     Layers.of(context)._show(_Layer(tint: Tint.of(context), dialog: false, builder: builder));
 
-/// Shows a dialog in the middle of the screen, with a title.
+/// Shows a sheet with a title and a cross, for something that takes longer than a choice. The content has the full width of the sheet.
 Future<void> showDialogBox(BuildContext context, {required String title, required Widget Function(BuildContext context, VoidCallback close) builder}) =>
     Layers.of(context)._show(
       _Layer(
@@ -71,7 +72,7 @@ class LayersState extends State<Layers> with SingleTickerProviderStateMixin impl
     _closing = false;
     other?.gone.complete();
     if (other == null) _open.value = 0;
-    unawaited(_open.animateTo(1, duration: Motion.of(context, layer.dialog ? Times.dialog : Times.sheet), curve: Motion.ease));
+    unawaited(_open.animateTo(1, duration: Motion.of(context, Times.sheet), curve: Motion.ease));
     WidgetsBinding.instance.addPostFrameCallback((_) => _scope.requestFocus());
     _back.changed();
     return layer.gone.future;
@@ -149,7 +150,7 @@ class LayersState extends State<Layers> with SingleTickerProviderStateMixin impl
                   fit: StackFit.expand,
                   children: [
                     _Scrim(open: _open, color: layer.dialog ? layer.tint.palette.scrimDialog : layer.tint.palette.scrim, onTap: close),
-                    if (layer.dialog) _dialog(layer) else _sheet(layer),
+                    _sheet(layer),
                   ],
                 ),
               ),
@@ -165,7 +166,8 @@ class LayersState extends State<Layers> with SingleTickerProviderStateMixin impl
   );
 
   Widget _sheet(_Layer layer) {
-    final view = MediaQuery.of(context), palette = layer.tint.palette;
+    final view = MediaQuery.of(context), palette = layer.tint.palette, dialog = layer.dialog;
+    final below = view.viewInsets.bottom > 0 ? view.viewInsets.bottom : view.padding.bottom, most = view.size.height - view.padding.top - 24;
     return AnimatedBuilder(
       animation: _open,
       builder: (context, child) => Align(
@@ -184,55 +186,33 @@ class LayersState extends State<Layers> with SingleTickerProviderStateMixin impl
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: palette.sheet,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(sizes.menuRadius)),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(dialog ? sizes.dialogRadius : sizes.menuRadius)),
               ),
               child: ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: view.size.height - view.padding.top - 24),
+                constraints: BoxConstraints(maxHeight: dialog ? math.min(most, view.size.height * .86) : most),
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(sizes.menuPadding, 0, sizes.menuPadding, view.padding.bottom + sizes.menuPadding + view.viewInsets.bottom),
+                  padding: dialog
+                      ? EdgeInsets.fromLTRB(0, 0, 0, below)
+                      : EdgeInsets.fromLTRB(sizes.menuPadding, 0, sizes.menuPadding, sizes.menuPadding + below),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.only(top: 10, bottom: 8),
-                        child: SizedBox(
-                          width: sizes.menuGrabberWidth,
-                          height: sizes.menuGrabberHeight,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(color: palette.fill2, borderRadius: const BorderRadius.all(Radius.circular(2))),
+                      if (!dialog)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10, bottom: 8),
+                          child: SizedBox(
+                            width: sizes.menuGrabberWidth,
+                            height: sizes.menuGrabberHeight,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(color: palette.fill2, borderRadius: const BorderRadius.all(Radius.circular(2))),
+                            ),
                           ),
                         ),
-                      ),
                       Flexible(child: _content(layer)),
                     ],
                   ),
                 ),
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _dialog(_Layer layer) {
-    final view = MediaQuery.of(context), palette = layer.tint.palette;
-    return AnimatedBuilder(
-      animation: _open,
-      builder: (context, child) => Opacity(
-        opacity: _open.value,
-        child: Transform.scale(scale: .97 + .03 * _open.value, child: child),
-      ),
-      child: Padding(
-        padding: view.padding + EdgeInsets.fromLTRB(16, 16, 16, 16 + view.viewInsets.bottom),
-        child: Center(
-          child: Semantics(
-            scopesRoute: true,
-            explicitChildNodes: true,
-            child: DecoratedBox(
-              key: _box,
-              decoration: BoxDecoration(color: palette.sheet, borderRadius: BorderRadius.circular(sizes.dialogRadius)),
-              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: _content(layer)),
             ),
           ),
         ),
@@ -280,13 +260,13 @@ class _DialogFrame extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.all(sizes.dialogPadding),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: EdgeInsets.fromLTRB(sizes.dialogPadding, sizes.dialogPadding - 4, sizes.dialogPadding - 6, 14),
+        child: Row(
           children: [
             Expanded(
               child: Semantics(header: true, namesRoute: true, child: Words(title, types.dialogTitle, color: context.palette.text)),
@@ -294,9 +274,8 @@ class _DialogFrame extends StatelessWidget {
             IconPress(SottoIcons.close, label: Texts.dialogClose, onTap: close),
           ],
         ),
-        const SizedBox(height: 8),
-        Flexible(child: child),
-      ],
-    ),
+      ),
+      Flexible(child: child),
+    ],
   );
 }

@@ -40,3 +40,43 @@ extension AlbumWords on sotto.Album {
 extension PlaylistWords on sotto.Playlist {
   String get name => id == sotto.Item.liked.id ? Texts.playlistLiked : title;
 }
+
+extension RowWords on sotto.Row {
+  /// The liked tracks have no title in the library.
+  String get name => this == sotto.Item.liked ? Texts.playlistLiked : title;
+
+  /// The artist of an album or a track. For everything else, what it is.
+  String get about => switch (kind) {
+    sotto.Kind.artist => Texts.kindArtist,
+    sotto.Kind.playlist => Texts.kindPlaylist,
+    _ => subtitle.isEmpty ? Texts.unknownVariousArtists : subtitle,
+  };
+
+  /// What a screen reader says for it.
+  String get spoken => switch (kind) {
+    sotto.Kind.artist => Texts.spokenArtist(name),
+    sotto.Kind.playlist => Texts.spokenPlaylist(name, Texts.countTracks(count)),
+    _ => Texts.spokenAlbum(name, about),
+  };
+}
+
+/// When something was played, the less exact the longer ago. '' when it is not known.
+String whenOf(DateTime? at, {required DateTime now}) {
+  if (at == null) return '';
+  final days = DateTime.utc(now.year, now.month, now.day).difference(DateTime.utc(at.year, at.month, at.day)).inDays;
+  if (days <= 0) return at.hour < 12 ? Texts.whenThisMorning : (at.hour < 18 ? Texts.whenThisAfternoon : Texts.whenThisEvening);
+  if (days == 1) return Texts.whenYesterday;
+  if (days < 7) return _weekdays[at.weekday - 1];
+  if (days < 14) return Texts.whenLastWeek;
+  final month = _months[at.month - 1];
+  return at.year == now.year ? month : Texts.monthInYear(month, '${at.year}');
+}
+
+const _weekdays = [
+  Texts.weekdayMonday, Texts.weekdayTuesday, Texts.weekdayWednesday, Texts.weekdayThursday, //
+  Texts.weekdayFriday, Texts.weekdaySaturday, Texts.weekdaySunday,
+];
+const _months = [
+  Texts.monthJanuary, Texts.monthFebruary, Texts.monthMarch, Texts.monthApril, Texts.monthMay, Texts.monthJune, //
+  Texts.monthJuly, Texts.monthAugust, Texts.monthSeptember, Texts.monthOctober, Texts.monthNovember, Texts.monthDecember,
+];

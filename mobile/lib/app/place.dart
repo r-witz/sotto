@@ -6,6 +6,9 @@ import '../backdrop/bake.dart';
 /// The three tabs of the phone. Each keeps its own history.
 enum Tab { home, library, search }
 
+/// What the library tab shows.
+enum Shelf { albums, artists, playlists }
+
 /// A page of the app. To add one, add it here and in pages/pages.dart.
 @immutable
 sealed class Place {

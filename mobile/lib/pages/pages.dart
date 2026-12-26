@@ -2,9 +2,9 @@ import 'package:flutter/widgets.dart';
 import 'package:sotto/sotto.dart' show Kind;
 
 import '../app/place.dart';
+import '../home/home_page.dart';
 import 'album_page.dart';
 import 'artist_page.dart';
-import 'home_page.dart';
 import 'library_page.dart';
 import 'playlist_page.dart';
 import 'search_page.dart';
