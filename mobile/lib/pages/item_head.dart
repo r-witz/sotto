@@ -9,6 +9,7 @@ import '../widgets/artwork.dart';
 import '../widgets/cover_hero.dart';
 import '../widgets/plates.dart';
 import '../widgets/words.dart';
+import '../widgets/heading.dart';
 
 /// The upper part of the page of an album, an artist or a playlist: a large cover, the title, what there is to know, and the buttons.
 class ItemHead extends StatelessWidget {
@@ -72,9 +73,8 @@ class HeadTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.symmetric(horizontal: sizes.pageMargin),
-    child: Semantics(
-      header: true,
-      headingLevel: 1,
+    child: Heading(
+      1,
       child: Words(text, types.albumTitle, color: context.palette.text, align: TextAlign.center),
     ),
   );

@@ -15,6 +15,7 @@ import '../widgets/output_words.dart';
 import '../widgets/press.dart';
 import '../widgets/source_icon.dart';
 import '../widgets/words.dart';
+import '../widgets/heading.dart';
 
 /// Shows what happens to the sound on its way to the output, and lets the user choose another one where there is a choice.
 Future<void> showOutputMenu(BuildContext context) => showSheet(
@@ -31,7 +32,7 @@ Future<void> showOutputMenu(BuildContext context) => showSheet(
           if (now.outputs.length > 1) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
-              child: Semantics(header: true, child: Words(Texts.outputThisPhone, types.menuHeading, color: context.palette.text2)),
+              child: Heading(2, child: Words(Texts.outputThisPhone, types.menuHeading, color: context.palette.text2)),
             ),
             for (final output in now.outputs)
               _OutputRow(
@@ -176,7 +177,7 @@ class _Path extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
-          child: Semantics(header: true, child: Words(title, types.menuTitle, color: palette.text)),
+          child: Heading(1, child: Words(title, types.menuTitle, color: palette.text)),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),

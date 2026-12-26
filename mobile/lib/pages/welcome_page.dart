@@ -17,6 +17,7 @@ import '../widgets/rows.dart';
 import '../widgets/source_icon.dart';
 import '../widgets/toast.dart';
 import '../widgets/words.dart';
+import '../widgets/heading.dart';
 
 /// The first start: where is the music?
 class WelcomePage extends StatelessWidget {
@@ -53,8 +54,8 @@ class _WelcomeState extends State<_Welcome> {
             child: Glyph(SottoIcons.wordmark, size: 34, color: palette.text),
           ),
           const SizedBox(height: 20),
-          Semantics(
-            header: true,
+          Heading(
+            1,
             child: Words(Texts.welcomeTitle, types.welcomeTitle, color: palette.text, align: TextAlign.center),
           ),
           const SizedBox(height: 26),

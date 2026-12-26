@@ -14,6 +14,7 @@ import 'buttons.dart';
 import 'glyph.dart';
 import 'toast.dart';
 import 'words.dart';
+import 'heading.dart';
 
 /// Shows a sheet that comes up from the lower edge, and completes when it is gone. It takes the place of a sheet that is open.
 ///
@@ -277,7 +278,7 @@ class _DialogFrame extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: Semantics(header: true, namesRoute: true, child: Words(title, types.dialogTitle, color: context.palette.text)),
+              child: Heading(1, child: Words(title, types.dialogTitle, color: context.palette.text)),
             ),
             IconPress(SottoIcons.close, label: Texts.dialogClose, onTap: close),
           ],

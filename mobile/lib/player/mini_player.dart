@@ -57,8 +57,8 @@ class MiniPlayer extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Press(
-                        label: Texts.playerOpen,
-                        hint: '${track.title}, ${track.artistName}',
+                        label: '${track.title}, ${track.artistName}',
+                        hint: Texts.playerOpen,
                         radius: const BorderRadius.all(Radius.circular(22)),
                         onTap: PlayerSheet.of(context).open,
                         child: _Swipe(

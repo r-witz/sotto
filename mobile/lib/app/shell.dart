@@ -204,7 +204,8 @@ class _Player extends StatelessWidget {
       builder: (context, child) => FractionalTranslation(translation: Offset(0, 1 - sheet.position.value), child: child),
       child: ValueListenableBuilder(
         valueListenable: music.track,
-        builder: (context, track, _) => track == null ? const SizedBox() : NowPlaying(track: track),
+        builder: (context, track, _) =>
+            track == null ? const SizedBox() : Semantics(scopesRoute: true, explicitChildNodes: true, child: NowPlaying(track: track)),
       ),
     );
   }

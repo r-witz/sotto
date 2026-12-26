@@ -25,6 +25,7 @@ import 'output_menu.dart';
 import 'player_sheet.dart';
 import 'queue_view.dart';
 import '../widgets/words.dart';
+import '../widgets/heading.dart';
 
 /// The full player.
 class NowPlaying extends StatelessWidget {
@@ -163,7 +164,7 @@ class _Top extends StatelessWidget {
           Expanded(
             child: Column(
               children: [
-                Words.line(Texts.playerNowPlaying, types.nowHeader, color: context.palette.text),
+                Heading(1, child: Words.line(Texts.playerNowPlaying, types.nowHeader, color: context.palette.text)),
                 Words.line(track.albumTitle, types.nowHeaderDetail, color: context.palette.text2),
               ],
             ),

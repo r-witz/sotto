@@ -16,6 +16,7 @@ import '../widgets/glyph.dart';
 import '../widgets/layers.dart';
 import '../widgets/rush.dart';
 import '../widgets/words.dart';
+import '../widgets/heading.dart';
 
 /// What every page has: it scrolls below the clock and behind the small player, and its title appears in a bar at the top once it has scrolled away.
 ///
@@ -315,7 +316,7 @@ class PageHead extends StatelessWidget {
         height: height,
         actions: actions,
         key: key,
-        child: Semantics(header: true, child: Words(title, types.pageTitle, color: context.palette.text)),
+        child: Heading(1, child: Words(title, types.pageTitle, color: context.palette.text)),
       );
   final Widget child;
   final List<Widget> actions;
@@ -366,7 +367,7 @@ class SectionHead extends StatelessWidget {
             child: AnimatedOpacity(
               opacity: opacity,
               duration: Motion.fadeOf(context, Times.sectionFade),
-              child: Semantics(header: true, child: Words(title, types.sectionTitle, color: context.palette.text)),
+              child: Heading(2, child: Words(title, types.sectionTitle, color: context.palette.text)),
             ),
           ),
           ?end,

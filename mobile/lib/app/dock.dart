@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -51,9 +52,14 @@ class Dock extends StatelessWidget {
                 if (track != null)
                   Padding(
                     padding: EdgeInsets.fromLTRB(sizes.barMargin, 0, sizes.barMargin, sizes.barBottom),
-                    child: MiniPlayer(
-                      track: track,
-                      veil: (fade, EdgeInsets.only(top: _above, bottom: sizes.barBottom + tabs)),
+                    // All of it is read before the tabs.
+                    child: Semantics(
+                      container: true,
+                      explicitChildNodes: true,
+                      child: MiniPlayer(
+                        track: track,
+                        veil: (fade, EdgeInsets.only(top: _above, bottom: sizes.barBottom + tabs)),
+                      ),
                     ),
                   ),
                 SizedBox(height: tabs, child: const _Tabs()),
@@ -82,29 +88,35 @@ class _Tabs extends StatelessWidget {
       listenable: nav,
       builder: (context, _) => Padding(
         padding: EdgeInsets.fromLTRB(12, 0, 12, MediaQuery.paddingOf(context).bottom),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final MapEntry(key: tab, value: (icon, name)) in _all.entries)
-              Expanded(
-                child: Press(
-                  onTap: () {
-                    if (tab != nav.tab) HapticFeedback.selectionClick();
-                    nav.choose(tab);
-                  },
-                  selected: tab == nav.tab,
-                  shrink: Effects.buttonPressScale,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    spacing: 2,
-                    children: [
-                      Glyph(icon, size: sizes.navIcon, color: tab == nav.tab ? context.accent.line : palette.text3),
-                      Words.line(name, types.navItem, color: tab == nav.tab ? palette.text : palette.text3),
-                    ],
+        child: Semantics(
+          role: SemanticsRole.tabBar,
+          container: true,
+          explicitChildNodes: true,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final MapEntry(key: tab, value: (icon, name)) in _all.entries)
+                Expanded(
+                  child: Press(
+                    onTap: () {
+                      if (tab != nav.tab) HapticFeedback.selectionClick();
+                      nav.choose(tab);
+                    },
+                    selected: tab == nav.tab,
+                    role: SemanticsRole.tab,
+                    shrink: Effects.buttonPressScale,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      spacing: 2,
+                      children: [
+                        Glyph(icon, size: sizes.navIcon, color: tab == nav.tab ? context.accent.line : palette.text3),
+                        Words.line(name, types.navItem, color: tab == nav.tab ? palette.text : palette.text3),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

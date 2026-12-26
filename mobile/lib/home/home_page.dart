@@ -21,6 +21,7 @@ import '../widgets/words.dart';
 import 'pins.dart';
 import 'recent.dart';
 import 'sections.dart';
+import '../widgets/heading.dart';
 
 /// The first page: what the user has pinned, what was played last, and sections of the library.
 ///
@@ -92,10 +93,12 @@ class _HomePageState extends State<HomePage> {
                       const SettingsButton(),
                     ],
                   ],
-                  child: Semantics(
-                    label: Texts.appName,
-                    image: true,
-                    child: Glyph(SottoIcons.wordmark, size: sizes.logoHeight, color: context.palette.text),
+                  child: Heading(
+                    1,
+                    child: Semantics(
+                      label: Texts.appName,
+                      child: Glyph(SottoIcons.wordmark, size: sizes.logoHeight, color: context.palette.text),
+                    ),
                   ),
                 ),
               ),

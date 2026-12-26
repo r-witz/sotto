@@ -9,6 +9,7 @@ import 'layers.dart';
 import 'press.dart';
 import 'scale.dart';
 import 'words.dart';
+import 'heading.dart';
 
 /// Something in a menu.
 @immutable
@@ -89,7 +90,7 @@ class _Menu extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Words.line(title, types.label, color: palette.text),
+                        Heading(1, child: Words.line(title, types.label, color: palette.text)),
                         Words.line(subtitle, types.queueHead, color: palette.text2),
                       ],
                     ),
@@ -103,8 +104,8 @@ class _Menu extends StatelessWidget {
         if (heading.isNotEmpty)
           Padding(
             padding: choices ? const EdgeInsets.fromLTRB(10, 8, 10, 4) : const EdgeInsets.fromLTRB(12, 4, 12, 8),
-            child: Semantics(
-              header: true,
+            child: Heading(
+              1,
               child: choices ? Words(heading, types.menuHeading, color: palette.text2) : Words(heading, types.menuTitle, color: palette.text),
             ),
           ),

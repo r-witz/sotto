@@ -111,7 +111,7 @@ class _Themed extends StatelessWidget {
       'dark' => false,
       _ => MediaQuery.platformBrightnessOf(context) == Brightness.light,
     };
-    final palette = light ? Palette.light : Palette.dark, icons = light ? Brightness.dark : Brightness.light;
+    final palette = PaletteOfApp.of(light: light, contrast: MediaQuery.highContrastOf(context)), icons = light ? Brightness.dark : Brightness.light;
     return AnnotatedRegion(
       value: SystemUiOverlayStyle(
         statusBarColor: const Color(0x00000000),

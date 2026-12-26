@@ -5,7 +5,6 @@ import 'package:flutter/widgets.dart' as w show Row;
 import 'package:sotto/sotto.dart';
 
 import '../design/palette.dart';
-import '../design/shadow.dart';
 import '../design/styles.dart';
 import '../menus/track_menu.dart';
 import '../music/music.dart';
@@ -20,6 +19,7 @@ import '../widgets/press.dart';
 import '../widgets/scale.dart';
 import '../widgets/toast.dart';
 import '../widgets/words.dart';
+import '../widgets/reorder.dart';
 
 /// How long everything takes that comes after the current track. Zero when that is too much to add up while drawing.
 Duration timeLeft(Queue queue) {
@@ -40,16 +40,32 @@ class QueueView extends StatefulWidget {
   State<QueueView> createState() => _QueueViewState();
 }
 
-class _QueueViewState extends State<QueueView> {
+class _QueueViewState extends State<QueueView> with SingleTickerProviderStateMixin {
   late final Sotto _sotto = Music.of(context).sotto;
+  late final Gap _gap;
 
-  void _remove(Track track, int entry) => Toasts.of(context).show(Texts.messageRemovedFromQueue(track.title), undo: _sotto.queueRemove(entry));
+  @override
+  void initState() {
+    super.initState();
+    _gap = Gap(this);
+  }
+
+  void _remove(Track track, int entry, int row) {
+    final change = _sotto.queueRemove(entry);
+    if (change != 0) _gap.close(context, row);
+    Toasts.of(context).show(Texts.messageRemovedFromQueue(track.title), undo: change);
+  }
 
   void _move(Queue queue, int from, int to) {
-    if (from == to) return;
     final first = queue.current + 1, before = first + (to > from ? to + 1 : to);
     _sotto.queueMove(queue.entries[first + from], before < queue.entries.length ? queue.entries[before] : 0);
-    HapticFeedback.lightImpact();
+    setState(() {}); // asks for the queue again at once: until the event comes the row would jump back
+  }
+
+  @override
+  void dispose() {
+    _gap.dispose();
+    super.dispose();
   }
 
   @override
@@ -67,27 +83,25 @@ class _QueueViewState extends State<QueueView> {
               top: 0,
               child: CustomScrollView(
                 slivers: [
-                  SliverReorderableList(
-                    itemExtent: high,
-                    itemCount: count,
-                    onReorderItem: (from, to) => _move(queue, from, to),
-                    onReorderStart: (_) => HapticFeedback.selectionClick(),
-                    proxyDecorator: (child, _, _) => Panel(
-                      color: context.palette.raise,
-                      radius: const BorderRadius.all(Radius.circular(10)),
-                      shadows: context.palette.shadowFloating,
-                      child: child,
-                    ),
-                    itemBuilder: (context, i) {
+                  ReorderList(
+                    count: count,
+                    extent: high,
+                    keyOf: (i) => ValueKey(queue.entries[first + i]),
+                    onMove: (from, to) => _move(queue, from, to),
+                    radius: 10,
+                    row: (context, i) {
                       final track = queue.tracks[first + i], entry = queue.entries[first + i];
-                      return _Entry(
-                        key: ValueKey(entry),
+                      return _gap.around(
                         index: i,
-                        track: track,
-                        onTap: () => _sotto.queueGo(entry),
-                        onRemove: () => _remove(track, entry),
-                        onMoveUp: i == 0 ? null : () => _move(queue, i, i - 1),
-                        onMoveDown: i == count - 1 ? null : () => _move(queue, i, i + 1),
+                        extent: high,
+                        child: _Entry(
+                          index: i,
+                          count: count,
+                          track: track,
+                          onTap: () => _sotto.queueGo(entry),
+                          onRemove: () => _remove(track, entry, i),
+                          onMove: (from, to) => _move(queue, from, to),
+                        ),
                       );
                     },
                   ),
@@ -136,19 +150,11 @@ class _Head extends StatelessWidget {
 }
 
 class _Entry extends StatelessWidget {
-  const _Entry({
-    required this.index,
-    required this.track,
-    required this.onTap,
-    required this.onRemove,
-    required this.onMoveUp,
-    required this.onMoveDown,
-    super.key,
-  });
-  final int index;
+  const _Entry({required this.index, required this.count, required this.track, required this.onTap, required this.onRemove, required this.onMove});
+  final int index, count;
   final Track track;
   final VoidCallback onTap, onRemove;
-  final VoidCallback? onMoveUp, onMoveDown;
+  final void Function(int from, int to) onMove;
 
   @override
   Widget build(BuildContext context) {
@@ -163,8 +169,12 @@ class _Entry extends StatelessWidget {
             // The cross and the handle need eyes. These do the same without them.
             actions: {
               CustomSemanticsAction(label: Texts.playerRemoveFromQueue(track.title)): onRemove,
-              const CustomSemanticsAction(label: Texts.menuMoveUp): ?onMoveUp,
-              const CustomSemanticsAction(label: Texts.menuMoveDown): ?onMoveDown,
+              ...moves(index, count, onMove),
+            },
+            keys: {
+              const SingleActivator(LogicalKeyboardKey.delete): onRemove,
+              if (index > 0) const SingleActivator(LogicalKeyboardKey.arrowUp, alt: true): () => onMove(index, index - 1),
+              if (index < count - 1) const SingleActivator(LogicalKeyboardKey.arrowDown, alt: true): () => onMove(index, index + 1),
             },
             highlight: palette.fill,
             child: Padding(
@@ -191,19 +201,8 @@ class _Entry extends StatelessWidget {
         ExcludeSemantics(
           child: IconPress(SottoIcons.close, label: Texts.playerRemoveFromQueue(track.title), iconSize: 16, color: palette.text3, onTap: onRemove),
         ),
-        ExcludeSemantics(
-          child: ReorderableDragStartListener(
-            index: index,
-            child: SizedBox(
-              width: 46,
-              height: 44,
-              child: Align(
-                alignment: const Alignment(-.35, 0),
-                child: Glyph(SottoIcons.grip, size: 20, color: palette.text3),
-              ),
-            ),
-          ),
-        ),
+        ReorderHandle(index: index, count: count, label: Texts.playlistMoveTrack(track.title), onMove: onMove),
+        const SizedBox(width: 6),
       ],
     );
   }

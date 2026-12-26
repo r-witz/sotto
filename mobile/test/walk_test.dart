@@ -101,6 +101,29 @@ void main() {
     await app.close();
   });
 
+  testWidgets('a screen reader goes from the page to the small player and then to the tabs', (tester) async {
+    final reader = tester.ensureSemantics(), app = await TestApp.start(tester);
+    await openAlbum(app);
+    await app.tap(find.byType(MainButton));
+    List<String> read() => [
+      for (final node in tester.semantics.simulatedAccessibilityTraversal())
+        if (node.getSemanticsData() case final data when data.label.isNotEmpty) data.label,
+    ];
+    const dock = [Texts.playerPause, Texts.playerNext, Texts.navHome, Texts.navLibrary, Texts.navSearch];
+    final album = read();
+    expect(album.take(3), [Texts.navBack, Texts.albumMore, 'First Light']);
+    expect(album.sublist(album.length - 6), ['Track 1, The Lanterns', ...dock]);
+    await app.tap(words('Home').last);
+    final home = read();
+    expect(home.first, Texts.appName);
+    expect(home.sublist(home.length - 6), ['Track 1, The Lanterns', ...dock]);
+    await app.tap(find.byType(MiniPlayer));
+    expect(read().take(2), [Texts.playerClose, Texts.playerNowPlaying]);
+    expect(read(), isNot(contains(Texts.navHome)));
+    reader.dispose();
+    await app.close();
+  });
+
   testWidgets('buttons are named and large enough', (tester) async {
     final reader = tester.ensureSemantics(), app = await TestApp.start(tester);
     await openAlbum(app);

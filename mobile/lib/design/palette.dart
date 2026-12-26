@@ -9,7 +9,10 @@ export '../shared/tokens.dart' show Effects, Palette, Shade, Sizes, Times;
 const sizes = Sizes.phone;
 
 extension PaletteOfApp on Palette {
-  bool get isLight => identical(this, Palette.light);
+  static Palette of({required bool light, required bool contrast}) =>
+      light ? (contrast ? Palette.lightContrast : Palette.light) : (contrast ? Palette.darkContrast : Palette.dark);
+
+  bool get isLight => identical(this, Palette.light) || identical(this, Palette.lightContrast);
 
   /// The accent while no cover gives one.
   Accent get neutral => Accent(fill: neutralFill, line: text, text: text, onFill: neutralOnFill);

@@ -1,4 +1,5 @@
-import 'package:flutter/semantics.dart' show CustomSemanticsAction;
+import 'package:flutter/semantics.dart' show CustomSemanticsAction, SemanticsRole;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 
 import '../design/motion.dart';
@@ -17,7 +18,9 @@ class Press extends StatefulWidget {
     this.selected,
     this.toggled,
     this.checked,
+    this.role = SemanticsRole.none,
     this.actions = const {},
+    this.keys = const {},
     this.shrink = 1,
     this.highlight,
     this.radius = BorderRadius.zero,
@@ -34,9 +37,13 @@ class Press extends StatefulWidget {
   final String? label;
   final String? hint;
   final bool? selected, toggled, checked;
+  final SemanticsRole role;
 
   /// What else a screen reader offers here, for what others do by dragging.
   final Map<CustomSemanticsAction, VoidCallback> actions;
+
+  /// What some keys do while it has the focus. The menu key, or Shift and F10, always do the same as a long press.
+  final Map<ShortcutActivator, VoidCallback> keys;
 
   /// Its size while it is held down.
   final double shrink;
@@ -87,40 +94,50 @@ class _PressState extends State<Press> {
       selected: widget.selected,
       toggled: widget.toggled,
       checked: widget.checked,
+      role: widget.role,
       customSemanticsActions: widget.actions,
       onTap: widget.onTap,
       onLongPress: widget.onLongPress,
       child: ExcludeSemantics(
         excluding: widget.label != null,
-        child: FocusableActionDetector(
-          enabled: on,
-          onShowFocusHighlight: (focused) => setState(() => _focused = focused),
-          actions: {
-            ActivateIntent: CallbackAction<ActivateIntent>(
-              onInvoke: (_) {
-                widget.onTap?.call();
-                return null;
-              },
-            ),
-          },
-          child: Listener(
-            onPointerDown: on
-                ? (e) {
-                    _from = e.position;
-                    _set(true);
-                  }
-                : null,
-            onPointerMove: (e) {
-              if (_down && (e.position - _from).distance > 10) _set(false);
+        child: CallbackShortcuts(
+          bindings: {
+            ...widget.keys,
+            if (widget.onLongPress case final menu?) ...{
+              const SingleActivator(LogicalKeyboardKey.contextMenu): menu,
+              const SingleActivator(LogicalKeyboardKey.f10, shift: true): menu,
             },
-            onPointerUp: (_) => _set(false),
-            onPointerCancel: (_) => _set(false),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              excludeFromSemantics: true,
-              onTap: widget.onTap,
-              onLongPress: widget.onLongPress,
-              child: child,
+          },
+          child: FocusableActionDetector(
+            enabled: on,
+            onShowFocusHighlight: (focused) => setState(() => _focused = focused),
+            actions: {
+              ActivateIntent: CallbackAction<ActivateIntent>(
+                onInvoke: (_) {
+                  widget.onTap?.call();
+                  return null;
+                },
+              ),
+            },
+            child: Listener(
+              onPointerDown: on
+                  ? (e) {
+                      _from = e.position;
+                      _set(true);
+                    }
+                  : null,
+              onPointerMove: (e) {
+                if (_down && (e.position - _from).distance > 10) _set(false);
+              },
+              onPointerUp: (_) => _set(false),
+              onPointerCancel: (_) => _set(false),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
+                onTap: widget.onTap,
+                onLongPress: widget.onLongPress,
+                child: child,
+              ),
             ),
           ),
         ),

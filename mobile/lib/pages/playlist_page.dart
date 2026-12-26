@@ -41,7 +41,7 @@ class _PlaylistPageState extends State<PlaylistPage> with SingleTickerProviderSt
 
   /// Kept, because a name is also saved while the page goes away.
   late final ToastsState _toasts = Toasts.of(context);
-  late final _gap = Gap(this);
+  late final Gap _gap;
   final _find = TextEditingController();
   late bool _editing = widget.editing;
   bool _finding = false;
@@ -51,6 +51,12 @@ class _PlaylistPageState extends State<PlaylistPage> with SingleTickerProviderSt
   /// Numbers that stay with the tracks while they are moved, because a track can be in a playlist twice.
   List<int> _marks = [];
   int _nextMark = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _gap = Gap(this);
+  }
 
   @override
   void didChangeDependencies() {

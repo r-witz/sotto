@@ -10,6 +10,7 @@ import '../widgets/words.dart';
 import 'look_part.dart';
 import 'music_part.dart';
 import 'sound_part.dart';
+import '../widgets/heading.dart';
 
 /// The settings, in three parts.
 class SettingsPage extends StatefulWidget {
@@ -30,7 +31,7 @@ class _SettingsPageState extends State<SettingsPage> {
       SliverToBoxAdapter(
         child: Padding(
           padding: EdgeInsets.fromLTRB(sizes.pageMargin, PageFrame.bar + 15, sizes.pageMargin, 15),
-          child: Semantics(header: true, child: Words(Texts.settingsTitle, types.pageTitle, color: context.palette.text)),
+          child: Heading(1, child: Words(Texts.settingsTitle, types.pageTitle, color: context.palette.text)),
         ),
       ),
       SliverToBoxAdapter(

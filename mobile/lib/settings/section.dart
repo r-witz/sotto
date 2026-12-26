@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../design/palette.dart';
 import '../design/styles.dart';
 import '../widgets/words.dart';
+import '../widgets/heading.dart';
 
 /// A part of the settings: a title and usually a card.
 class SettingsSection extends StatelessWidget {
@@ -19,8 +20,8 @@ class SettingsSection extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          header: true,
+        Heading(
+          2,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,

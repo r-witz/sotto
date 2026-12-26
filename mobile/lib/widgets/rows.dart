@@ -6,6 +6,7 @@ import '../design/shadow.dart';
 import '../design/styles.dart';
 import 'press.dart';
 import 'words.dart';
+import 'heading.dart';
 
 /// A card with rows and a line between them, as in the settings.
 class RowCard extends StatelessWidget {
@@ -67,7 +68,7 @@ class CardHead extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Semantics(header: true, child: Words(text, types.groupTitle, color: context.palette.text2)),
+            child: Heading(3, child: Words(text, types.groupTitle, color: context.palette.text2)),
           ),
           ?end,
         ],

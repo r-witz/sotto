@@ -22,6 +22,7 @@ import '../widgets/track_row.dart';
 import '../widgets/words.dart';
 import 'item_head.dart';
 import 'page_frame.dart';
+import '../widgets/heading.dart';
 
 /// An album: its cover, what it is, and its tracks.
 class AlbumPage extends StatelessWidget {
@@ -111,11 +112,7 @@ class _Tracks extends StatelessWidget {
                 height: scaled(context, n == 0 ? 30 : 46, texts: 18),
                 alignment: Alignment.bottomLeft,
                 padding: EdgeInsets.symmetric(horizontal: sizes.pageMargin),
-                child: Semantics(
-                  header: true,
-                  headingLevel: 3,
-                  child: Words(Texts.albumDisc(tracks[start].disc), types.menuHeading, color: context.palette.text2),
-                ),
+                child: Heading(3, child: Words(Texts.albumDisc(tracks[start].disc), types.menuHeading, color: context.palette.text2)),
               ),
             ),
           SliverFixedExtentList.builder(
