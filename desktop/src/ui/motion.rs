@@ -36,6 +36,9 @@ fn bezier([x1, y1, x2, y2]: [f32; 4], x: f32) -> f32 {
     at(y1, y2, (low + high) / 2.)
 }
 
+/// The longest fade with less motion, in milliseconds.
+const SHORT_FADE: u64 = 150;
+
 /// A value on its way to another one.
 #[derive(Clone, Copy, Debug)]
 pub struct Glide {
@@ -52,7 +55,7 @@ impl Glide {
         Self { from: value, to: value, start: Instant::now(), time: Duration::ZERO, curve: ease }
     }
 
-    /// Moves to `to`, from wherever the value is now. Jumps when the system asks for less motion.
+    /// Moves to `to`, from wherever the value is now. When the system asks for less motion, only fades are left, and they are short.
     pub fn go(&mut self, to: f32, milliseconds: u64, curve: fn(f32) -> f32, cx: &App) {
         if to == self.to {
             return;
@@ -60,7 +63,12 @@ impl Glide {
         self.from = self.now();
         self.to = to;
         self.start = Instant::now();
-        self.time = if cx.reduce_motion() { Duration::ZERO } else { Duration::from_millis(milliseconds) };
+        let most = match (cx.reduce_motion(), curve(0.5) == ease(0.5)) {
+            (false, _) => u64::MAX,
+            (true, true) => SHORT_FADE,
+            (true, false) => 0,
+        };
+        self.time = Duration::from_millis(milliseconds.min(most));
         self.curve = curve;
     }
 
@@ -102,6 +110,7 @@ mod tests {
             let points: Vec<f32> = (0..=100).map(|i| curve(i as f32 / 100.)).collect();
             assert!(points.windows(2).all(|pair| pair[0] <= pair[1] + 1e-3), "{points:?}");
         }
+        assert_ne!(settle(0.5), ease(0.5), "less motion tells movements from fades by this");
         // Values of Chromium for the same curves.
         assert!((ease(0.5) - 0.8024).abs() < 0.002);
     }

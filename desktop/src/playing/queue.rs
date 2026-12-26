@@ -41,10 +41,6 @@ impl QueueList {
         Self { place, scroll: ScrollHandle::new(), focus: cx.focus_handle(), reorder, active: 0, fresh: false, shown: None }
     }
 
-    pub fn focus(&self) -> &FocusHandle {
-        &self.focus
-    }
-
     /// Takes the keyboard when a key opens the list.
     pub fn enter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.fresh = true;

@@ -1,4 +1,5 @@
 //! Buttons: round ones with an icon, and the big one with a word.
+use super::ShadowAround;
 use super::bars::bars_of;
 use super::control::{Action, control};
 use super::icon::{Icon, icon};
@@ -151,8 +152,8 @@ impl RenderOnce for IconButton {
                 icon(self.icon, self.icon_size * scale, colour).into_any_element()
             });
         circle = match self.ground {
-            Ground::Frosted => circle.shadow(shadows(theme.colours.shadow_round)),
-            Ground::Card if self.on != Some(true) => circle.shadow(shadows(theme.colours.shadow_card)),
+            Ground::Frosted => circle.shadow_around(size / 2., theme.colours.shadow_round),
+            Ground::Card if self.on != Some(true) => circle.shadow_around(size / 2., theme.colours.shadow_card),
             Ground::Glass if self.on != Some(true) => circle.backdrop_blur(px(effects::ROUND_BLUR)).shadow(shadows(theme.colours.shadow_badge)),
             Ground::Accent => circle.shadow(shadows(theme.colours.shadow_play_now)),
             _ => circle,

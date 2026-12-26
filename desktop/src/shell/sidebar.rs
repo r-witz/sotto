@@ -5,8 +5,8 @@ use crate::pages::settings;
 use crate::router::{Moved, Route, Router};
 use crate::search::Search;
 use crate::shared::{icons, texts};
-use crate::theme::{Layout, Theme, Typed, shadows};
-use crate::ui::{Icon, ShowMenu, control, icon, mosaic};
+use crate::theme::{Layout, Theme, Typed};
+use crate::ui::{Icon, ShadowAround, ShowMenu, control, icon, mosaic};
 use gpui::{
     AccessibleAction, AnyElement, Bounds, Context, Div, IntoElement, MouseButton, Pixels, Render, Role, SharedString, Stateful, StyleRefinement,
     Window, canvas, div, prelude::*, px,
@@ -105,7 +105,7 @@ fn item(line: Line, picture: AnyElement, window: &mut Window, cx: &mut Context<S
         .items_center()
         .gap(px(11.))
         .rounded(px(theme.sizes.nav_item_radius))
-        .when(on, |row| row.bg(theme.colours.nav_on).shadow(shadows(theme.colours.shadow_nav_on)))
+        .when(on, |row| row.bg(theme.colours.nav_on).shadow_around(px(theme.sizes.nav_item_radius), theme.colours.shadow_nav_on))
         .typed(style)
         .text_color(text)
         .child(picture)

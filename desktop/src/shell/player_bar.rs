@@ -4,8 +4,8 @@ use crate::playing::{Clock, Place, Position, Stage, Volume, buttons, open_output
 use crate::router::{Route, Router};
 use crate::shared::tokens::effects;
 use crate::shared::{icons, texts};
-use crate::theme::{Theme, Typed, shadows};
-use crate::ui::{Action, IconButton, Link, control, cover, icon, shadow_around};
+use crate::theme::{Theme, Typed};
+use crate::ui::{Action, IconButton, Link, ShadowAround, control, cover, icon};
 use gpui::{AnyElement, App, Context, Entity, IntoElement, Render, Role, SharedString, StyleRefinement, Window, div, prelude::*, px};
 use sotto::{Event, OutputKind};
 use std::rc::Rc;
@@ -176,14 +176,13 @@ impl Render for PlayerBar {
             .rounded(px(sizes.bar_radius))
             .backdrop_blur(px(effects::GLASS_BLUR))
             .bg(theme.colours.glass)
-            .shadow(shadows(theme.colours.shadow_bar).into_iter().filter(|shadow| shadow.inset).collect())
+            .shadow_around(px(sizes.bar_radius), theme.colours.shadow_bar)
             .occlude()
             .pl(px(13.))
             .pr(px(18.))
             .flex()
             .items_center()
             .gap(px(if theme.page <= 1010. { 16. } else { 20. }))
-            .child(shadow_around(px(sizes.bar_radius), theme.colours.shadow_bar))
             .child(left)
             .child(self.buttons(&theme, cx))
             .child(

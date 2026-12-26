@@ -62,7 +62,7 @@ pub use overlays::{Dialog, MENU, Message, Overlays};
 pub use picture::Picture;
 pub use reorder::{Moved, Reorder};
 pub use scrollbar::{Name, Scrollbar};
-pub use shadow::shadow_around;
+pub use shadow::ShadowAround;
 pub use slider::{Slide, Slider, SliderState, wheel_steps};
 pub use source_row::{ChoiceRow, empty_box, icon_box};
 pub use stack::stack;

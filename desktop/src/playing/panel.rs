@@ -3,8 +3,8 @@ use super::lyrics::Lyrics;
 use super::queue::QueueList;
 use super::{Place, Side, Stage};
 use crate::shared::{icons, texts};
-use crate::theme::{Theme, shadows};
-use crate::ui::{IconButton, Segments, shadow_around};
+use crate::theme::Theme;
+use crate::ui::{IconButton, Segments, ShadowAround};
 use gpui::{App, Context, Entity, IntoElement, Render, Role, StyleRefinement, Window, div, prelude::*, px};
 
 pub struct Panel {
@@ -41,7 +41,6 @@ impl Render for Panel {
             choose,
         );
         let full = StyleRefinement::default().size_full();
-        let shadow = shadows(colours.shadow_floating).into_iter().filter(|shadow| shadow.inset).collect();
         div()
             .id("panel")
             .role(Role::Region)
@@ -51,10 +50,9 @@ impl Render for Panel {
             .size_full()
             .rounded(px(sizes.panel_radius))
             .bg(colours.glass)
-            .shadow(shadow)
             .flex()
             .flex_col()
-            .child(shadow_around(px(sizes.panel_radius), colours.shadow_floating))
+            .shadow_around(px(sizes.panel_radius), colours.shadow_floating)
             .child(
                 div()
                     .flex_none()

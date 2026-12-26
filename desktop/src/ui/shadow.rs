@@ -3,14 +3,22 @@
 //! GPUI draws a shadow also behind the element, CSS does not. That shows when the element is translucent, like the player bar.
 use crate::shared::tokens::Shadow;
 use crate::theme::shadows;
-use gpui::{Bounds, BoxShadow, ContentMask, Corners, IntoElement, Pixels, Styled, Window, canvas, point, px};
+use gpui::{Bounds, BoxShadow, ContentMask, Corners, IntoElement, ParentElement, Pixels, Styled, Window, canvas, point, px};
 
-/// Belongs into an element with rounded corners, as its first child.
-pub fn shadow_around(radius: Pixels, list: &'static [Shadow]) -> impl IntoElement {
+/// The shadows of a translucent element.
+pub trait ShadowAround: Styled + ParentElement + Sized {
+    /// Comes before the other children. `radius` is that of the element's corners.
+    fn shadow_around(self, radius: Pixels, list: &'static [Shadow]) -> Self {
+        let (inside, outside): (Vec<_>, Vec<_>) = shadows(list).into_iter().partition(|shadow| shadow.inset);
+        self.shadow(inside).child(outer(radius, outside))
+    }
+}
+impl<E: Styled + ParentElement> ShadowAround for E {}
+
+fn outer(radius: Pixels, list: Vec<BoxShadow>) -> impl IntoElement {
     canvas(
         |_, _, _| {},
         move |bounds, (), window, _| {
-            let list: Vec<_> = shadows(list).into_iter().filter(|shadow| !shadow.inset).collect();
             for part in around(bounds, radius, reach(&list), px(1. / window.scale_factor())) {
                 window.with_content_mask(Some(ContentMask { bounds: part }), |window: &mut Window| {
                     window.paint_drop_shadows(bounds, Corners::all(radius), &list);

@@ -9,9 +9,9 @@ use crate::router::{Route, Router};
 use crate::shared::tokens::durations;
 use crate::shared::{format, icons, texts};
 use crate::shell::{Backdrop, Fall};
-use crate::theme::{Accent, Theme, Typed, fade, shadows};
+use crate::theme::{Accent, Theme, Typed, fade};
 use crate::ui::motion::{Glide, settle};
-use crate::ui::{Action, Ground, IconButton, Link, control, cover, icon, tinted};
+use crate::ui::{Action, Ground, IconButton, Link, ShadowAround, control, cover, icon, tinted};
 use gpui::{
     AnyElement, App, Bounds, Context, Div, Entity, FocusHandle, IntoElement, Pixels, Render, Role, SharedString, StyleRefinement, Window, div, point,
     prelude::*, px,
@@ -274,7 +274,7 @@ fn up_next(open: bool, theme: &Theme, window: &mut Window, cx: &mut App) -> impl
         .gap(px(10.))
         .rounded(radius)
         .bg(ground)
-        .shadow(shadows(theme.colours.shadow_round))
+        .shadow_around(radius, theme.colours.shadow_round)
         .typed(theme.types.now_pill)
         .text_color(colour)
         .child(icon(icons::QUEUE, px(18.), colour))
