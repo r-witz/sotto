@@ -52,6 +52,21 @@ Rules that keep it fast:
 
 A new page: a file in `src/pages`, an entry in `Route`, and one line in `pages::open`. Everything that a page is made of is on the page `blocks`.
 
+## What is stored where
+
+| What | Linux | macOS | Windows |
+|---|---|---|---|
+| Library, likes, plays, settings, downloads | `~/.local/share/sotto` | `~/Library/Application Support/Sotto` | `%LOCALAPPDATA%\Sotto` |
+| Covers and streamed music, can be deleted | `~/.cache/sotto` | `~/Library/Caches/Sotto` | `%LOCALAPPDATA%\Sotto\Cache` |
+| Tokens of servers | Secret Service, such as GNOME Keyring | Keychain | Credential Manager |
+
+- On Linux and macOS only the user can open the folders and files (rights 0700 and 0600). On Windows they have the rights of the user's own folders.
+- Passwords are never stored. A server gives a token for the password, or for the code. Navidrome has none, so the app keeps a salted checksum of the password, as its protocol wants it.
+- Without a keyring, or when it does not answer within a minute, the token is in the file `login-navidrome`, `login-jellyfin` or `login-plex` in the folder of the library, with
+  the rights 0600. The file goes away when a keyring takes the token, and when the user signs out.
+- With `SOTTO_DATA` the tokens are always in such a file, so tests never reach the keyring.
+- `XDG_DATA_HOME` and `XDG_CACHE_HOME` move the folders on Linux.
+
 [docs/decisions.md](docs/decisions.md) says why things are the way they are, with measurements.
 
 ## For tests
