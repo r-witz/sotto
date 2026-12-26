@@ -39,6 +39,7 @@ old system.
 | `src/pages/` | one file for each page. `mod.rs` is the only place that knows them all |
 | `src/ui/` | building blocks that know nothing about pages |
 | `src/menus.rs` | the menus of albums, tracks and outputs |
+| `vendor/` | copies of parts of GPUI with small fixes, and when each can go again |
 | `packaging/` | what each system wants to know about the app: icon, version, description |
 | `src/media_keys/` | media keys and the music widget of the system |
 | `src/shared/`, `assets/shared/` | written by `design/shared/build.mjs`: change the design there, never here |

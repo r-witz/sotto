@@ -138,16 +138,16 @@ Release build, 10,000 albums with 100,000 tracks, 1440 x 900 at 200% and 120 Hz,
 
 | | | |
 |---|---|---|
-| Start | first picture | 221 ms |
-| | the page with all covers | 357 ms |
-| Press to frame | median, worst | 2.9 ms, 7.0 ms |
-| Scrolling 3,000 px/s | late frames | 1 of 1,275 (between 1 and 3 in other runs, also with an empty cache of covers) |
-| | worst frame | 47 ms, see below |
+| Start | first picture | 252 ms |
+| | the page with all covers | 390 ms |
+| Press to frame | median, worst | 3.1 ms, 9.7 ms |
+| Scrolling 3,000 px/s | late frames | 0 of 1,257, also with an empty cache of covers (up to 3 in other runs) |
+| | worst frame | 12 ms |
 | Playing | processor, redraws | 0.7% of a core, 4 each second |
 | Playing, hidden | processor, redraws | 0.2%, 0.2 each second |
 | Paused, or paused and hidden | processor, redraws | 0%, at most 0.2 each second |
-| Memory | of the program | 245 MB, with a small library 65 to 105 MB |
-| | of the graphics | 307 MB |
+| Memory | of the program | 245 MB, with a small library 65 to 105 MB. After 160 changes of page 256 to 280 MB |
+| | of the graphics | 321 MB |
 
 What made the difference while scrolling:
 
@@ -162,7 +162,9 @@ Still open:
   four for the screen, one to blur from and one for the depth. Covers lie in pages of 1024 x 1024, of which four covers of 342 pixels fill less than
   half. Two small patches of GPUI would help, and neither is made: pages of 2048 x 2048 (25 covers instead of 16 in the same memory), and
   `desired_maximum_frame_latency` 1 instead of 2 in `wgpu_renderer.rs` (one or two pictures less, but a late frame is seen sooner).
-- The library keeps decoded covers too, up to 64 MB, although the app holds its own copies. A limit for that is asked for.
+- The library keeps only 8 MB of decoded covers since the app asks for that (`picture_memory`). In the only measurement since then, which another build
+  disturbed, the program had 228 MB: the memory that is free now seems to stay with the allocator.
+- The first picture and the full page are later than the 300 ms that the design wants for the page.
 
 The frame of about 45 ms that every scroll measurement had was not a late one. It was the pause between the last frame of a hover and the first scroll
 event, in which there was nothing to draw.
