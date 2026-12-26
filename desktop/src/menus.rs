@@ -116,8 +116,9 @@ pub fn open_outputs(at: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
     let library = Music::library(cx);
     let player = library.player();
     let mut menu = Menu::new(texts::player_output()).width(312.);
-    if player.track.is_some() {
-        let path = library.path();
+    let path = library.path();
+    // Before the first sound, nobody knows what the output will get.
+    if player.track.is_some() && path.rate > 0 {
         let (title, text) = music::verdict(&path);
         let output = music::output_name(library.output());
         let source = library.source();

@@ -1499,6 +1499,7 @@ pub mod durations {
     pub const VOLUME_MOVE: u64 = 160;
     pub const NOW_PLAYING: u64 = 380;
     pub const COVER_MOVE: u64 = 420;
+    pub const COVER_FADE: u64 = 200;
     pub const PAGE_FADE: u64 = 260;
     pub const BACKDROP: u64 = 900;
     pub const BACKDROP_LAYER: u64 = 700;
