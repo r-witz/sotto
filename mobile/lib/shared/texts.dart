@@ -188,6 +188,7 @@ abstract final class Texts {
   static const menuNewPlaylist = 'New playlist';
   static const menuEdit = 'Edit';
   static const menuDelete = 'Delete';
+  static const menuKeyDelete = 'Del';
   static const menuMoveUp = 'Move up';
   static const menuMoveDown = 'Move down';
   static const messageUndo = 'Undo';
