@@ -1,6 +1,8 @@
 //! Sotto for the desktop.
 mod app;
 mod assets;
+#[cfg(target_os = "linux")]
+mod graphics;
 mod media_keys;
 mod menus;
 mod music;
@@ -16,7 +18,10 @@ mod ui;
 
 fn main() {
     #[cfg(target_os = "linux")]
-    save_memory();
+    {
+        graphics::let_second_card_sleep();
+        save_memory();
+    }
     app::run(options::Options::read());
 }
 
