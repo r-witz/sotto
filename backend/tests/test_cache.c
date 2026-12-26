@@ -220,6 +220,10 @@ static void test_full(void) {
     CHECK(!so_cache_given(c, 2950, 0, ".jpg", path, sizeof path) && so_cache_given(c, 2966, 0, ".jpg", path, sizeof path) && !unlink(path));
     CHECK(!so_cache_given(c, 2966, 0, ".jpg", path, sizeof path) && so_cache_path(c, 2966, 0, ".jpg", path, sizeof path) &&
         so_cache_given(c, 2966, 0, ".jpg", path, sizeof path));
+    CHECK(so_cache_above(c, 2966, 0, 2048) == 0);
+    for (u32 v = 100; v <= 300; v += 100) so_cache_put(c, 2966, v, "x", 1);
+    CHECK(so_cache_above(c, 2966, 0, 2048) == 100 && so_cache_above(c, 2966, 100, 2048) == 200 && !so_cache_above(c, 2966, 0, 99) &&
+        !so_cache_above(c, 2966, 300, 2048));
     so_cache_forget(c, 2966); // the picture of this key was replaced
     CHECK(!so_cache_given(c, 2966, 0, ".jpg", path, sizeof path) && !so_cache_path(c, 2966, 0, ".jpg", path, sizeof path));
     CHECK(!so_cache_put(c, 2966, 0, b, fill_in(b, 2966, 0, 1)) && !so_cache_given(c, 2966, 0, ".jpg", path, sizeof path));

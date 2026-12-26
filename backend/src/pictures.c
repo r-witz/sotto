@@ -205,7 +205,13 @@ static i32 make_image(so_pictures *p, const so_picture_ask *ask, const so_origin
         for (u32 s = side_to_fetch(side); s <= SIDE_MOST && !(found = cached(p, ask->key, ORIGINAL + s, &bytes, &size));
             s = s == 640 ? 1280 : s == 1280 ? SIDE_MOST : SIDE_MOST + 1) {}
         if (!found) return FETCH_IT;
-    } else if (!given) r = load_original(p, ask, &bytes, &size);
+    } else if (!given && (r = load_original(p, ask, &bytes, &size)) && p->env.cache) {
+        // The file is out of reach, for example on a drive that is not plugged in. A larger picture that was kept will do.
+        u8 *kept;
+        size_t n;
+        u32 larger = so_cache_above(p->env.cache, ask->key, side, SIDE_MOST);
+        if (larger && cached(p, ask->key, larger, &kept, &n)) { so_free(bytes); bytes = kept; size = n; r = SOTTO_OK; }
+    }
     double begun = so_now();
     if (!r) r = so_image_decode_until(given ? given->bytes : bytes, given ? given->size : size, side, &p->stop, out);
     if (r == SOTTO_BAD_FILE && so_now() - begun > LONG && p->env.cache) so_cache_put(p->env.cache, ask->key, HOPELESS, "", 1);

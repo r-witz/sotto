@@ -587,6 +587,16 @@ static bool get(so_cache *c, u64 key, u32 variant, u8 **out, size_t *size, u32 *
     return b != NULL;
 }
 bool so_cache_get(so_cache *c, u64 key, u32 variant, u8 **out, size_t *size) { u32 clears; return get(c, key, variant, out, size, &clears); }
+u32 so_cache_above(so_cache *c, u64 key, u32 variant, u32 most) { // looks at all entries, so it is only for rare cases
+    u32 best = 0;
+    start(c);
+    for (u32 i = 0; c->count && i <= c->mask; i++) {
+        const entry *e = &c->entries[i];
+        if (e->size && e->key == key && e->variant > variant && e->variant <= (best ? best : most)) best = e->variant;
+    }
+    so_unlock(&c->lock);
+    return best;
+}
 
 i32 so_cache_put(so_cache *c, u64 key, u32 variant, const void *bytes, size_t size) {
     if (!size || size > SO_MIN(pack_most(c) * 4, (u64)1 << 30) || whole((u32)size) > c->most) return SOTTO_BAD_ARGUMENT;

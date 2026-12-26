@@ -47,6 +47,13 @@ bool so_cache_get(so_cache *c, u64 key, u32 variant, u8 **out, size_t *size) {
     so_unlock(&c->lock);
     return found;
 }
+u32 so_cache_above(so_cache *c, u64 key, u32 variant, u32 most) {
+    u32 best = 0;
+    so_lock(&c->lock);
+    for (u32 i = 0; i < 4096; i++) if (c->at[i].key == key && c->at[i].variant > variant && c->at[i].variant <= (best ? best : most)) best = c->at[i].variant;
+    so_unlock(&c->lock);
+    return best;
+}
 i32 so_cache_put(so_cache *c, u64 key, u32 variant, const void *bytes, size_t size) {
     u32 i = (u32)(key * 31 + variant * 7) & 4095;
     if (size != sizeof(file) || fails()) return SOTTO_NO_SPACE;
@@ -86,7 +93,7 @@ i32 so_tags_picture(const so_reader *r, const so_tags *t, size_t most, u8 **out,
 }
 static void *f_open(void *u, const char *path, u64 *size) {
     (void)u;
-    if (fails()) return NULL;
+    if (fails() || !strcmp(path, "away")) return NULL;
     file *f = calloc(1, sizeof *f);
     *f = (file){ 'P', { 0 }, (u32)atoi(path) };
     *size = sizeof *f;
@@ -293,6 +300,18 @@ static void by_hand(void) {
     CHECK(!so_pictures_step(w.p) && w.ready[402] == told);
     // A file for the lock screen.
     CHECK(ask_one(w.p, 501, 6, NULL) == 0 && so_pictures_step(w.p) && w.ready[501] == 1 && ask_one(w.p, 501, 6, NULL) == 1);
+    // The file is out of reach. A picture is made from the next larger one that was kept, and is not made without one.
+    so_picture_ask away = { .key = 9000, .cover = 502, .from = "away" };
+    for (u32 side = 8; side <= 500; side = side == 8 ? 60 : side + 440) {
+        file kept = { 'P', { (u8)side, (u8)(side >> 8), 0 }, 1000 + side };
+        so_cache_put(&cache, away.key, side, &kept, sizeof kept);
+    }
+    sotto_picture small;
+    CHECK(!so_pictures_cover(w.p, &away, 20, &small) && !so_pictures_cover(w.p, &away, 501, &small));
+    while (so_pictures_step(w.p)) {}
+    CHECK(so_pictures_cover(w.p, &away, 501, &small) == SOTTO_NOT_FOUND && so_pictures_cover(w.p, &away, 20, &small) == 1 && small.width == 20 &&
+        so_l32(small.rgba) == 1060);
+    sotto_free_picture(&small);
     // A problem is reported once, and remembered for a while.
     failing = 1;
     ask_one(w.p, 601, 1, NULL); so_pictures_step(w.p);

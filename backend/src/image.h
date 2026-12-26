@@ -32,6 +32,7 @@ typedef struct so_cache so_cache;
 i32 so_cache_open(const char *folder, u64 most, so_cache **out);
 void so_cache_close(so_cache *c);
 bool so_cache_get(so_cache *c, u64 key, u32 variant, u8 **out, size_t *size); // freed with so_free
+u32 so_cache_above(so_cache *c, u64 key, u32 variant, u32 most); // the next variant of the key that is there, up to `most`, or 0
 // SOTTO_BAD_ARGUMENT when the picture is empty or larger than an eighth of `most`; SOTTO_NO_SPACE when the disk is full.
 i32 so_cache_put(so_cache *c, u64 key, u32 variant, const void *bytes, size_t size);
 // Gives the path of a file that holds only this picture; false when the picture is not in the cache. The file stays
