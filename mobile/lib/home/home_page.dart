@@ -62,10 +62,7 @@ class _HomePageState extends State<HomePage> {
     return (
       pins: pins,
       recent: firstDay ? [...sotto.home(Section.added, 5)] : before.take(pins.isEmpty ? 5 : (pins.length <= 3 ? 3 : most)).toList(),
-      sections: [
-        for (final (section, on) in order)
-          ?HomeSection.read(sotto, section, on: on, most: most),
-      ],
+      sections: [for (final (section, on) in order) ?HomeSection.read(sotto, section, on: on, most: most)],
       firstDay: firstDay,
     );
   }

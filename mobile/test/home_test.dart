@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sotto/sotto.dart';
 import 'package:sotto_app/app/app.dart';
 import 'package:sotto_app/home/handle.dart';
+import 'package:sotto_app/home/home_page.dart';
 import 'package:sotto_app/pages/album_page.dart';
 import 'package:sotto_app/shared/texts.dart';
 import 'package:sotto_app/widgets/item_row.dart';
@@ -89,7 +90,7 @@ void main() {
     await app.close();
   });
 
-testWidgets('a section is dragged below another', (tester) async {
+  testWidgets('a section is dragged below another', (tester) async {
     final app = await withPins(tester);
     await app.tap(label(Texts.homeEdit));
     final grip = find.descendant(of: find.byType(HomePage), matching: find.byType(Handle)).at(pins(app).length);
@@ -99,9 +100,13 @@ testWidgets('a section is dragged below another', (tester) async {
     await finger.moveBy(const Offset(0, 10));
     await finger.moveBy(const Offset(0, 1));
     await tester.pump();
-    expect((tester.getCenter(grip).dy - at.dy - 11).abs(), lessThan(1), reason: 'the handle stays under the finger');
+    // The one that is lifted is drawn above the others.
+    final lifted = find.byType(Handle).last;
+    expect((tester.getCenter(lifted).dy - at.dy - 11).abs(), lessThan(1), reason: 'the handle stays under the finger');
     await finger.moveBy(const Offset(0, 134));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    expect((tester.getCenter(lifted).dy - at.dy - 145).abs(), lessThan(1));
     await expectLater(find.byType(SottoApp), matchesGoldenFile('goldens/home-section-moving-390-dark.png'));
     await finger.up();
     await app.settle();
@@ -118,6 +123,8 @@ testWidgets('a section is dragged below another', (tester) async {
     await app.tap(find.byType(Toggle).first);
     expect(app.sotto.homeOrder.first, (first, false));
     await app.tap(words(Texts.homeDone));
+    await tester.drag(find.byType(HomePage), const Offset(0, 600));
+    await app.settle();
     await app.tap(label(Texts.homeEdit));
     expect(app.sotto.homeOrder.last, (first, false));
     await app.close();

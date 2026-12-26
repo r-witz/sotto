@@ -79,6 +79,9 @@ class _SectionsState extends State<Sections> with SingleTickerProviderStateMixin
   late final _edge = createTicker((_) => _scrollAtEdge());
   final _keys = {for (final section in Section.values) section: GlobalKey(debugLabel: section.name)};
 
+  /// A handle must stay the same one while it is dragged, although the section around it is built differently when it folds.
+  final _handles = {for (final section in Section.values) section: GlobalKey(debugLabel: 'handle of ${section.name}')};
+
   /// The order while a section is dragged.
   List<HomeSection>? _order;
   Section? _lifted;
@@ -198,6 +201,7 @@ class _SectionsState extends State<Sections> with SingleTickerProviderStateMixin
 
   Widget _section(HomeSection section, {required bool folded}) => _SectionView(
     key: _keys[section.section],
+    handle: _handles[section.section]!,
     section: section,
     editing: widget.editing,
     folded: folded,
@@ -249,6 +253,7 @@ class _SectionsState extends State<Sections> with SingleTickerProviderStateMixin
 
 class _SectionView extends StatelessWidget {
   const _SectionView({
+    required this.handle,
     required this.section,
     required this.editing,
     required this.folded,
@@ -260,6 +265,7 @@ class _SectionView extends StatelessWidget {
     required this.onBy,
     super.key,
   });
+  final Key handle;
   final HomeSection section;
   final bool editing, folded, lifted;
   final ValueChanged<bool> onSwitch;
@@ -291,6 +297,7 @@ class _SectionView extends StatelessWidget {
       ),
       ExcludeSemantics(
         child: Handle(
+          key: handle,
           onStart: onStart,
           onMove: onMove,
           onEnd: onEnd,
