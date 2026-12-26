@@ -72,15 +72,29 @@ class _FoldersSectionState extends State<FoldersSection> {
                     },
               onRemove: () => _remove(folder),
             ),
-          Press(
-            onTap: () => chooseFolder(context),
-            radius: BorderRadius.circular(sizes.menuItemRadius),
-            child: const CardRow(icon: IconTile.empty(SottoIcons.plus), title: Texts.folderAdd),
-          ),
+          if (now.folders.any((folder) => folder.isEverything)) ...[
+            if (now.problem == Problem.notAllowed) _AddRow(Texts.folderAllowAccess, onTap: () => addAllMusic(context)),
+          ] else ...[
+            _AddRow(Texts.folderAdd, onTap: () => chooseFolder(context)),
+            if (Music.of(context).device.hasAllMusic) _AddRow(Texts.folderAllMusic, onTap: () => addAllMusic(context)),
+          ],
           if (now.unreadable > 0) UnreadableRow(now.unreadable),
         ],
       ),
     ),
+  );
+}
+
+class _AddRow extends StatelessWidget {
+  const _AddRow(this.title, {required this.onTap});
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Press(
+    onTap: onTap,
+    radius: BorderRadius.circular(sizes.menuItemRadius),
+    child: CardRow(icon: const IconTile.empty(SottoIcons.plus), title: title),
   );
 }
 
@@ -104,10 +118,10 @@ class _FolderRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Words.line(folder.name, types.settingRow, color: context.palette.text),
-                if (problem.isEmpty)
-                  MiddleCut(folder.path, types.settingDetail, color: context.palette.text2)
-                else
-                  Words.line(problem, types.settingDetail, color: context.palette.danger),
+                if (problem.isNotEmpty)
+                  Words.line(problem, types.settingDetail, color: context.palette.danger)
+                else if (!folder.isEverything)
+                  MiddleCut(folder.path, types.settingDetail, color: context.palette.text2),
               ],
             ),
           ),

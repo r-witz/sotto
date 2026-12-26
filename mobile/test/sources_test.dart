@@ -2,10 +2,13 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sotto/sotto.dart';
+import 'package:sotto/sotto.dart' hide Format;
 import 'package:sotto_app/app/app.dart';
 import 'package:sotto_app/music/device.dart';
+import 'package:sotto_app/music/folder.dart';
 import 'package:sotto_app/pages/welcome_page.dart';
+import 'package:sotto_app/settings/equaliser.dart';
+import 'package:sotto_app/shared/format.dart';
 import 'package:sotto_app/shared/texts.dart';
 import 'package:sotto_app/widgets/buttons.dart';
 import 'package:sotto_app/widgets/toggle.dart';
@@ -25,6 +28,16 @@ class _Closed extends Device {
   const _Closed();
   @override
   Future<String?> pickFolder() async => throw PlatformException(code: 'denied');
+}
+
+/// An Android phone. Its music lies in [folder], and it lets the app read it if [allows] says so.
+class _Android extends _Phone {
+  _Android(super.folder, {this.allows = true});
+  bool allows;
+  @override
+  bool get hasAllMusic => true;
+  @override
+  Future<String?> askForAllMusic() async => allows ? Folder.everything : null;
 }
 
 void main() {
@@ -63,6 +76,29 @@ void main() {
       final app = await TestApp.start(tester, begin: nothing, device: const _Closed());
       await app.tap(button(Texts.welcomeChooseFolder));
       expect(words(Texts.problemFolderNotAllowed), findsOneWidget);
+      await app.close();
+    });
+
+    testWidgets('a phone with a way to all music offers it first, and says where a refusal can be changed', (tester) async {
+      final phone = _Android(TestApp.music, allows: false), app = await TestApp.start(tester, begin: nothing, device: phone);
+      await app.tap(button(Texts.folderAllMusic));
+      expect(words(Texts.folderAllowInSettings), findsOneWidget);
+      expect(find.byType(WelcomePage), findsOneWidget);
+      phone.allows = true;
+      await app.tap(button(Texts.folderAllMusic));
+      await app.until(() => find.byType(WelcomePage).evaluate().isEmpty, what: 'Home');
+      expect(app.sotto.folders, [Folder.everything]);
+      await app.close();
+    });
+
+    testWidgets('all music takes the place of folders, and a folder that of all music', (tester) async {
+      final app = await TestApp.start(tester, device: _Android(TestApp.music));
+      await openSettings(app);
+      await tester.ensureVisible(words(Texts.folderAllMusic));
+      await app.settle();
+      await app.tap(words(Texts.folderAllMusic));
+      expect(app.sotto.folders, [Folder.everything]);
+      expect(words(Texts.folderAdd), findsNothing);
       await app.close();
     });
 
@@ -159,6 +195,26 @@ void main() {
       await app.tap(words(Texts.signInSignOut));
       await app.tap(button(Texts.signInSignOut));
       await app.until(() => find.byType(WelcomePage).evaluate().isNotEmpty, what: 'The first page');
+      await app.close();
+    });
+
+    testWidgets('the equaliser follows one finger, and says where a band ends', (tester) async {
+      final app = await TestApp.start(tester, begin: server.signIn);
+      await openSettings(app);
+      await app.tap(words(Texts.settingsSound).hitTestable());
+      final low = label(Texts.equaliserBand('31')), high = label(Texts.equaliserBandThousand(16));
+      await tester.ensureVisible(low);
+      await app.settle();
+      final first = await tester.startGesture(tester.getCenter(low), pointer: 1), second = await tester.startGesture(tester.getCenter(high), pointer: 2);
+      await first.moveBy(const Offset(0, -300));
+      await second.moveBy(const Offset(0, 20));
+      await first.up();
+      await second.moveBy(const Offset(0, 20));
+      await second.up();
+      await app.settle();
+      expect(gainsOf(app.sotto), [12, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+      final knob = tester.widget<Semantics>(low).properties;
+      expect((knob.increasedValue, knob.onIncrease, knob.decreasedValue), (null, null, Format.decibels(11)));
       await app.close();
     });
 

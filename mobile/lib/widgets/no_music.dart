@@ -10,7 +10,6 @@ import '../music/music.dart';
 import '../shared/texts.dart';
 import '../sign_in/add_folder.dart';
 import 'bars.dart';
-import 'buttons.dart';
 import 'empty.dart';
 import 'words.dart';
 
@@ -34,11 +33,7 @@ class _None extends StatelessWidget {
   const _None();
   @override
   Widget build(BuildContext context) => Music.of(context).sotto.source.type == SourceType.local
-      ? Empty(
-          title: Texts.scanNothingFound,
-          detail: Texts.scanNothingFoundDetail,
-          action: SolidButton(Texts.welcomeChooseFolder, onTap: () => unawaited(chooseFolder(context))),
-        )
+      ? const Empty(title: Texts.scanNothingFound, detail: Texts.scanNothingFoundDetail, action: AddMusicButtons())
       : const Empty(title: Texts.scanEmptyLibrary, detail: Texts.scanEmptyLibraryDetail);
 }
 

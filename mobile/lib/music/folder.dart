@@ -8,14 +8,18 @@ import '../shared/texts.dart';
 final class Folder {
   Folder(this.key) : path = _pathOf(key);
 
+  /// How the library calls the memory of an Android phone and all its cards.
+  static const everything = '/storage';
+  bool get isEverything => key == everything;
+
   /// What the library calls it.
   final String key;
   final String path;
 
-  String get name => path.split('/').lastWhere((part) => part.isNotEmpty, orElse: () => path);
+  String get name => isEverything ? Texts.folderAllMusic : path.split('/').lastWhere((part) => part.isNotEmpty, orElse: () => path);
 
   /// Whether it is certain that it is not there now. A folder that was picked cannot be asked.
-  bool get isMissing => !key.startsWith('content:') && !Directory(key).existsSync();
+  bool get isMissing => !isEverything && !key.startsWith('content:') && !Directory(key).existsSync();
 
   static String _pathOf(String key) {
     if (!key.startsWith('content:')) return key;

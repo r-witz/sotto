@@ -36,15 +36,9 @@ class _Welcome extends StatefulWidget {
 class _WelcomeState extends State<_Welcome> {
   SourceType _chosen = SourceType.local;
 
-  Future<void> _go() async {
-    if (_chosen != SourceType.local) return showSignIn(context, _chosen);
-    final sotto = Music.of(context).sotto;
-    if (await chooseFolder(context)) sotto.use(SourceType.local);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette;
+    final palette = context.palette, sotto = Music.of(context).sotto;
     return SingleChildScrollView(
       padding: MediaQuery.paddingOf(context) + EdgeInsets.fromLTRB(sizes.pageMargin, 68, sizes.pageMargin, 30),
       child: Column(
@@ -73,7 +67,9 @@ class _WelcomeState extends State<_Welcome> {
           const SizedBox(height: 20),
           SizedBox(
             width: double.infinity,
-            child: SolidButton(_chosen == SourceType.local ? Texts.welcomeChooseFolder : Texts.welcomeSignIn, onTap: _go),
+            child: _chosen == SourceType.local
+                ? AddMusicButtons(onAdded: () => sotto.use(SourceType.local))
+                : SolidButton(Texts.welcomeSignIn, onTap: () => showSignIn(context, _chosen)),
           ),
         ],
       ),
