@@ -271,7 +271,10 @@ class _SectionView extends StatelessWidget {
   Widget _tools(BuildContext context) => SizedBox(
     width: 92,
     height: sizes.sectionHeader,
-    child: OverflowBox(maxHeight: sizes.iconButton, child: _row(context)),
+    child: OverflowBox(
+      maxHeight: sizes.iconButton,
+      child: Transform.translate(offset: const Offset(10, 0), child: _row(context)),
+    ),
   );
 
   Widget _row(BuildContext context) => w.Row(
@@ -286,20 +289,17 @@ class _SectionView extends StatelessWidget {
           const CustomSemanticsAction(label: Texts.menuMoveDown): () => onBy(1),
         },
       ),
-      Transform.translate(
-        offset: const Offset(10, 0),
-        child: ExcludeSemantics(
-          child: Handle(
-            onStart: onStart,
-            onMove: onMove,
-            onEnd: onEnd,
-            onKey: onBy,
-            radius: const BorderRadius.all(Radius.circular(10)),
-            child: SizedBox(
-              width: 40,
-              height: 36,
-              child: Center(child: Glyph(SottoIcons.grip, size: 20, color: context.palette.text3)),
-            ),
+      ExcludeSemantics(
+        child: Handle(
+          onStart: onStart,
+          onMove: onMove,
+          onEnd: onEnd,
+          onKey: onBy,
+          radius: const BorderRadius.all(Radius.circular(10)),
+          child: SizedBox(
+            width: 40,
+            height: 36,
+            child: Center(child: Glyph(SottoIcons.grip, size: 20, color: context.palette.text3)),
           ),
         ),
       ),

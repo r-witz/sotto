@@ -17,8 +17,9 @@ import 'sources.dart';
 final class Music {
   Music(this.sotto, {this.device = const Device()}) {
     _hearing = sotto.events.listen(_hear);
-    _life = AppLifecycleListener(onHide: () => visible.value = false, onShow: () => visible.value = true);
+    _life = AppLifecycleListener(onHide: _hide, onShow: _show);
     beat = Beat(visible, player: player);
+    _lookForMusic();
   }
 
   final Sotto sotto;
@@ -57,6 +58,25 @@ final class Music {
 
   /// Moves whatever moves while the user waits.
   late final waiting = Beat(visible);
+
+  /// When the app last looked for new music.
+  final _looked = Stopwatch();
+
+  /// Finds what was copied, changed or removed since. Nobody sees it, except for the new music.
+  void _lookForMusic() {
+    if (sotto.source.type == SourceType.none) return;
+    _looked
+      ..reset()
+      ..start();
+    sotto.scan();
+  }
+
+  void _hide() => visible.value = false;
+
+  void _show() {
+    visible.value = true;
+    if (_looked.elapsed > const Duration(minutes: 15)) _lookForMusic();
+  }
 
   Track? _track() => player.value.track == 0 ? null : sotto.track(player.value.track);
 
