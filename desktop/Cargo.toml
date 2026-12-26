@@ -34,10 +34,14 @@ mpris-server = "0.11"
 ashpd = { version = "0.14", default-features = false, features = ["async-io", "settings"] }
 # Settings of the memory allocator.
 libc = "0.2"
+# The keyring. GPUI uses it too.
+oo7 = { version = "0.7.3", default-features = false, features = ["async-std", "native_crypto"] }
 
 # Media keys on Windows and macOS.
 [target.'cfg(not(target_os = "linux"))'.dependencies]
 souvlaki = { version = "0.9.3", default-features = false }
+# The keyring. This version still has a plain interface to both systems.
+keyring = { version = "3.6", default-features = false, features = ["apple-native", "windows-native"] }
 
 # Less motion and more contrast, and the cover that souvlaki leaves behind. GPUI uses these versions too.
 [target.'cfg(windows)'.dependencies]

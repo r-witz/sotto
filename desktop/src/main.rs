@@ -16,6 +16,7 @@ mod router;
 mod search;
 #[rustfmt::skip] // Written by design/shared/build.mjs.
 #[allow(clippy::manual_is_multiple_of)]
+mod secrets;
 mod shared;
 mod shell;
 mod sign_in;

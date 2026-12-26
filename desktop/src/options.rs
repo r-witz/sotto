@@ -9,6 +9,8 @@ use std::path::PathBuf;
 pub struct Options {
     /// The folder of the library.
     pub data: PathBuf,
+    /// Keeps the tokens of servers in the keyring of the system. A library in a folder of its own, as in tests, keeps them there.
+    pub keyring: bool,
     /// The folder for pictures that can be made again.
     pub cache: Option<PathBuf>,
     /// `library`, or `album/` and the start of a title.
@@ -27,6 +29,7 @@ impl Options {
         let data = text("SOTTO_DATA").map(PathBuf::from);
         Self {
             cache: text("SOTTO_CACHE").map(PathBuf::from).or_else(|| data.is_none().then(|| folder(Kind::Cache))),
+            keyring: data.is_none(),
             data: data.unwrap_or_else(|| folder(Kind::Data)),
             page: text("SOTTO_PAGE"),
             size: text("SOTTO_SIZE").and_then(|size| parse_size(&size)),

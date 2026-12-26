@@ -280,7 +280,9 @@ impl SignInDialog {
             .gap(px(sizes.code_gap))
             .children(boxes);
         let plex = self.source == Source::PLEX;
-        let how = if plex { texts::sign_in_code_detail(sources::short(link)) } else { texts::sign_in_jellyfin_code_detail().to_owned() };
+        // The link also contains the code, which nobody has to type twice.
+        let page = sources::short(link.split('?').next().unwrap_or(link));
+        let how = if plex { texts::sign_in_code_detail(page) } else { texts::sign_in_jellyfin_code_detail().to_owned() };
         let how = div().pt(px(12.)).pb(px(18.)).flex().justify_center().typed(theme.types.body).text_color(colours.text2).child(how);
         let waiting = if plex { texts::sign_in_waiting_for_plex() } else { texts::sign_in_waiting_for_jellyfin() };
         let waiting = div()
