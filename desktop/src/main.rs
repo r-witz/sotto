@@ -9,6 +9,7 @@ mod menus;
 mod music;
 mod options;
 mod pages;
+mod playing;
 mod playlists;
 mod router;
 mod search;

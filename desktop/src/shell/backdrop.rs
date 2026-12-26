@@ -14,8 +14,9 @@ use crate::shared::tokens::{durations, effects, gradients};
 use crate::theme::Theme;
 use crate::ui::motion::{Glide, ease};
 use crate::ui::paint;
-use gpui::{Bounds, Context, Corners, Pixels, Render, RenderImage, Rgba, Size, Task, Window, canvas, div, point, prelude::*, px, size};
+use gpui::{Bounds, Context, Corners, Div, Pixels, Render, RenderImage, Rgba, Size, Task, Window, canvas, div, point, prelude::*, px, size};
 use sotto::Look;
+use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::{Arc, LazyLock};
 use std::time::Duration;
@@ -25,7 +26,17 @@ const LIGHT: usize = 320;
 /// The sides of the picture that comes with a [`Look`].
 const SOURCE: usize = 96;
 
+/// How the light ends.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Fall {
+    /// It fades out towards the bottom, behind a page.
+    Down,
+    /// It fills the window and gets a little darker around the middle, behind "Now playing".
+    Around,
+}
+
 pub struct Backdrop {
+    fall: Fall,
     /// What the picture shows, to make it again for another window size.
     look: Option<Rc<Source>>,
     size: Size<Pixels>,
@@ -34,6 +45,8 @@ pub struct Backdrop {
     before: Option<Baked>,
     fade: Glide,
     baking: Task<()>,
+    /// Where it was drawn last.
+    place: Rc<Cell<Bounds<Pixels>>>,
 }
 
 struct Source {
@@ -49,14 +62,25 @@ struct Baked {
 }
 
 impl Backdrop {
-    pub fn new(window: &Window) -> Self {
-        Self { look: None, size: window.viewport_size(), shown: None, before: None, fade: Glide::new(1.), baking: Task::ready(()) }
+    pub fn new(fall: Fall, window: &Window) -> Self {
+        Self {
+            fall,
+            place: Rc::default(),
+            look: None,
+            size: window.viewport_size(),
+            shown: None,
+            before: None,
+            fade: Glide::new(1.),
+            baking: Task::ready(()),
+        }
     }
 
     /// Fades to the light of another cover.
-    pub fn show(&mut self, look: &Look, strength: f32, theme: &Theme, window: &Window, cx: &mut Context<Self>) {
+    ///
+    /// Without `gently` it is there as soon as it is ready, for a page that opens.
+    pub fn show(&mut self, look: &Look, strength: f32, gently: bool, theme: &Theme, window: &Window, cx: &mut Context<Self>) {
         self.look = Some(Rc::new(Source { pixels: look.backdrop().into(), opacity: look.opacity() * strength, page: theme.colours.page }));
-        self.bake(Duration::ZERO, true, window, cx);
+        self.bake(Duration::ZERO, gently, window, cx);
     }
 
     /// Fits the light to another size of the window. Until it is ready, the old picture is stretched.
@@ -70,12 +94,12 @@ impl Backdrop {
     fn bake(&mut self, wait: Duration, fade: bool, window: &Window, cx: &mut Context<Self>) {
         let Some(source) = self.look.clone() else { return };
         let (pixels, opacity, page) = (source.pixels.clone(), source.opacity, source.page);
-        let (size, scale) = (self.size, window.scale_factor());
+        let (fall, size, scale) = (self.fall, self.size, window.scale_factor());
         self.baking = cx.spawn(async move |this, cx| {
             if !wait.is_zero() {
                 cx.background_executor().timer(wait).await;
             }
-            let baked = cx.background_spawn(async move { bake(&pixels, opacity, page, size, scale) }).await;
+            let baked = cx.background_spawn(async move { bake(&pixels, fall, opacity, page, size, scale) }).await;
             let _ = this.update(cx, |this, cx| {
                 let Some(baked) = baked else { return };
                 let old = this.shown.replace(baked);
@@ -90,6 +114,26 @@ impl Backdrop {
                 cx.notify();
             });
         });
+    }
+}
+
+impl Backdrop {
+    /// The light once more over the edge of something that scrolls, stronger towards the edge, so that the content fades out there.
+    pub fn veil(&self, height: f32, at_top: bool, window: &Window) -> Div {
+        let steps = (height / 2.) as usize;
+        let now = self.fade.draw(window);
+        let pictures: Vec<_> =
+            [self.before.clone().map(|baked| (baked, 1.)), self.shown.clone().map(|baked| (baked, now))].into_iter().flatten().collect();
+        let strip = |step: usize| {
+            let far = (step as f32 + 0.5) / steps as f32;
+            let layers = pictures.iter().map(|(baked, opacity)| {
+                let (baked, place) = (baked.clone(), self.place.clone());
+                let draw = canvas(|_, _, _| {}, move |_, (), window, _| baked.paint(place.get(), window));
+                div().absolute().top_0().left_0().size_full().opacity(*opacity).child(draw.size_full())
+            });
+            div().relative().h(px(height / steps as f32)).w_full().overflow_hidden().opacity(if at_top { 1. - far } else { far }).children(layers)
+        };
+        div().absolute().left_0().right_0().h(px(height)).children((0..steps).map(strip))
     }
 }
 
@@ -108,6 +152,7 @@ impl Render for Backdrop {
         if self.fade.resting() {
             drop_pictures(self.before.take(), cx);
         }
+        let place = self.place.clone();
         let layer = |baked: &Baked, opacity: f32| {
             let baked = baked.clone();
             let draw = canvas(|_, _, _| {}, move |bounds, (), window, _| baked.paint(bounds, window));
@@ -116,6 +161,7 @@ impl Render for Backdrop {
         div()
             .size_full()
             .bg(Theme::get(cx).colours.page)
+            .child(canvas(move |bounds, _, _| place.set(bounds), |_, (), _, _| {}).absolute().size_full())
             .children(self.before.as_ref().map(|baked| layer(baked, 1.)))
             .children(self.shown.as_ref().map(|baked| layer(baked, now)))
     }
@@ -145,7 +191,14 @@ fn fading(at: f32) -> f32 {
     a + (b - a) * (at - from) / (to - from)
 }
 
-fn bake(source: &[u8], opacity: f32, page: Rgba, view: Size<Pixels>, scale: f32) -> Option<Baked> {
+/// How much of the page's colour lies over the light, at a place from 0 to 1 in both directions: an ellipse of 120 % x 78 % that is clear
+/// up to 38 % of its radius and full at 130 %.
+fn vignette(x: f32, y: f32) -> f32 {
+    let far = ((x - 0.5) / 1.2).hypot((y - 0.4) / 0.78);
+    ((far - 0.38) / (1.3 - 0.38)).clamp(0., 1.) * effects::NOW_VIGNETTE_OPACITY
+}
+
+fn bake(source: &[u8], fall: Fall, opacity: f32, page: Rgba, view: Size<Pixels>, scale: f32) -> Option<Baked> {
     let (width, height) = (f32::from(view.width), f32::from(view.height));
     if width < 1. || height < 1. || source.len() < SOURCE * SOURCE * 4 {
         return None;
@@ -162,12 +215,14 @@ fn bake(source: &[u8], opacity: f32, page: Rgba, view: Size<Pixels>, scale: f32)
     let mut brightness = vec![0.; rows];
     for (y, brightness) in brightness.iter_mut().enumerate() {
         let at = (y as f32 + 0.5) / rows as f32;
-        let strength = opacity * fading(at);
+        let strength = if fall == Fall::Down { opacity * fading(at) } else { opacity };
         let source_y = (at * height - top) / side * SOURCE as f32 - 0.5;
         for x in 0..LIGHT {
             let source_x = ((x as f32 + 0.5) / LIGHT as f32 * width - left) / side * SOURCE as f32 - 0.5;
             let colour = sample(source, source_x, source_y);
             let ground = [page.r, page.g, page.b];
+            let across = (x as f32 + 0.5) / LIGHT as f32;
+            let strength = if fall == Fall::Around { strength * (1. - vignette(across, at)) } else { strength };
             let pixel = (y * LIGHT + x) * 4;
             for channel in 0..3 {
                 let value = ground[channel] + (colour[channel] - ground[channel]) * strength;
@@ -234,6 +289,12 @@ mod tests {
         assert!((fading(0.34) - 0.72).abs() < 1e-3);
         assert!((fading(0.6) - 0.36).abs() < 1e-3);
         assert_eq!(fading(0.9), 0.);
+    }
+
+    #[test]
+    fn the_vignette_leaves_the_middle_clear() {
+        assert_eq!(vignette(0.5, 0.4), 0.);
+        assert!(vignette(0.5, 1.) > 0.3 && vignette(0.5, 1.) < vignette(0., 1.));
     }
 
     #[test]

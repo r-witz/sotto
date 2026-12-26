@@ -28,6 +28,7 @@ pub struct Scrollbar {
     top: Pixels,
     bottom: Pixels,
     name: Option<Name>,
+    quiet: bool,
 }
 
 struct State {
@@ -68,7 +69,12 @@ impl State {
 
 impl Scrollbar {
     pub fn new(id: impl Into<ElementId>, scroll: &ScrollHandle) -> Self {
-        Self { id: id.into(), scroll: scroll.clone(), top: px(8.), bottom: px(8.), name: None }
+        Self { id: id.into(), scroll: scroll.clone(), top: px(8.), bottom: px(8.), name: None, quiet: false }
+    }
+    /// While the page moves by itself, the bar does not show it.
+    pub fn quiet(mut self, quiet: bool) -> Self {
+        self.quiet = quiet;
+        self
     }
     /// Space above and below, for example for the player bar.
     pub fn inset(mut self, top: f32, bottom: f32) -> Self {
@@ -105,7 +111,9 @@ impl RenderOnce for Scrollbar {
         if state.read(cx).seen != now {
             state.update(cx, |state, cx| {
                 state.seen = now;
-                state.show(cx);
+                if !self.quiet {
+                    state.show(cx);
+                }
             });
         }
         let shown = state.read(cx).shown.draw(window);

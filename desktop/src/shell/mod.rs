@@ -2,27 +2,23 @@
 mod backdrop;
 mod player_bar;
 mod sidebar;
-mod volume;
+
+pub use backdrop::{Backdrop, Fall};
 
 use crate::music::Music;
 use crate::pages;
+use crate::playing::{NowPlaying, Panel, SKIP, Side, Stage};
 use crate::router::{Route, Router};
 use crate::search::Search;
-use crate::shared::tokens::effects;
+use crate::shared::tokens::{Sizes, durations, effects};
 use crate::theme::{Accent, Theme};
-use crate::ui::{ARROWS, FIELD, GRID, LIST, MENU, Overlays};
-use backdrop::Backdrop;
-use gpui::{
-    App, Context, Entity, FocusHandle, IntoElement, KeyBinding, Render, Rgba, Role, StyleRefinement, Window, actions, canvas, div, prelude::*, px,
-    rgb,
-};
+use crate::ui::motion::{Glide, settle};
+use crate::ui::{ARROWS, FIELD, GRID, LIST, MENU, Overlays, ShowMenu};
+use gpui::{App, Context, Entity, FocusHandle, IntoElement, KeyBinding, Render, Role, StyleRefinement, Window, actions, canvas, div, prelude::*, px};
 use player_bar::PlayerBar;
 use sidebar::Sidebar;
-use sotto::{CoverId, Event, Look};
+use sotto::{CoverId, Event};
 use std::task::Poll;
-
-/// How far an arrow key moves within a track, in seconds.
-pub const SKIP: f64 = 10.;
 
 actions!(
     sotto,
@@ -32,20 +28,26 @@ actions!(
         Previous,
         Forward,
         Backward,
+        UpNext,
+        Lyrics,
+        Playing,
+        Undo,
         FocusNext,
         FocusPrevious,
         PageBack,
         PageForward,
-        Find,
-        Escape,
-        Quit,
-        Undo,
         ScrollUp,
         ScrollDown,
         ScrollToTop,
-        ScrollToEnd
+        ScrollToEnd,
+        Find,
+        Escape,
+        Quit
     ]
 );
+
+/// The panel lies over a page that would be narrower than this beside it.
+const LEAST_PAGE: f32 = 420.;
 
 const KEYS: &str = "Sotto";
 
@@ -53,7 +55,7 @@ pub fn bind_keys(cx: &mut App) {
     cx.bind_keys(bindings());
 }
 
-fn bindings() -> [KeyBinding; 18] {
+fn bindings() -> [KeyBinding; 23] {
     // An open menu has all keys for itself.
     let no_menu = format!("{KEYS} && !{MENU}");
     let here = Some(no_menu.as_str());
@@ -75,14 +77,19 @@ fn bindings() -> [KeyBinding; 18] {
         KeyBinding::new("p", Previous, no_grid),
         KeyBinding::new("right", Forward, skip),
         KeyBinding::new("left", Backward, skip),
+        KeyBinding::new("q", UpNext, no_grid),
+        KeyBinding::new("l", Lyrics, no_grid),
+        KeyBinding::new("f", Playing, no_grid),
+        KeyBinding::new(if mac { "cmd-z" } else { "ctrl-z" }, Undo, free),
         KeyBinding::new("/", Find, free),
         KeyBinding::new(if mac { "cmd-k" } else { "ctrl-k" }, Find, here),
+        KeyBinding::new("menu", ShowMenu, here),
+        KeyBinding::new("shift-f10", ShowMenu, here),
         KeyBinding::new("tab", FocusNext, here),
         KeyBinding::new("shift-tab", FocusPrevious, here),
         KeyBinding::new(if mac { "cmd-[" } else { "alt-left" }, PageBack, here),
         KeyBinding::new(if mac { "cmd-]" } else { "alt-right" }, PageForward, here),
         KeyBinding::new("escape", Escape, here),
-        KeyBinding::new(if mac { "cmd-z" } else { "ctrl-z" }, Undo, free),
         KeyBinding::new("pageup", ScrollUp, no_list),
         KeyBinding::new("pagedown", ScrollDown, no_list),
         KeyBinding::new("home", ScrollToTop, no_list),
@@ -97,6 +104,12 @@ pub struct Shell {
     backdrop: Entity<Backdrop>,
     sidebar: Entity<Sidebar>,
     player: Entity<PlayerBar>,
+    panel: Entity<Panel>,
+    /// How far the panel is open, from 0 to 1.
+    opened: Glide,
+    now: Entity<NowPlaying>,
+    /// What had the focus before "Now playing" was opened.
+    before: Option<FocusHandle>,
     overlays: Entity<Overlays>,
     /// The cover and theme whose light is shown, or asked for, and whether it is that of the page.
     lit: Option<(Option<CoverId>, bool, bool)>,
@@ -105,6 +118,7 @@ pub struct Shell {
 impl Shell {
     pub fn new(route: Route, window: &mut Window, cx: &mut Context<Self>) -> Self {
         Theme::fit(window.viewport_size().width, px(0.), cx);
+        Stage::init(cx);
         let router = Router::init(route, window, cx);
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
@@ -120,32 +134,82 @@ impl Shell {
         })
         .detach();
         cx.observe_in(&router, window, |this, _, window, cx| {
+            // A link of "Now playing" leads to a page below it.
+            Stage::close_page(cx);
             this.light(window, cx);
             cx.notify();
         })
         .detach();
+        cx.observe_in(&Stage::entity(cx), window, |this, _, window, cx| this.staged(window, cx)).detach();
         cx.observe_window_bounds(window, |this, window, cx| {
-            Theme::fit(window.viewport_size().width, px(0.), cx);
+            this.fit(window, cx);
             this.backdrop.update(cx, |backdrop, cx| backdrop.fit(window, cx));
+            this.now.update(cx, |now, cx| now.fit(window, cx));
         })
         .detach();
         cx.observe_window_appearance(window, |this, window, cx| {
             if Theme::follow(window.appearance(), cx) {
                 this.light(window, cx);
+                this.now.update(cx, |now, cx| now.light(true, window, cx));
             }
         })
         .detach();
         let mut shell = Self {
             focus,
             router,
-            backdrop: cx.new(|_| Backdrop::new(window)),
+            backdrop: cx.new(|_| Backdrop::new(Fall::Down, window)),
             sidebar: cx.new(|cx| Sidebar::new(window, cx)),
             player: cx.new(|cx| PlayerBar::new(window, cx)),
+            panel: cx.new(|cx| Panel::new(window, cx)),
+            opened: Glide::new(0.),
+            now: cx.new(|cx| NowPlaying::new(window, cx)),
+            before: None,
             overlays: Overlays::entity(cx),
             lit: None,
         };
         shell.light(window, cx);
         shell
+    }
+
+    /// The panel or "Now playing" was opened or closed.
+    fn staged(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.opened.go(if Stage::panel(cx).is_some() { 1. } else { 0. }, durations::PANEL, settle, cx);
+        let now = self.now.read(cx).focus().clone();
+        match (Stage::page(cx), now.contains_focused(window, cx)) {
+            (true, false) if self.before.is_none() => {
+                self.before = window.focused(cx);
+                window.focus(&now, cx);
+            }
+            (false, _) => {
+                if let Some(before) = self.before.take() {
+                    window.focus(&before, cx);
+                }
+            }
+            _ => {}
+        }
+        cx.notify();
+    }
+
+    /// A key opens the queue or the lyrics, or closes them. The arrow keys work in the list at once.
+    fn turn(&mut self, side: Side, window: &mut Window, cx: &mut Context<Self>) {
+        Stage::turn(side, cx);
+        let to = if Stage::page(cx) {
+            let now = self.now.read(cx);
+            now.list_focus(cx).unwrap_or_else(|| now.focus().clone())
+        } else if Stage::panel(cx).is_some() {
+            self.panel.read(cx).focus(cx)
+        } else {
+            self.focus.clone()
+        };
+        window.focus(&to, cx);
+    }
+
+    /// Gives the page the width that the panel leaves.
+    fn fit(&mut self, window: &Window, cx: &mut Context<Self>) {
+        let width = window.viewport_size().width;
+        let sizes = Theme::get(cx).sizes;
+        let takes = if floats(f32::from(width), sizes) { 0. } else { sizes.panel_space * self.opened.now() };
+        Theme::fit(width, px(takes), cx);
     }
 
     /// Takes the colours and the light of the page's cover. Pages without one take those of the track that plays.
@@ -160,7 +224,7 @@ impl Shell {
         self.lit = None;
         if let Poll::Ready(Ok(look)) = Music::library(cx).look(cover, light) {
             self.lit = Some((cover, light, own.is_some()));
-            Theme::tint(accent(&look), cx);
+            Theme::tint(Accent::from(&*look), cx);
             let theme = Theme::get(cx);
             // The light of a page about one cover is strong. On pages with many covers it stays behind them.
             let strength = match (own.is_some(), light) {
@@ -168,19 +232,34 @@ impl Shell {
                 (false, false) => effects::BACKDROP_LIBRARY_OPACITY_DARK,
                 (false, true) => effects::BACKDROP_LIBRARY_OPACITY_LIGHT,
             };
-            self.backdrop.update(cx, |backdrop, cx| backdrop.show(&look, strength, &theme, window, cx));
+            self.backdrop.update(cx, |backdrop, cx| backdrop.show(&look, strength, true, &theme, window, cx));
         }
     }
 }
 
-fn accent(look: &Look) -> Accent {
-    let colour = |value: u32| -> Rgba { rgb(value) };
-    Accent { fill: colour(look.fill()), line: colour(look.line()), text: colour(look.text()), on_fill: colour(look.on_fill()) }
+/// Moves the page, unless it is covered.
+fn scroll(by: f32, cx: &mut App) {
+    if !Stage::page(cx) {
+        Router::scroll(by, cx);
+    }
+}
+
+/// Whether the panel lies over the page, because there is no room for both.
+fn floats(window: f32, sizes: &Sizes) -> bool {
+    window - sizes.sidebar - sizes.panel_space < LEAST_PAGE
 }
 
 impl Render for Shell {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        Music::covers(cx).next_frame(cx);
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let covers = Music::covers(cx);
+        covers.next_frame(cx);
+        let opened = self.opened.draw(window);
+        // While the panel moves, the page has another width in every frame.
+        if covers.holding.replace(!self.opened.resting()) && self.opened.resting() {
+            cx.refresh_windows();
+        }
+        self.fit(window, cx);
+        let risen = self.now.read(cx).risen(window);
         let theme = Theme::get(cx);
         let sizes = theme.sizes;
         let full = || StyleRefinement::default().size_full();
@@ -192,6 +271,16 @@ impl Render for Shell {
             .right(px(sizes.bar_margin))
             .bottom(px(sizes.bar_bottom))
             .h(px(sizes.bar));
+        // Over the page it leaves the player bar free.
+        let below = if floats(f32::from(window.viewport_size().width), sizes) { sizes.bar + 2. * sizes.bar_bottom } else { sizes.panel_margin };
+        let panel = self.panel.clone().cached(
+            StyleRefinement::default()
+                .absolute()
+                .left(window.viewport_size().width - px(sizes.panel_space * opened))
+                .top(px(sizes.panel_margin))
+                .bottom(px(below))
+                .w(px(sizes.panel)),
+        );
         div()
             .id("sotto")
             .role(Role::Application)
@@ -202,20 +291,30 @@ impl Render for Shell {
             .on_action(|_: &Previous, _, cx| Music::library(cx).previous())
             .on_action(|_: &Forward, _, cx| Music::skip(SKIP, cx))
             .on_action(|_: &Backward, _, cx| Music::skip(-SKIP, cx))
+            .on_action(cx.listener(|this, _: &UpNext, window, cx| this.turn(Side::Queue, window, cx)))
+            .on_action(cx.listener(|this, _: &Lyrics, window, cx| this.turn(Side::Lyrics, window, cx)))
+            .on_action(|_: &Playing, _, cx| {
+                if !Stage::close_page(cx) {
+                    Stage::open_page(cx);
+                }
+            })
+            .on_action(|_: &Undo, window, cx| {
+                Overlays::undo(window, cx);
+            })
             .on_action(|_: &FocusNext, window, cx| Overlays::step(true, window, cx))
             .on_action(|_: &FocusPrevious, window, cx| Overlays::step(false, window, cx))
             .on_action(|_: &PageBack, window, cx| Router::step(-1, window, cx))
             .on_action(|_: &PageForward, window, cx| Router::step(1, window, cx))
-            .on_action(|_: &ScrollUp, _, cx| Router::scroll(-1., cx))
-            .on_action(|_: &ScrollDown, _, cx| Router::scroll(1., cx))
-            .on_action(|_: &ScrollToTop, _, cx| Router::scroll(f32::MIN, cx))
-            .on_action(|_: &ScrollToEnd, _, cx| Router::scroll(f32::MAX, cx))
-            .on_action(|_: &Find, window, cx| Search::show(window, cx))
-            .on_action(|_: &Undo, window, cx| {
-                Overlays::undo(window, cx);
+            .on_action(|_: &ScrollUp, _, cx| scroll(-1., cx))
+            .on_action(|_: &ScrollDown, _, cx| scroll(1., cx))
+            .on_action(|_: &ScrollToTop, _, cx| scroll(f32::MIN, cx))
+            .on_action(|_: &ScrollToEnd, _, cx| scroll(f32::MAX, cx))
+            .on_action(|_: &Find, window, cx| {
+                Stage::close_page(cx);
+                Search::show(window, cx);
             })
             .on_action(cx.listener(|this, _: &Escape, window, cx| {
-                if !Overlays::dismiss(window, cx) && !Router::escape(window, cx) {
+                if !Overlays::dismiss(window, cx) && !Stage::close_page(cx) && !Router::escape(window, cx) {
                     window.focus(&this.focus, cx);
                 }
             }))
@@ -227,30 +326,41 @@ impl Render for Shell {
             .relative()
             .text_color(theme.colours.text)
             .child(canvas(|_, _, _| {}, |_, (), window, cx| Music::covers(cx).send(window)).absolute())
-            .child(div().absolute().inset_0().bg(theme.colours.page).child(self.backdrop.clone().cached(layer())))
-            // The Tab key goes through the sidebar, the page and the player bar, one after the other.
-            .child(
-                div()
-                    .size_full()
-                    .flex()
-                    .child(div().tab_group().tab_index(0).flex_none().w(px(sizes.sidebar)).h_full().child(self.sidebar.clone().cached(full())))
+            // Nothing of this can be seen or reached while "Now playing" covers it. The Tab key goes through the parts in the order of their numbers.
+            .when(risen < 1., |shell| {
+                shell
+                    .child(div().absolute().inset_0().bg(theme.colours.page).child(self.backdrop.clone().cached(layer())))
                     .child(
                         div()
-                            .relative()
-                            .flex_1()
-                            .min_w_0()
-                            .h_full()
+                            .size_full()
+                            .flex()
+                            .child(
+                                div().tab_group().tab_index(0).flex_none().w(px(sizes.sidebar)).h_full().child(self.sidebar.clone().cached(full())),
+                            )
                             .child(
                                 div()
-                                    .tab_group()
-                                    .tab_index(1)
-                                    .size_full()
-                                    .child(div().size_full().track_focus(router.focus()).child(router.page().cached(full()))),
-                            )
-                            .child(div().tab_group().tab_index(2).child(self.player.clone().cached(bar))),
-                    ),
-            )
-            .child(div().tab_group().tab_index(3).absolute().top_0().left_0().size_full().child(self.overlays.clone()))
+                                    .relative()
+                                    .flex_none()
+                                    .w(px(theme.page))
+                                    .h_full()
+                                    .child(
+                                        div()
+                                            .tab_group()
+                                            .tab_index(1)
+                                            .size_full()
+                                            .child(div().size_full().track_focus(router.focus()).child(router.page().cached(full()))),
+                                    )
+                                    .child(div().tab_group().tab_index(2).child(self.player.clone().cached(bar))),
+                            ),
+                    )
+                    .when(opened > 0., |shell| shell.child(div().tab_group().tab_index(3).absolute().top_0().left_0().size_full().child(panel)))
+            })
+            .when(risen > 0., |shell| {
+                let top = window.viewport_size().height * (1. - risen);
+                let now = self.now.clone().cached(layer().top(top).h(window.viewport_size().height));
+                shell.child(div().tab_group().tab_index(4).absolute().top_0().left_0().size_full().child(now))
+            })
+            .child(div().tab_group().tab_index(5).absolute().top_0().left_0().size_full().child(self.overlays.clone()))
     }
 }
 
@@ -267,11 +377,11 @@ mod tests {
 
     #[test]
     fn menus_and_fields_keep_their_keys() {
-        assert_eq!(keys(&[KEYS]), 18);
+        assert_eq!(keys(&[KEYS]), 23);
         assert_eq!(keys(&[KEYS, MENU]), 1, "only quitting");
-        assert_eq!(keys(&[KEYS, FIELD]), 7, "none that writes");
-        assert_eq!(keys(&[KEYS, ARROWS]), 16, "all but the two that move within the track");
-        assert_eq!(keys(&[KEYS, LIST]), 14, "a list moves by itself");
-        assert_eq!(keys(&[KEYS, GRID]), 10, "a grid takes the arrows and the letters");
+        assert_eq!(keys(&[KEYS, FIELD]), 9, "none that writes");
+        assert_eq!(keys(&[KEYS, ARROWS]), 21, "all but the two that move within the track");
+        assert_eq!(keys(&[KEYS, LIST]), 19, "a list moves by itself");
+        assert_eq!(keys(&[KEYS, GRID]), 12, "a grid takes the arrows and the letters");
     }
 }

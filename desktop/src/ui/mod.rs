@@ -1,4 +1,14 @@
 //! The building blocks that every page is made of. None of them knows about pages or about the library's lists.
+use gpui::actions;
+
+actions!(
+    ui,
+    [
+        /// The menu key: opens the menu of what has the focus. Rows and tiles that have a menu listen to it.
+        ShowMenu
+    ]
+);
+
 mod bars;
 mod button;
 mod choice;
@@ -18,12 +28,14 @@ mod mosaic;
 pub mod motion;
 mod overlays;
 mod picture;
+mod reorder;
 mod scrollbar;
 mod shadow;
 mod slider;
 mod stack;
 mod text_button;
 mod tile;
+mod tinted;
 mod track_row;
 mod veiled_tile;
 mod virtual_rows;
@@ -45,12 +57,14 @@ pub use marked::marked;
 pub use mosaic::{large_mosaic, mosaic};
 pub use overlays::{Dialog, MENU, Message, Overlays};
 pub use picture::Picture;
+pub use reorder::{Moved, Reorder};
 pub use scrollbar::{Name, Scrollbar};
 pub use shadow::shadow_around;
 pub use slider::{Slide, Slider, SliderState, wheel_steps};
 pub use stack::stack;
 pub use text_button::{Look, TextButton};
 pub use tile::{Place, TILE_TEXT, Tile};
+pub use tinted::tinted;
 pub use track_row::{Columns, Name as RowName, RowActions, RowEdit, TrackRow};
 pub use veiled_tile::VeiledTile;
 pub use virtual_rows::{VirtualRows, reveal};

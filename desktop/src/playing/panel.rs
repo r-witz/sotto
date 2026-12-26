@@ -1,0 +1,76 @@
+//! The panel on the right, with the queue or the lyrics.
+use super::lyrics::Lyrics;
+use super::queue::QueueList;
+use super::{Place, Side, Stage};
+use crate::shared::{icons, texts};
+use crate::theme::{Theme, shadows};
+use crate::ui::{IconButton, Segments, shadow_around};
+use gpui::{App, Context, Entity, FocusHandle, IntoElement, Render, Role, StyleRefinement, Window, div, prelude::*, px};
+
+pub struct Panel {
+    queue: Entity<QueueList>,
+    lyrics: Entity<Lyrics>,
+}
+
+impl Panel {
+    pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        cx.observe(&Stage::entity(cx), |_, _, cx| cx.notify()).detach();
+        Self { queue: cx.new(|cx| QueueList::new(Place::Frame, cx)), lyrics: cx.new(|cx| Lyrics::new(Place::Frame, window, cx)) }
+    }
+
+    /// The list that is shown, for the arrow keys.
+    pub fn focus(&self, cx: &App) -> FocusHandle {
+        match Stage::last(cx) {
+            Side::Queue => self.queue.read(cx).focus().clone(),
+            Side::Lyrics => self.lyrics.read(cx).focus().clone(),
+        }
+    }
+}
+
+impl Render for Panel {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let theme = Theme::get(cx);
+        let (sizes, colours) = (theme.sizes, theme.colours);
+        let side = Stage::last(cx);
+        let choose = |index: usize, _: &mut Window, cx: &mut App| Stage::show_in_panel([Side::Queue, Side::Lyrics][index], cx);
+        let segments = Segments::new(
+            "panel-side",
+            texts::player_up_next_and_lyrics(),
+            [texts::player_up_next(), texts::player_lyrics()],
+            if side == Side::Queue { 0 } else { 1 },
+            choose,
+        );
+        let full = StyleRefinement::default().size_full();
+        let shadow = shadows(colours.shadow_floating).into_iter().filter(|shadow| shadow.inset).collect();
+        div()
+            .id("panel")
+            .role(Role::Region)
+            .aria_label(texts::player_up_next_and_lyrics())
+            .occlude()
+            .relative()
+            .size_full()
+            .rounded(px(sizes.panel_radius))
+            .bg(colours.glass)
+            .shadow(shadow)
+            .flex()
+            .flex_col()
+            .child(shadow_around(px(sizes.panel_radius), colours.shadow_floating))
+            .child(
+                div()
+                    .flex_none()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .pt(px(14.))
+                    .pr(px(10.))
+                    .pb(px(8.))
+                    .pl(px(14.))
+                    .child(div().w(px(276.)).child(segments))
+                    .child(IconButton::new("close-panel", icons::CLOSE, texts::player_close_panel()).action(|_, _, cx| Stage::turn_panel(cx))),
+            )
+            .child(div().flex_1().min_h_0().map(|body| match side {
+                Side::Queue => body.child(self.queue.clone().cached(full)),
+                Side::Lyrics => body.child(self.lyrics.clone().cached(full)),
+            }))
+    }
+}

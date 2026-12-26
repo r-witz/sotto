@@ -1,4 +1,5 @@
 //! Buttons: round ones with an icon, and the big one with a word.
+use super::bars::bars_of;
 use super::control::{Action, control};
 use super::icon::{Icon, icon};
 use crate::shared::tokens::effects;
@@ -21,6 +22,8 @@ pub enum Ground {
     Dark,
     /// The play button of the player bar.
     Play,
+    /// The play button of "Now playing", in the accent colour.
+    Accent,
 }
 
 /// A round button with an icon.
@@ -36,6 +39,8 @@ pub struct IconButton {
     off: bool,
     bright: bool,
     stop: bool,
+    waits: bool,
+    pressed: Option<bool>,
     action: Option<Action>,
 }
 
@@ -53,6 +58,8 @@ impl IconButton {
             off: false,
             bright: false,
             stop: true,
+            waits: false,
+            pressed: None,
             action: None,
         }
     }
@@ -79,9 +86,19 @@ impl IconButton {
         self.stop = stop;
         self
     }
+    /// For a button that opens something and closes it again. Its colours stay as they are.
+    pub fn pressed(mut self, pressed: bool) -> Self {
+        self.pressed = Some(pressed);
+        self
+    }
     /// Dimmed and without effect.
     pub fn off(mut self, off: bool) -> Self {
         self.off = off;
+        self
+    }
+    /// Shows the moving bars instead of the icon.
+    pub fn waits(mut self, waits: bool) -> Self {
+        self.waits = waits;
         self
     }
     pub fn action(mut self, action: impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static) -> Self {
@@ -106,10 +123,10 @@ impl RenderOnce for IconButton {
             }
             Ground::Dark => (icon_scale, mix(theme.colours.tile_button, theme.colours.tile_button_hover, state.hover), theme.colours.tile_text),
             Ground::Glass => (icon_scale, theme.colours.badge, theme.colours.text),
-            Ground::Play => {
+            Ground::Play | Ground::Accent => {
                 let scale =
                     1. + (effects::PLAY_HOVER_SCALE - 1.) * state.hover - (effects::PLAY_HOVER_SCALE - effects::PLAY_PRESS_SCALE) * state.press;
-                let (ground, icon) = play_colours(&theme, state.hover);
+                let (ground, icon) = play_colours(&theme, theme.light || self.ground == Ground::Accent, state.hover);
                 (scale, ground, icon)
             }
         };
@@ -128,15 +145,20 @@ impl RenderOnce for IconButton {
             .flex()
             .items_center()
             .justify_center()
-            .child(icon(self.icon, self.icon_size * scale, colour));
+            .child(if self.waits {
+                bars_of(f32::from(self.icon_size) * 0.75, true, colour, cx).into_any_element()
+            } else {
+                icon(self.icon, self.icon_size * scale, colour).into_any_element()
+            });
         circle = match self.ground {
             Ground::Frosted => circle.shadow(shadows(theme.colours.shadow_round)),
             Ground::Card if self.on != Some(true) => circle.shadow(shadows(theme.colours.shadow_card)),
             Ground::Glass if self.on != Some(true) => circle.backdrop_blur(px(effects::ROUND_BLUR)).shadow(shadows(theme.colours.shadow_badge)),
+            Ground::Accent => circle.shadow(shadows(theme.colours.shadow_play_now)),
             _ => circle,
         };
         let mut root = div().id(self.id).relative().flex_none().size(self.size).role(Role::Button).aria_label(self.label);
-        if let Some(on) = self.on {
+        if let Some(on) = self.on.or(self.pressed) {
             root = root.aria_toggled(if on { Toggled::True } else { Toggled::False });
         }
         if self.off {
@@ -209,10 +231,10 @@ impl RenderOnce for MainButton {
     }
 }
 
-/// The ground and the icon of the play button in the player bar. It has the accent colour only on the light theme.
-fn play_colours(theme: &Theme, hover: f32) -> (Rgba, Rgba) {
+/// The ground and the icon of a play button. That of the player bar has the accent colour only on the light theme.
+fn play_colours(theme: &Theme, accent: bool, hover: f32) -> (Rgba, Rgba) {
     let Accent { fill, on_fill, .. } = theme.accent;
-    if theme.light {
+    if accent {
         (brighter(fill, 1. + (effects::MAIN_HOVER_BRIGHTNESS - 1.) * hover), on_fill)
     } else {
         (mix(theme.colours.fill2, theme.colours.track, hover), theme.colours.text)

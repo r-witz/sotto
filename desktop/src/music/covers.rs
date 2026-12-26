@@ -59,6 +59,8 @@ pub struct Covers {
     rests: Cell<Option<Instant>>,
     /// Pictures on their way to the graphics card.
     sending: RefCell<Vec<Arc<RenderImage>>>,
+    /// While the page changes its width in every frame, covers keep the size that they have.
+    pub holding: Cell<bool>,
 }
 
 struct Held {
@@ -94,6 +96,7 @@ impl Covers {
             fresh: Cell::new(0),
             rests: Cell::new(None),
             sending: RefCell::default(),
+            holding: Cell::new(false),
         }
     }
 
@@ -109,6 +112,11 @@ impl Covers {
         }
         if self.rests() {
             return Self::other_size(&mut held, cover, view, now);
+        }
+        if self.holding.get()
+            && let Some(other) = Self::other_size(&mut held, cover, view, now)
+        {
+            return Some(other);
         }
         let asked = side <= SMALL && self.waiting.borrow().get(&cover).is_some_and(|views| views.contains(&(view, side)));
         match if asked { Poll::Pending } else { self.sotto.cover(cover, side) } {

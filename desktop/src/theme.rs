@@ -1,6 +1,8 @@
 //! The look of the app now: colours, sizes and type of the shared design, and the accent colours of the cover.
 use crate::shared::tokens::{self, Shadow, Sizes, TypeStyle, Types};
-use gpui::{App, BoxShadow, FontFeatures, FontWeight, Global, Pixels, Rgba, Styled, WindowAppearance, px};
+use gpui::{App, BoxShadow, FontFeatures, FontWeight, Global, Pixels, Rgba, Styled, WindowAppearance, px, rgb};
+use sotto::Look;
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::LazyLock;
 
@@ -15,6 +17,12 @@ pub struct Accent {
     pub text: Rgba,
     /// What is written on `fill`.
     pub on_fill: Rgba,
+}
+
+impl From<&Look> for Accent {
+    fn from(look: &Look) -> Self {
+        Self { fill: rgb(look.fill()), line: rgb(look.line()), text: rgb(look.text()), on_fill: rgb(look.on_fill()) }
+    }
 }
 
 /// What the user chose in the settings.
@@ -51,12 +59,24 @@ pub struct Theme {
 struct Active {
     theme: Rc<Theme>,
     choice: Choice,
+    /// The theme of a part of the window, while that part is drawn. See [`tinted`](crate::ui::tinted).
+    own: RefCell<Option<Rc<Theme>>>,
 }
 impl Global for Active {}
 
 impl Theme {
     pub fn get(cx: &App) -> Rc<Theme> {
-        cx.global::<Active>().theme.clone()
+        let active = cx.global::<Active>();
+        active.own.borrow().clone().unwrap_or_else(|| active.theme.clone())
+    }
+
+    /// Draws a part of the window that has another accent than the rest.
+    pub fn with_accent<R>(accent: Accent, cx: &mut App, draw: impl FnOnce(&mut App) -> R) -> R {
+        let theme = Rc::new(Theme { accent, ..(*Theme::get(cx)).clone() });
+        let before = cx.global::<Active>().own.replace(Some(theme));
+        let drawn = draw(cx);
+        cx.global::<Active>().own.replace(before);
+        drawn
     }
 
     pub fn init(choice: Choice, cx: &mut App) {
@@ -70,7 +90,7 @@ impl Theme {
             types: &tokens::WIDE_TYPES,
             accent: neutral(light),
         });
-        cx.set_global(Active { theme, choice });
+        cx.set_global(Active { theme, choice, own: RefCell::default() });
     }
 
     /// Follows the system when the user wants that. True when the theme is now a different one.

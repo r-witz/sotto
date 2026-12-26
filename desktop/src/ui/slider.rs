@@ -39,6 +39,12 @@ impl SliderState {
     pub fn new(cx: &mut Context<Self>) -> Self {
         Self { focus: cx.focus_handle(), held: None, over: None, grown: Glide::new(0.), bounds: Rc::default() }
     }
+
+    /// How long the line was when it was drawn for the last time.
+    pub fn length(&self) -> Pixels {
+        let size = self.bounds.get().size;
+        size.width.max(size.height)
+    }
 }
 
 #[derive(IntoElement)]

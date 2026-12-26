@@ -1,10 +1,11 @@
 //! The volume button and its slider, which opens under the pointer.
+use super::Place;
 use crate::music::Music;
 use crate::shared::tokens::durations;
 use crate::shared::{icons, texts};
 use crate::theme::{Theme, Typed, shadows};
-use crate::ui::motion::{Glide, ease};
-use crate::ui::{IconButton, Slide, Slider, SliderState, wheel_steps};
+use crate::ui::motion::{Glide, ease, settle};
+use crate::ui::{Ground, IconButton, Slide, Slider, SliderState, wheel_steps};
 use gpui::{Context, Entity, IntoElement, Render, Window, div, prelude::*, px};
 use sotto::Event;
 
@@ -12,21 +13,23 @@ use sotto::Event;
 const STEP: f32 = 0.04;
 
 pub struct Volume {
+    place: Place,
     slider: Entity<SliderState>,
     over_button: bool,
     over_slider: bool,
     shown: Glide,
+    moved: Glide,
 }
 
 impl Volume {
-    pub fn new(cx: &mut Context<Self>) -> Self {
+    pub fn new(place: Place, cx: &mut Context<Self>) -> Self {
         cx.subscribe(&Music::entity(cx), |_, _, event, cx| {
             if matches!(event, Event::Player | Event::Outputs) {
                 cx.notify();
             }
         })
         .detach();
-        Self { slider: cx.new(SliderState::new), over_button: false, over_slider: false, shown: Glide::new(0.) }
+        Self { place, slider: cx.new(SliderState::new), over_button: false, over_slider: false, shown: Glide::new(0.), moved: Glide::new(0.) }
     }
 
     /// Sets the volume, and takes back the mute.
@@ -53,8 +56,10 @@ impl Render for Volume {
         let slider = self.slider.read(cx);
         let by_key = slider.focus.is_focused(window) && window.last_input_was_keyboard();
         let open = self.over_button || self.over_slider || slider.held.is_some() || by_key;
-        self.shown.go(if open { 1. } else { 0. }, durations::VOLUME_FADE, ease, cx);
-        let shown = self.shown.draw(window);
+        let goal = if open { 1. } else { 0. };
+        self.shown.go(goal, durations::VOLUME_FADE, ease, cx);
+        self.moved.go(goal, durations::VOLUME_MOVE, settle, cx);
+        let (shown, moved) = (self.shown.draw(window), self.moved.draw(window));
 
         let this = cx.entity();
         let glyph = if volume == 0. {
@@ -66,12 +71,17 @@ impl Render for Volume {
         };
         let button = IconButton::new("mute", glyph, if player.muted { texts::player_unmute() } else { texts::player_mute() })
             .action(move |_, _, cx| Music::library(cx).set_muted(!player.muted));
+        // On the page the button is at the top, so the slider opens below it.
+        let on_page = self.place == Place::Page;
+        let side = if on_page { sizes.now_side_button } else { sizes.icon_button };
+        let button = if on_page { button.size(side, 20.).ground(Ground::Frosted) } else { button };
+        let gap = px(side + 8. - 6. * (1. - moved));
         // It stays in the tree while it is closed, so that the keyboard can reach it, but the pointer goes through it then.
         let popup = div()
             .id("volume-popup")
             .absolute()
-            .left(px((sizes.icon_button - sizes.volume_width) / 2.))
-            .bottom(px(sizes.icon_button + 8. - 6. * (1. - shown)))
+            .left(px((side - sizes.volume_width) / 2.))
+            .map(|popup| if on_page { popup.top(gap) } else { popup.bottom(gap) })
             .w(px(sizes.volume_width))
             .h(px(sizes.volume_height))
             .opacity(shown)
@@ -103,7 +113,7 @@ impl Render for Volume {
                 ),
             )
             // Bridges the gap to the button, so that the way there does not close it.
-            .child(div().absolute().left_0().right_0().bottom(px(-14.)).h(px(14.)));
+            .child(div().absolute().left_0().right_0().h(px(14.)).map(|bridge| if on_page { bridge.top(px(-14.)) } else { bridge.bottom(px(-14.)) }));
         div()
             .id("volume-area")
             .relative()
