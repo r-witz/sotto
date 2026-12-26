@@ -8,8 +8,9 @@ import { closeOverlay } from '$/ui/overlay.svelte';
 let { data }: { data: Source } = $props();
 
 async function signOut() {
+  const from = data; // gone when the dialog is
   closeOverlay();
-  await library.api.signOut(data);
+  await library.api.signOut(from);
   if (library.folders.length) await library.api.useFiles();
 }
 </script>

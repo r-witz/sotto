@@ -26,7 +26,9 @@ const PATIENCE = 120;
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 /** The open player lies over the page. It has an address of its own, so that Back closes it. */
 const PLAYER = '/now';
-const address = () => decodeURI(location.pathname).slice(BASE.length) || '/';
+/** The page that an address of this app means. */
+export const pathOf = ({ pathname }: { pathname: string }): string => decodeURI(pathname).slice(BASE.length) || '/';
+const address = () => pathOf(location);
 /** The address of the page, also while the player covers it. */
 const pathNow = (): string => (address() === PLAYER ? (history.state?.page ?? '/') : address());
 const newKey = () => Math.random().toString(36).slice(2);
@@ -135,7 +137,7 @@ class Router {
     const link = (event.target as Element).closest('a');
     if (!link || link.origin !== location.origin || link.target || link.hasAttribute('download')) return;
     event.preventDefault();
-    this.go(decodeURI(link.pathname).slice(BASE.length), { from: link, replace: link.dataset.replace !== undefined });
+    this.go(pathOf(link), { from: link, replace: link.dataset.replace !== undefined });
   }
 
   get title(): string { return this.shown?.page.title(this.shown.data) ?? appName; }

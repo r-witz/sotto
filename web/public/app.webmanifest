@@ -1,9 +1,19 @@
 {
+  "id": ".",
   "name": "Sotto",
   "short_name": "Sotto",
+  "description": "Plays your own music: from a folder, Plex, Navidrome or Jellyfin.",
+  "lang": "en",
+  "categories": ["music"],
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
+  "launch_handler": { "client_mode": "focus-existing" },
+  "shortcuts": [
+    { "name": "Search", "url": "search", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Albums", "url": "albums", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Playlists", "url": "playlists", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ],
   "background_color": "#0a0a0c",
   "theme_color": "#0a0a0c",
   "icons": [

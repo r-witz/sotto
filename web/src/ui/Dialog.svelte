@@ -11,7 +11,8 @@ const { component: Content, label, small, data } = $derived(dialog);
 let element: HTMLElement;
 function open(dialog: HTMLElement) {
   element = dialog;
-  const first = layout.phone ? null : element.querySelector<HTMLElement>('input');
+  // The first field that is still empty. On a phone the keyboard would hide the rest.
+  const first = layout.phone ? null : [...element.querySelectorAll('input')].find(({ value }) => !value);
   (first ?? element).focus({ preventScroll: true });
 }
 function key(event: KeyboardEvent) {
