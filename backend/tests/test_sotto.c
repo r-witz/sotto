@@ -770,7 +770,16 @@ static void all_formats(void) {
     sotto_track t = { 0 };
     CHECK(sotto_get_tracks(s, &id, 1, &t) == 1 && !strcmp(t.title, "Guess") && (t.length < 99700 || t.length > 100300), "%u ms: this file tests nothing",
         t.length);
+    // Nothing is measured while equal loudness is off.
+    sotto_sound sound;
+    sotto_get_sound(s, &sound);
+    sound.same_volume = 0;
+    sotto_set_sound(s, &sound);
     sotto_measure(s, 1);
+    usleep(500000);
+    CHECK(sotto_get_tracks(s, &id, 1, &t) == 1 && (t.length < 99700 || t.length > 100300), "%u ms", t.length);
+    sound.same_volume = 1;
+    sotto_set_sound(s, &sound);
     WAIT(&f, 60000, sotto_get_tracks(s, &id, 1, &t) == 1 && t.length >= 99900 && t.length <= 100100); // a thread of low priority
     CHECK(f.count[SOTTO_EVENT_LIBRARY] > 0);
     sotto_close(s);
@@ -1853,7 +1862,7 @@ int main(int argc, char **argv) {
     if (!strcmp(only, "write") && argc > 2) write_version(argv[2]);
     part(only, "versions", versions, 29);
     part(only, "daily", daily_use, 87);
-    if (!system("ffmpeg -version > /dev/null 2>&1")) part(only, "formats", all_formats, 87); else printf("no ffmpeg here: the formats were not tested\n");
+    if (!system("ffmpeg -version > /dev/null 2>&1")) part(only, "formats", all_formats, 88); else printf("no ffmpeg here: the formats were not tested\n");
     part(only, "moved", moved_or_deleted, 12);
     part(only, "covers", covers_change, 29);
     part(only, "refused", covers_refused, 47);

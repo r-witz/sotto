@@ -165,7 +165,8 @@ SOTTO_API void sotto_close(sotto *s);
 SOTTO_API void sotto_rest(sotto *s);
 // Tells the library whether it may measure how loud tracks are, for same_volume in sotto_sound. Call it with 1 while the
 // device is charging or idle, and with 0 when that ends. Only local files that do not state their loudness are measured,
-// including those that a later scan finds. Does nothing in manual mode, where reading a whole track would block
+// once each, including those that a later scan finds. It uses at most a third of one processor core, and
+// nothing while same_volume is off. Does nothing in manual mode, where reading a whole track would block
 // everything else.
 SOTTO_API void sotto_measure(sotto *s, int32_t allowed);
 // Manual mode: works for at most about budget milliseconds. Returns the number of milliseconds after which it wants to

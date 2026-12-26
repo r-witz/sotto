@@ -45,6 +45,9 @@ static inline v2 run(const ae_biquad *q, memory *m, v2 x) {
     return y;
 }
 
+// In silence the filters approach 0 without reaching it, and calculating with denormal numbers takes up to 60 times as long.
+static v2 settled(v2 x) { return (v2)((i2)x & (((v2)((i2)x & INT64_MAX)) > 1e-30)); }
+
 // Weighted energy of channels c and c + 1 over n frames. Also raises the peak.
 static double energy(ae_loudness *l, const double *x, size_t n, uint32_t c) {
     memory a = l->m[c / 2][0], b = l->m[c / 2][1];
@@ -60,8 +63,8 @@ static double energy(ae_loudness *l, const double *x, size_t n, uint32_t c) {
         v2 y = run(&high, &b, run(&shelf, &a, (v2)((i2)v & fine)));
         sum += y * y;
     }
-    l->m[c / 2][0] = a;
-    l->m[c / 2][1] = b;
+    l->m[c / 2][0] = (memory){settled(a.s1), settled(a.s2)};
+    l->m[c / 2][1] = (memory){settled(b.s1), settled(b.s2)};
     l->peak = fmax(peak[0], peak[1]);
     return sum[0] * l->weight[c] + sum[1] * l->weight[c + 1];
 }

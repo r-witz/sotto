@@ -108,8 +108,9 @@ AE_API uint64_t ae_source_damaged_frames(const ae_source *source);
 // on.
 AE_API void ae_source_interrupt(ae_source *source, int on);
 // Reads the whole source and measures it as EBU R128 does. lufs is -HUGE_VAL for silence. peak is the largest sample.
-// The source is back at its start afterwards. This takes a while; ae_source_interrupt ends it early.
-AE_API ae_result ae_source_loudness(ae_source *source, double *lufs, double *peak);
+// The source is back at its start afterwards. This takes a while; ae_source_interrupt ends it early. rest, if not NULL, is
+// called after each second of sound and may sleep.
+AE_API ae_result ae_source_loudness(ae_source *source, double *lufs, double *peak, void (*rest)(void *user), void *user);
 
 // ---------------------------------------------------------------------------------------------------------------
 // Player

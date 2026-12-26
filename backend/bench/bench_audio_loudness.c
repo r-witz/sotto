@@ -13,7 +13,7 @@ int main(int argc, char **argv) {
         float *x = malloc(2048 * i.channels * sizeof *x);
         for (int r = 0; r < 5; r++) {
             double t = now_s();
-            ae_source_loudness(s, &lufs, &peak);
+            ae_source_loudness(s, &lufs, &peak, NULL, NULL);
             all[r] = now_s() - t;
             size_t got;
             ae_source_seek(s, 0);

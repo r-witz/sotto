@@ -748,6 +748,7 @@ static void close_all(sotto *s) {
     so_free(s->device_name);
     so_cond_free(&s->more);
     so_cond_free(&s->rested);
+    so_cond_free(&s->measure_wake);
     so_mutex_free(&s->lock);
     so_mutex_free(&s->next);
     so_cond_free(&s->job_more);
@@ -845,6 +846,7 @@ SOTTO_API int32_t sotto_open(const sotto_config *config, sotto **out) {
     so_cond_init(&s->job_done);
     so_cond_init(&s->more);
     so_cond_init(&s->rested);
+    so_cond_init(&s->measure_wake);
     if (c.host) s->host = *c.host;
     s->files = s->host.files ? s->host.files : &so_system_files;
 #if defined(SO_NO_THREADS)

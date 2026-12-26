@@ -204,7 +204,8 @@ struct sotto {
     // measure: the app allows it. measuring: the thread runs. measure_ended: it is over and can be joined.
     // measure_more: tracks came in since it began.
     bool measure, measuring, measure_ended, measure_more;
-    volatile bool measure_stop;
+    volatile bool measure_stop;     // written with the lock
+    so_cond measure_wake;           // measure_stop is set
     so_thread measurer;
 
     // For this source only: a change of source empties it.
@@ -268,6 +269,7 @@ bool so_mend_waits(const sotto *s); // with the lock
 void so_helper_stop(sotto *s);      // after the scan was freed
 void so_server_turn(sotto *s, u32 todo);
 void so_measure_turn(sotto *s);
+void so_measure_stop(sotto *s); // from any thread, with the lock
 void so_measure_end(sotto *s);
 // For the player: opens a track of this source.
 i32 so_place_sound(so_place *p, sotto_id track, const volatile bool *stop, so_sound_in *out);

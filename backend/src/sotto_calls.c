@@ -495,6 +495,8 @@ SOTTO_API void sotto_set_sound(sotto *s, const sotto_sound *sound) {
     so_enter(s);
     s->sound = v;
     so_set_setting(s, 's', "sound", text, (u32)n);
+    if (!v.same_volume) so_measure_stop(s);
+    so_poke(s, DO_MEASURE);
     so_leave(s);
     so_player_set_sound(s->player, &v);
     so_unlock(&s->order);
@@ -510,7 +512,7 @@ SOTTO_API void sotto_set_metered(sotto *s, int32_t metered) {
 SOTTO_API void sotto_measure(sotto *s, int32_t allowed) {
     so_enter(s);
     s->measure = allowed != 0;
-    if (!allowed) so_flag(&s->measure_stop, s->measuring);
+    if (!allowed) so_measure_stop(s);
     so_poke(s, DO_MEASURE);
     so_leave(s);
 }

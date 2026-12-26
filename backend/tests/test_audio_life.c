@@ -2,7 +2,7 @@
 // nothing to do, and the position that is really heard.
 // usage: test_life CORPUS_DIR
 #define _GNU_SOURCE
-#include "../src/audio.h"
+#include "../src/audio_in.h"
 #include <dirent.h>
 #include <math.h>
 #include <pthread.h>
@@ -164,7 +164,7 @@ static void sources_stop(void) {
         ae_result r = AE_OK;
         if (what == 0) while ((r = ae_source_read(s, x, 4096, AE_F32, &got)) == AE_OK) {}
         else if (what == 1) { r = ae_source_seek(s, i.frames - 2000); if (r == AE_OK) r = ae_source_read(s, x, 4096, AE_F32, &got); }
-        else r = ae_source_loudness(s, &lufs, &peak);
+        else r = ae_source_loudness(s, &lufs, &peak, NULL, NULL);
         CHECK(r == AE_ERR_STOPPED, "%d: %s", what, ae_result_text(r));
         CHECK(wall() - t0 < 0.5, "%d: took %g s", what, wall() - t0);
         pthread_join(t, NULL);
@@ -172,7 +172,7 @@ static void sources_stop(void) {
         k.stuck_at = SIZE_MAX;
         ae_source_interrupt(s, 0);
         CHECK(ae_source_seek(s, 1000) == AE_OK && ae_source_read(s, x, 4096, AE_F32, &got) == AE_OK && got, "%d: not usable afterwards", what);
-        CHECK(ae_source_loudness(s, &lufs, &peak) == AE_OK && peak > 0, "%d: loudness afterwards", what);
+        CHECK(ae_source_loudness(s, &lufs, &peak, NULL, NULL) == AE_OK && peak > 0, "%d: loudness afterwards", what);
         ae_source_close(s);
         CHECK(atomic_load(&k.closed), "not closed");
         free(k.bytes);
@@ -653,10 +653,28 @@ static void loudness_of_four(void) {
         int16_t *x = (int16_t *)(void *)(w + 44);
         for (int i = 0; i < FRAMES; i++) for (int c = 0; c < 4; c++) x[i * 4 + c] = c / 2 == back ? (int16_t)lrint(8000 * sin(2 * M_PI * 997 * i / 48000)) : 0;
         ae_source *s;
-        CHECK(ae_source_open_memory(w, sizeof w, &s) == AE_OK && ae_source_loudness(s, &lufs[back], &peak) == AE_OK, "four channels");
+        CHECK(ae_source_open_memory(w, sizeof w, &s) == AE_OK && ae_source_loudness(s, &lufs[back], &peak, NULL, NULL) == AE_OK, "four channels");
         ae_source_close(s);
     }
     CHECK(fabs(lufs[1] - lufs[0] - 10 * log10(1.41)) < 0.01, "behind %.2f LUFS, in front %.2f", lufs[1], lufs[0]);
+}
+
+// Silence after music takes no longer to measure than the music, and changes nothing.
+static void loudness_of_silence(void) {
+    enum { RATE = 48000, SECONDS = 20 };
+    static double x[RATE * 2], nothing[RATE * 2];
+    for (int i = 0; i < RATE * 2; i++) x[i] = 0.1 * sin(i * 0.1);
+    ae_loudness *l = ae_loudness_new(RATE, 2);
+    double peak, took[2] = { 0 }, lufs[2];
+    for (int quiet = 0; quiet < 2; quiet++) {
+        double start = worked();
+        for (int i = 0; i < SECONDS; i++) CHECK(ae_loudness_add(l, quiet ? nothing : x, RATE), "no memory");
+        took[quiet] = worked() - start;
+        lufs[quiet] = ae_loudness_result(l, &peak);
+    }
+    ae_loudness_free(l);
+    CHECK(took[1] < took[0] * 3, "silence took %.1f ms, music %.1f ms", took[1] * 1e3, took[0] * 1e3);
+    CHECK(fabs(lufs[1] - lufs[0]) < 0.05, "%.3f LUFS with silence, %.3f without", lufs[1], lufs[0]);
 }
 
 int main(int argc, char **argv) {
@@ -666,6 +684,7 @@ int main(int argc, char **argv) {
     far_jumps("q_00.aac", 1024);
     sources_stop();
     loudness_of_four();
+    loudness_of_silence();
     players_do_not_wait();
     lets_go();
     lets_go_at_any_moment();

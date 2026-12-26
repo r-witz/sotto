@@ -363,16 +363,18 @@ ae_result ae_source_seek(ae_source *s, uint64_t frame) {
     return AE_OK;
 }
 
-ae_result ae_source_loudness(ae_source *s, double *lufs, double *peak) {
+ae_result ae_source_loudness(ae_source *s, double *lufs, double *peak, void (*rest)(void *user), void *user) {
     if (!s || !lufs || !peak) return AE_ERR_ARGUMENT;
     enum { N = 2048 };
     uint32_t ch = s->d.info.channels;
     double *buf = malloc(sizeof(double) * N * ch);
     ae_loudness *l = ae_loudness_new(s->d.info.rate, ch);
     ae_result r = buf && l ? ae_source_seek(s, 0) : AE_ERR_MEMORY;
-    size_t got;
-    while (r == AE_OK && (r = ae_source_read(s, buf, N, AE_F64, &got)) == AE_OK)
+    size_t got, since = 0;
+    while (r == AE_OK && (r = ae_source_read(s, buf, N, AE_F64, &got)) == AE_OK) {
         if (!ae_loudness_add(l, buf, got)) r = AE_ERR_MEMORY;
+        if (rest && (since += got) >= s->d.info.rate) { rest(user); since = 0; }
+    }
     if (r == AE_END) {
         *lufs = ae_loudness_result(l, peak);
         r = ae_source_seek(s, 0);
