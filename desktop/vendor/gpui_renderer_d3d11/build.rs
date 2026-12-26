@@ -61,15 +61,11 @@ fn main() {
                 .unwrap_or_else(|e| panic!("Failed to write {}: {e}", digest_path.display()));
         }
 
+        // The renderer compiles them when it starts: see `shader_bytes`.
         #[cfg(not(windows))]
-        if debug_assertions {
+        {
+            let _ = debug_assertions;
             write_placeholder_shaders(&out_dir);
-        } else {
-            panic!(
-                "Release builds for Windows compile shaders with fxc.exe, which only runs on Windows. \
-                 Set GPUI_SHADERS_DIR to a directory containing the .cso files (matching shader digest \
-                 {expected_digest}) from gpui_renderer_d3d11's OUT_DIR in a Windows build."
-            );
         }
     }
 }

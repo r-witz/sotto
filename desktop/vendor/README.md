@@ -16,4 +16,8 @@ The parts of GPUI for Windows, from the same revision. The first commit of each 
 what is ours. In `Cargo.toml` the values are written out that GPUI has in its workspace. None of the changes is in GPUI: its main branch was searched on
 26 December 2026. `docs/windows.md` says how to build with them.
 
+**Shaders are compiled when the app starts** (`gpui_renderer_d3d11`: `build.rs`, `src/directx_renderer.rs`). GPUI compiles them during the build with Microsoft's
+`fxc.exe`, or takes ready-made ones, which do not exist for this revision. So a release could not be built on Linux. Can go when releases are built on Windows, or
+when GPUI has ready-made shaders for the revision that the app uses.
+
 GPUI belongs to its authors and is under the Apache License 2.0, see `LICENSE-APACHE` in each folder.

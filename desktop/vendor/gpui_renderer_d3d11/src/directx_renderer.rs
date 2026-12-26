@@ -2008,7 +2008,7 @@ pub(crate) mod shader_resources {
         };
     }
 
-    pub(crate) fn shader_bytes(module: ShaderModule, stage: ShaderStage) -> Result<&'static [u8]> {
+    fn embedded(module: ShaderModule, stage: ShaderStage) -> Result<&'static [u8]> {
         let bytes: &'static [u8] = match (module, stage) {
             (ShaderModule::Quad, ShaderStage::Vertex) => compiled_shader!("quad_vs"),
             (ShaderModule::Quad, ShaderStage::Fragment) => compiled_shader!("quad_ps"),
@@ -2063,5 +2063,115 @@ pub(crate) mod shader_resources {
             "gpui_renderer_d3d11 was built without compiled shaders; see build.rs"
         );
         Ok(bytes)
+    }
+
+    /// The shaders, compiled at the first use by the d3dcompiler_47.dll that belongs to Windows 10 and 11. fxc.exe, which
+    /// compiles them during a build on Windows, only comes with Microsoft's SDK.
+    static COMPILED: std::sync::OnceLock<Result<Vec<Vec<u8>>, String>> = std::sync::OnceLock::new();
+    const SOURCE: &str = include_str!("shaders.hlsl");
+    /// In the order of `ShaderModule`.
+    const NAMES: [&str; 11] = [
+        "quad",
+        "opaque_quad",
+        "shadow",
+        "underline",
+        "path_tile",
+        "monochrome_sprite",
+        "subpixel_sprite",
+        "polychrome_sprite",
+        "backdrop_blur_downsample",
+        "backdrop_blur_gaussian",
+        "backdrop_blur_composite",
+    ];
+
+    pub(crate) fn shader_bytes(module: ShaderModule, stage: ShaderStage) -> Result<&'static [u8]> {
+        match COMPILED.get_or_init(compile_all) {
+            Ok(all) => Ok(&all[module as usize * 2 + stage as usize]),
+            // Without that file: those from the build, if it had any.
+            Err(error) => {
+                log::error!("{error}");
+                embedded(module, stage)
+            }
+        }
+    }
+
+    type D3DCompile = unsafe extern "system" fn(
+        *const core::ffi::c_void,
+        usize,
+        windows::core::PCSTR,
+        *const core::ffi::c_void,
+        *mut core::ffi::c_void,
+        windows::core::PCSTR,
+        windows::core::PCSTR,
+        u32,
+        u32,
+        *mut Option<windows::Win32::Graphics::Direct3D::ID3DBlob>,
+        *mut Option<windows::Win32::Graphics::Direct3D::ID3DBlob>,
+    ) -> windows::core::HRESULT;
+
+    fn compile_all() -> Result<Vec<Vec<u8>>, String> {
+        use windows::Win32::System::LibraryLoader::{
+            GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
+        };
+        let compile: D3DCompile = unsafe {
+            let library = LoadLibraryExW(
+                windows::core::w!("d3dcompiler_47.dll"),
+                None,
+                LOAD_LIBRARY_SEARCH_SYSTEM32,
+            )
+            .map_err(|e| format!("d3dcompiler_47.dll cannot be loaded: {e}"))?;
+            std::mem::transmute(
+                GetProcAddress(library, windows::core::s!("D3DCompile"))
+                    .ok_or("D3DCompile is missing")?,
+            )
+        };
+        std::thread::scope(|scope| {
+            let jobs: Vec<_> = NAMES
+                .iter()
+                .flat_map(|name| [(name, "vertex", "vs_4_1"), (name, "fragment", "ps_4_1")])
+                .map(|(name, stage, profile)| {
+                    scope.spawn(move || compile_one(compile, &format!("{name}_{stage}"), profile))
+                })
+                .collect();
+            jobs.into_iter()
+                .map(|job| job.join().map_err(|_| "a shader thread died".to_string())?)
+                .collect()
+        })
+    }
+
+    fn compile_one(compile: D3DCompile, entry: &str, profile: &str) -> Result<Vec<u8>, String> {
+        use windows::Win32::Graphics::Direct3D::ID3DBlob;
+        const OPTIMIZATION_LEVEL3: u32 = 1 << 15;
+        let bytes = |blob: &ID3DBlob| unsafe {
+            std::slice::from_raw_parts(blob.GetBufferPointer().cast::<u8>(), blob.GetBufferSize())
+                .to_vec()
+        };
+        let (entry_z, profile_z) = (format!("{entry}\0"), format!("{profile}\0"));
+        let (mut code, mut errors) = (None, None);
+        let result = unsafe {
+            compile(
+                SOURCE.as_ptr().cast(),
+                SOURCE.len(),
+                windows::core::s!("shaders.hlsl"),
+                std::ptr::null(),
+                std::ptr::null_mut(),
+                windows::core::PCSTR(entry_z.as_ptr()),
+                windows::core::PCSTR(profile_z.as_ptr()),
+                OPTIMIZATION_LEVEL3,
+                0,
+                &mut code,
+                &mut errors,
+            )
+        };
+        match code {
+            Some(code) if result.is_ok() => Ok(bytes(&code)),
+            _ => Err(format!(
+                "the shader {entry} was not compiled ({result}): {}",
+                errors
+                    .as_ref()
+                    .map(|e| String::from_utf8_lossy(&bytes(e)).into_owned())
+                    .unwrap_or_default()
+            )),
+        }
     }
 }
