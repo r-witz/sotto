@@ -1,20 +1,14 @@
 //! How the source is doing: whether its server answers, and whether its music is read for the first time.
 use super::Music;
-use gpui::{App, AppContext, Context, Entity, Global, Task};
+use gpui::{App, AppContext, Context, Entity, Global};
 use sotto::{AlbumId, Event, Filter, Item, Sort, Source, TrackId};
-use std::time::Duration;
 
-/// A short gap in the connection is nobody's business.
-const PATIENCE: Duration = Duration::from_secs(5);
-/// How long it waits before it asks a server again that did not answer.
-const AGAIN: Duration = Duration::from_secs(30);
 /// With this many albums, the pages are worth looking at while the rest is still being read.
 const ENOUGH: usize = 12;
 
 pub struct Health {
-    /// The server has not answered for some time.
+    /// The server has not answered for some seconds.
     offline: bool,
-    waiting: Option<Task<()>>,
     /// A scan runs that began without any music.
     first: bool,
     scanning: bool,
@@ -34,7 +28,7 @@ impl Health {
                 }
             })
             .detach();
-            let mut health = Health { offline: false, waiting: None, first: false, scanning: false, empty: true };
+            let mut health = Health { offline: false, first: false, scanning: false, empty: true };
             health.look(true, cx);
             health
         });
@@ -74,26 +68,7 @@ impl Health {
         if !running {
             self.empty = library.list::<TrackId>(Item::Everything, Sort::OWN, Filter::NONE, "").is_empty();
         }
-        (self.scanning, self.first) = (running, first);
-        if new || !lost {
-            (self.offline, self.waiting) = (false, None);
-        }
-        if lost && !self.offline && self.waiting.is_none() {
-            self.waiting = Some(cx.spawn(async move |this, cx| {
-                cx.background_executor().timer(PATIENCE).await;
-                let _ = this.update(cx, |health, cx| {
-                    health.offline = true;
-                    cx.notify();
-                });
-                // This ends as soon as the server answers, because then the task is dropped.
-                loop {
-                    cx.background_executor().timer(AGAIN).await;
-                    if this.update(cx, |_, cx| Music::library(cx).scan(false)).is_err() {
-                        break;
-                    }
-                }
-            }));
-        }
+        (self.scanning, self.first, self.offline) = (running, first, lost);
         if before != (self.first, self.offline, self.empty) {
             cx.notify();
         }

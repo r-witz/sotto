@@ -136,6 +136,8 @@ impl MusicSettings {
             let name = SharedString::from(sources::folder_name(&folder));
             let path = SharedString::from(cut(&folder));
             let detail = wrong.map_or(path, SharedString::from);
+            // There is room for all of the path when it is read out.
+            let spoken = wrong.map_or(folder.display().to_string(), str::to_owned);
             let colour = if wrong.is_some() { theme.colours.danger } else { theme.colours.text2 };
             let remove = IconButton::new(("remove", index), icons::CLOSE, texts::folder_remove(&name)).size(36., 17.);
             let words = div()
@@ -146,7 +148,7 @@ impl MusicSettings {
             div()
                 .id(("folder", index))
                 .role(Role::ListItem)
-                .aria_label(format!("{name}, {detail}"))
+                .aria_label(format!("{name}, {spoken}"))
                 .h(px(sizes.source_row))
                 .flex()
                 .items_center()

@@ -43,6 +43,26 @@ the next track has none, and macOS is not told about shuffle. **Neither part has
 
 On Linux the metadata is sent at once and the cover follows when its file is written, a moment later. While music only plays, nothing is sent.
 
+## Tokens of servers
+
+They are in the keyring of the system (`secrets.rs`): **oo7** on Linux, which GPUI contains anyway, and **keyring 3.6** on Windows and macOS. GPUI has functions
+for this too, but they answer on the main thread, and the library asks from its own thread while the main thread may be waiting for it.
+
+- A Linux desktop without a keyring is common. Then the token goes into a file that only its owner can read, as the library does it by itself.
+- A keyring that is locked asks the user for its password. After a minute without an answer the app goes on, and asks to sign in again.
+- Tried on Linux with GNOME Keyring: signing in, starting again, signing out, and all of that without a keyring. **Never tried on Windows and macOS.** macOS will probably ask
+  again after each new version as long as the app is not signed.
+
+## One copy at a time
+
+The library can be open only once. A second start asks the first over MPRIS to come to the front, and ends. When nobody answers within two seconds, and always on
+Windows and macOS, a small window says that Sotto runs already.
+
+## Messages
+
+One at a time, for 6 seconds, or 10 while a screen reader is active. What can be undone happens on the screen at once, but the library hears of a removed folder
+only when the message is gone: a folder that comes back would have to be read again. Closing the app also counts as gone.
+
 ## Less motion and more contrast
 
 `system.rs` follows the settings of the system: on Linux through the settings portal, which also reports changes, and through the older settings of GNOME.

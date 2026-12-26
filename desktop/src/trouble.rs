@@ -68,16 +68,8 @@ impl Trouble {
             }
             Problem::NO_CONNECTION if source != Source::LOCAL => {
                 if !std::mem::replace(&mut self.lost, true) {
-                    let again = move |_: &mut Window, cx: &mut App| {
-                        let library = Music::library(cx);
-                        let _ = library.scan(false);
-                        match item {
-                            Some(Item::Track(track)) if library.player().track != Some(track) => {
-                                let _ = library.play(track, Some(0), false);
-                            }
-                            _ => library.set_playing(true),
-                        }
-                    };
+                    // The library looks for the server at once when it is asked to play.
+                    let again = |_: &mut Window, cx: &mut App| Music::library(cx).set_playing(true);
                     tell(texts::problem_server_gone(server), texts::problem_try_again(), again, cx);
                 }
             }

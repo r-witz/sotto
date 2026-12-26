@@ -63,7 +63,7 @@ impl ChoiceRow {
             .id(self.id.clone())
             .relative()
             .role(Role::RadioButton)
-            .aria_label(format!("{}, {}", self.name, self.detail))
+            .aria_label(if self.detail.is_empty() { self.name.clone() } else { format!("{}, {}", self.name, self.detail).into() })
             .aria_toggled(self.on.into())
             .aria_position_in_set(at + 1)
             .aria_size_of_set(count);
