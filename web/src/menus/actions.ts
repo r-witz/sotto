@@ -13,11 +13,12 @@ export const addToPlaylist = (place: Place, thing: Thing): MenuItem => ({ large:
 /** Only a server has something to download. */
 export async function downloadItems({ kind, id, name }: Thing): Promise<MenuItem[]> {
   if (!library.source.canDownload) return [];
-  const { api } = library, state = await api.downloadState(kind, id), here = state.tracks > 0 && state.done === state.tracks;
+  const { api } = library, { tracks, done, running } = await api.downloadState(kind, id), here = tracks > 0 && done === tracks;
   return [{
-    large: true, on: here, icon: here ? 'downloaded' : 'download', text: here ? text.menuDownloaded : text.menuDownload,
+    large: true, on: here, icon: here ? 'downloaded' : 'download', text: here ? text.menuDownloaded : running ? text.downloadProgress(done, tracks) : text.menuDownload,
     run: () => {
-      if (here) return void sayChange(text.messageRemovedFromDevice, api.download(kind, id, false));
+      // While it is still on the way, this stops it.
+      if (here || running) return void sayChange(text.messageRemovedFromDevice, api.download(kind, id, false));
       void api.download(kind, id, true);
       say(text.messageDownloading(name));
     },

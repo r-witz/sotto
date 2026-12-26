@@ -20,6 +20,13 @@ async function track(problem: Problem, id: number): Promise<void> {
   say(problem === Problem.NOT_FOUND ? text.problemFileMissing(name) : text.problemBadFile(name));
 }
 
+/** Once per start. */
+function signedOut(): void {
+  const { type } = library.source;
+  if (!asked) say(text.problemSignInAgain(sourceName(type)), async () => (await more.load()).openSignIn(type), text.signInSignIn);
+  asked = true;
+}
+
 /** So long may a track wait for its server before the app looks whether that is still there, in ms. */
 const WAITS = 2000;
 
@@ -29,6 +36,7 @@ function watchServer(): void {
   library.onChange(['player', 'track', 'scan', 'source'], () => {
     const { playing, waiting } = library.api.player, waits = playing && waiting;
     if (!waits) { clearTimeout(timer); timer = 0; } else timer ||= window.setTimeout(library.ask, WAITS);
+    if (library.scan.problem === Problem.SIGN_IN) signedOut();
     if (!library.offline) told = false; else if (waits && !told) { told = true; gone(); }
   });
 }
@@ -37,11 +45,8 @@ const gone = () => say(text.problemServerGone(sourceName(library.source.type)), 
 export function watchProblems(): void {
   watchServer();
   library.api.on('problem', ({ problem, kind, id }) => {
-    if (problem === Problem.SIGN_IN) {
-      const { type } = library.source;
-      if (!asked) say(text.problemSignInAgain(sourceName(type)), async () => (await more.load()).openSignIn(type), text.signInSignIn);
-      asked = true;
-    } else if (problem === Problem.NO_SPACE) say(kind === Kind.TRACK ? text.downloadNoSpace : text.problemDiskFull);
+    if (problem === Problem.SIGN_IN) signedOut();
+    else if (problem === Problem.NO_SPACE) say(kind === Kind.TRACK ? text.downloadNoSpace : text.problemDiskFull);
     else if (kind === Kind.TRACK) void track(problem, id);
   });
 }
