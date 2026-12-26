@@ -145,6 +145,7 @@
   "sotto_get_list": {"gives": "pointer", "takes": ["pointer", "u32", "u32", "u32", "u32", "u32", "text"]},
   "sotto_most_played": {"gives": "pointer", "takes": ["pointer", "u32", "u32"]},
   "sotto_similar": {"gives": "pointer", "takes": ["pointer", "u32", "u32", "u32"]},
+  "sotto_length_of": {"gives": "u64", "takes": ["pointer", "pointer", "u32"]},
   "sotto_get_marks": {"gives": "u32", "takes": ["pointer", "u32", "pointer", "u32", "u32", "pointer", "u32"]},
   "sotto_codec_name": {"gives": "text", "takes": ["u32"]},
   "sotto_get_tracks": {"gives": "u32", "takes": ["pointer", "pointer", "u32", "pointer"]},

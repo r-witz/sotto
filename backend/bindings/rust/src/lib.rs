@@ -324,6 +324,8 @@ impl Sotto {
     pub fn most_played(&self, artist: ArtistId, limit: u32) -> List<TrackId> { unsafe { List::new(sys::sotto_most_played(self.raw(), artist.get(), limit)) } }
     /// Albums similar to an album, or artists similar to an artist.
     pub fn similar<I: Alike>(&self, to: I, limit: u32) -> List<I> { unsafe { List::new(sys::sotto_similar(self.raw(), I::KIND, to.into().raw().1, limit)) } }
+    /// How long these tracks are together, in milliseconds.
+    pub fn length_of(&self, tracks: &[TrackId]) -> u64 { unsafe { sys::sotto_length_of(self.raw(), tracks.as_ptr().cast(), rows::count(tracks)) } }
     /// Where each letter or year begins in a list that was requested with this `sort`, for a fast scroll bar. [`Sort::OWN`] has no marks.
     pub fn marks<I: Id>(&self, list: &[I], sort: Sort) -> Vec<Mark> {
         const MOST: usize = 512;

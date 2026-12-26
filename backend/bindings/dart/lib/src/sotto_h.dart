@@ -462,6 +462,8 @@ external Pointer<sotto_list> sotto_get_list(Pointer<sotto> s, int what, int of, 
 external Pointer<sotto_list> sotto_most_played(Pointer<sotto> s, int artist, int limit);
 @Native<Pointer<sotto_list> Function(Pointer<sotto>, Uint32, Uint32, Uint32)>()
 external Pointer<sotto_list> sotto_similar(Pointer<sotto> s, int kind, int id, int limit);
+@Native<Uint64 Function(Pointer<sotto>, Pointer<Uint32>, Uint32)>()
+external int sotto_length_of(Pointer<sotto> s, Pointer<Uint32> tracks, int count);
 @Native<Uint32 Function(Pointer<sotto>, Uint32, Pointer<Uint32>, Uint32, Uint32, Pointer<sotto_mark>, Uint32)>()
 external int sotto_get_marks(Pointer<sotto> s, int kind, Pointer<Uint32> ids, int count, int sort, Pointer<sotto_mark> out, int most);
 @Native<Pointer<Char> Function(Uint32)>()

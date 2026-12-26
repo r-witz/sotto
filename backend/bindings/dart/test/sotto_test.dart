@@ -132,6 +132,7 @@ void main() {
     expect(s.row(s.albums(sort: Sort.name)[3])!.played, isNull);
     final q = s.queue;
     expect((q.tracks.length, q.current, q.entries.length), (5, 1, 5));
+    expect([s.lengthOf(q.tracks), s.lengthOf(q.tracks, 2), s.lengthOf(q.tracks, 6)], [album.length, album.length * 0.6, Duration.zero]);
     s.seek(const Duration(milliseconds: 1000));
     await until(s, () => Sotto.positionOf(s.player) >= const Duration(milliseconds: 1000));
     s.setPlaying(false);

@@ -185,6 +185,7 @@ const calls = {
     x.sotto_free_list(at);
     return all;
   },
+  lengthOf: (ids) => Number(native.call('sotto_length_of', s, ids, ids.length)),
   marks(kind, ids, sort) {
     const to = native.take(MARKS * 8), n = native.call('sotto_get_marks', s, kind, ids, ids.length, sort, to, MARKS);
     return native.rows('sotto_mark', to, n);

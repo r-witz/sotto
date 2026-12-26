@@ -187,6 +187,7 @@ export class Sotto {
   pins() { return this.listOf('pins', []); }
   recent(limit = 20) { return this.listOf('recent', [limit]); }
   home(section, limit = 20) { return this.listOf('home', [section, limit]); }
+  lengthOf(ids) { return this.ask('lengthOf', Uint32Array.from(ids)); } // a copy, because a part of an array is sent as a whole
   marks(list, sort) { return this.ask('marks', list.kind, list.ids, sort); }
   async search(text, limit = 50, first = 20) {
     const found = await this.ask('search', text, limit, first);

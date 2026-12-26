@@ -320,6 +320,10 @@ SOTTO_API sotto_list *sotto_get_list(sotto *s, uint32_t what, uint32_t of, sotto
 SOTTO_API sotto_list *sotto_most_played(sotto *s, sotto_id artist, uint32_t limit);
 SOTTO_API sotto_list *sotto_similar(sotto *s, uint32_t kind, sotto_id id, uint32_t limit); // albums like an album, or artists like an artist
 
+// How long these tracks are together, in ms. For example what is still to come:
+//   sotto_length_of(s, queue->tracks + queue->current + 1, queue->count - queue->current - 1)
+SOTTO_API uint64_t sotto_length_of(sotto *s, const sotto_id *tracks, uint32_t count);
+
 // Where each letter or year begins in a list, for a fast scroll bar.
 // value depends on how the list was sorted:
 //   NAME, ARTIST   the first letter as a capital, a Unicode character. '#': a digit or a sign. "The" and the like are

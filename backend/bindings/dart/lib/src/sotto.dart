@@ -240,6 +240,12 @@ final class Sotto implements Finalizable {
   Rows<Album> similarAlbums(int album, int limit) => _rows(sotto_similar(_open, Kind.album.index, album, limit), _readAlbums);
   Rows<Artist> similarArtists(int artist, int limit) => _rows(sotto_similar(_open, Kind.artist.index, artist, limit), _readArtists);
 
+  /// How long these tracks are together, from index [start] on. For what is still to come: `lengthOf(queue.tracks, queue.current + 1)`.
+  Duration lengthOf(Rows<Track> tracks, [int start = 0]) => using((a) {
+    final ids = tracks._ids.skip(start).toList(), at = a<Uint32>(ids.length + 1)..asTypedList(ids.length).setAll(0, ids);
+    return Duration(milliseconds: sotto_length_of(_open, at, ids.length));
+  });
+
   /// Where each letter or year begins in a list that was requested with this [sort], for a fast scroll bar. [Sort.own] has no marks.
   List<Mark> marks(Rows<Item> list, Sort sort) => using((a) {
     const most = 512;

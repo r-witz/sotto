@@ -189,6 +189,8 @@ export declare class Sotto {
   rows<K extends keyof RowOf>(kind: K, ids: Uint32Array, kinds?: Uint8Array): Promise<RowOf[K][]>;
   mostPlayed(artist: Id, limit?: number): Promise<List<Track>>;
   similar<K extends 2 | 3>(kind: K, id: Id, limit?: number): Promise<List<RowOf[K]>>;
+  /** How long these tracks are together, in ms. What is still to come: `lengthOf(queue.tracks.subarray(queue.current + 1))`. */
+  lengthOf(tracks: ArrayLike<Id>): Promise<number>;
   /** Where each letter or year begins in a list that was requested with this sort, for a fast scroll bar. Sort.OWN has no marks. */
   marks(list: List<unknown>, sort: Sort): Promise<Mark[]>;
   recentSearches(): Promise<List<Row>>;

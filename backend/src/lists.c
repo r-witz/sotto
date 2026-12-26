@@ -433,6 +433,12 @@ sotto_list *so_library_list(so_library *l, u32 what, u32 of, sotto_id id, u32 so
     return x;
 }
 
+u64 so_library_length_of(so_library *l, const sotto_id *tracks, u32 count) {
+    u64 all = 0;
+    for (u32 i = 0; i < count; i++) all += track(l, so_visible(l, SOTTO_TRACK, tracks[i]))->length;
+    return all;
+}
+
 // ---- Marks for a fast scroll bar ----
 static u32 letter_of(u32 start) { // see so_text_sort_key
     char room[4] = { (char)(start >> 24), (char)(start >> 16), (char)(start >> 8), (char)start };

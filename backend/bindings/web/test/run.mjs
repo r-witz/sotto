@@ -133,7 +133,7 @@ const tests = {
       const cover = await sotto.cover(album.cover, 50), canvas = new OffscreenCanvas(50, 50).getContext('2d');
       canvas.drawImage(cover, 0, 0);
       const look = await sotto.look(album.cover, true), lyrics = await sotto.lyrics(tracks.ids[0]), none = await sotto.lyrics(tracks.ids[1]);
-      const letters = await sotto.marks(tracks, Sort.NAME);
+      const letters = await sotto.marks(tracks, Sort.NAME), length = await sotto.lengthOf(tracks.ids.subarray(1)) + tracks.rows[0].length === album.length;
       const list = await sotto.newPlaylist('Mine \u{1f3b5}');
       await sotto.playlistAdd(list, Kind.ALBUM, album.id);
       const change = await sotto.playlistRemove(list, 0, 1), two = (await sotto.list(Kind.TRACK, { of: Kind.PLAYLIST, id: list })).count;
@@ -143,13 +143,13 @@ const tests = {
       const order = await sotto.homeOrder(), other = order.map(({ section, shown }, i) => ({ section, shown: shown !== !i })).reverse();
       await sotto.setHomeOrder(other);
       const given = JSON.stringify(await sotto.homeOrder()) === JSON.stringify(other), short = await problemOf(sotto.setHomeOrder(order.slice(1)));
-      return { titles: tracks.rows.map((t) => t.title), letters, dot: [...canvas.getImageData(25, 25, 1, 1).data], size: [cover.width, cover.height], look: [look.opacity > 0, look.backdrop.width], lyrics, none, two, three: three.count,
+      return { titles: tracks.rows.map((t) => t.title), letters, length, dot: [...canvas.getImageData(25, 25, 1, 1).data], size: [cover.width, cover.height], look: [look.opacity > 0, look.backdrop.width], lyrics, none, two, three: three.count,
         row: [row.title, row.tracks, row.canEdit, row.cover.length], note: await sotto.note('theme'), marks: await sotto.highlight('Élé Noise and more', 'noise'), eq: (await sotto.equaliser()).length,
         bad: await problemOf(sotto.play(Kind.ALBUM, 12345, 0, false)), order: [order.length, given, short].join(), path: (await sotto.path()).exact, unknown: (await sotto.known(Source.PLEX)),
         file: await sotto.trackPath(tracks.ids[0]), dsd: [await sotto.setDsd('', Dsd.CONVERT), await problemOf(sotto.setDsd('', Dsd.DOP)), await sotto.dsd('')] };
     });
     say(r.titles.join() === 'Noise 1,Noise 2,Noise 3' && r.file === '/music/exact/Noise/1.flac', r.titles, r.file);
-    say(JSON.stringify(r.letters) === '[{"index":0,"value":78}]', 'letters for a scroll bar', JSON.stringify(r.letters));
+    say(JSON.stringify(r.letters) === '[{"index":0,"value":78}]' && r.length, 'letters for a scroll bar, and the length of some tracks', JSON.stringify(r.letters));
     say(r.size.join() === '50,50' && [0x33, 0x66, 0xcc].every((v, i) => Math.abs(v - r.dot[i]) < 5), 'cover', r.dot);
     say(r.look[0] && r.look[1] === 96 && r.lyrics.lines[1] === 'second line' && r.lyrics.times[1] === 1500 && r.none === null, 'look and lyrics', r.lyrics);
     say(r.two === 2 && r.three === 3 && r.row.join() === 'Mine \u{1f3b5},3,true,6', 'playlist and undo', r.row);

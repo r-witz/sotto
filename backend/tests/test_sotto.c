@@ -77,6 +77,8 @@ static void daily_use(void) {
     CHECK(tracks->count == 5 && sotto_get_tracks(s, tracks->ids, 5, t) == 5 && !strcmp(t[2].title, "Song 3 of 7") && t[2].number == 3 && t[2].album == album &&
             t[2].here && t[2].length / 1000 == 180,
         "%u", t[2].length);
+    CHECK(sotto_length_of(s, tracks->ids, 5) == row.length && sotto_length_of(s, (sotto_id[]){ t[1].id, 99999, 0, t[1].id }, 4) == 2 * t[1].length &&
+        !sotto_length_of(s, NULL, 0));
     CHECK(!strcmp(sotto_track_path(s, t[0].id), at("music/Artist 2/Album 7/01 - Song 1.flac")), "%s", sotto_track_path(s, t[0].id));
 
     // Covers beside the files and inside them, a look, a file, and a cover that does not exist.
@@ -1838,7 +1840,7 @@ int main(int argc, char **argv) {
     snprintf(base, sizeof base, "%s", work_make("sotto_test"));
     if (!strcmp(only, "write") && argc > 2) write_version(argv[2]);
     part(only, "versions", versions, 29);
-    part(only, "daily", daily_use, 86);
+    part(only, "daily", daily_use, 87);
     if (!system("ffmpeg -version > /dev/null 2>&1")) part(only, "formats", all_formats, 87); else printf("no ffmpeg here: the formats were not tested\n");
     part(only, "moved", moved_or_deleted, 12);
     part(only, "covers", covers_change, 29);

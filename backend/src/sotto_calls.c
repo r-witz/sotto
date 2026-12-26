@@ -225,6 +225,15 @@ SOTTO_API sotto_list *sotto_most_played(sotto *s, sotto_id artist, uint32_t limi
 SOTTO_API sotto_list *sotto_similar(sotto *s, uint32_t kind, sotto_id id, uint32_t limit) {
     ASK(sotto_list *, so_library_similar(s->place->library, kind, id, limit));
 }
+SOTTO_API uint64_t sotto_length_of(sotto *s, const sotto_id *tracks, uint32_t count) {
+    u64 all = 0;
+    for (u32 at = 0; at < count; at += SO_MIN(count - at, SLICE)) {
+        so_enter(s);
+        all += so_library_length_of(s->place->library, tracks + at, SO_MIN(count - at, SLICE));
+        so_leave(s);
+    }
+    return all;
+}
 SOTTO_API uint32_t sotto_get_marks(sotto *s, uint32_t kind, const sotto_id *ids, uint32_t count, uint32_t sort, sotto_mark *out, uint32_t most) {
     u32 found = 0;
     for (u32 at = 0; at < count; at += SO_MIN(count - at, SLICE)) {
