@@ -8,7 +8,9 @@ import 'package:sotto/flutter.dart';
 import 'package:sotto_app/app/app.dart';
 import 'package:sotto_app/app/back.dart';
 import 'package:sotto_app/player/mini_player.dart';
+import 'package:sotto_app/shared/texts.dart';
 import 'package:sotto_app/widgets/tile.dart';
+import 'package:sotto_app/widgets/words.dart';
 
 /// Measures how long the frames of the app take while a finger scrolls, opens an album and pulls up the player. Run it in profile mode only, with a
 /// library already in place: see README.md.
@@ -36,7 +38,10 @@ void main() {
     );
     await Future<void>.delayed(const Duration(seconds: 3));
 
-    final page = tester.getRect(find.byType(CustomScrollView).first), middle = page.center;
+    await tester.tap(find.byWidgetPredicate((w) => w is Words && w.text == Texts.navLibrary).last);
+    await Future<void>.delayed(const Duration(seconds: 1));
+
+    final page = tester.getRect(find.byType(CustomScrollView).hitTestable().first), middle = page.center;
     await measure('slow scroll', () => tester.timedDragFrom(middle + const Offset(0, 250), const Offset(0, -500), const Duration(seconds: 2)));
     await measure('flings', () async {
       for (var i = 0; i < 12; i++) {
@@ -53,7 +58,6 @@ void main() {
     await measure('open an album', () => tester.tapAt(tester.getCenter(find.byType(AlbumTile).hitTestable().first)));
     await measure('go back', () => tester.tapAt(const Offset(36, 80)));
     await measure('open the player', () => tester.tapAt(tester.getTopLeft(find.byType(MiniPlayer)) + const Offset(100, 30)));
-    await measure('nothing', () => Future<void>.delayed(const Duration(seconds: 2)));
     binding.removeTimingsCallback(frames.addAll);
   }, timeout: const Timeout(Duration(minutes: 5)));
 }
