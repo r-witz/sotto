@@ -1,5 +1,5 @@
 // The menu of an album, a playlist or an artist: they share one.
-import { Kind, LIKED, type Album, type Playlist } from 'sotto';
+import { Kind, LIKED, type Album, type Artist, type Playlist } from 'sotto';
 import { albumArtist, albumTitle, playlistTitle } from '$/app/names';
 import { library } from '$/backend/library.svelte';
 import * as text from '$/shared/texts';
@@ -18,6 +18,11 @@ export async function openThingMenu(place: Place, thing: Thing, head: MenuConten
 
 export const openAlbumMenu = (place: Place, album: Album): Promise<void> =>
   openThingMenu(place, { kind: Kind.ALBUM, id: album.id, name: albumTitle(album) }, { cover: album.cover, title: albumTitle(album), detail: albumArtist(album) });
+
+export const openArtistMenu = (place: Place, artist: Artist): Promise<void> => {
+  const name = artist.name || text.unknownArtist;
+  return openThingMenu(place, { kind: Kind.ARTIST, id: artist.id, name }, { cover: artist.cover, title: name, detail: text.kindArtist, round: true });
+};
 
 export const openPlaylistMenu = (place: Place, playlist: Playlist): Promise<void> => {
   const name = playlistTitle(playlist);

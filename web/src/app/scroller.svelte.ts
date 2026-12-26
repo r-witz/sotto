@@ -11,6 +11,10 @@ class Scroller {
   height = $state.raw(0);
   /** The height of the whole page. When it changes, things may have moved. */
   content = $state.raw(0);
+  /** The scroll bar is being dragged. Covers that are not in memory wait until the hand is still. */
+  hurried = $state.raw(false);
+  /** Tells what a long list shows at a height of the page, for the scroll bar. */
+  name = $state.raw<((y: number) => string) | null>(null);
   #element: HTMLElement | undefined;
 
   attach = (element: HTMLElement): (() => void) => {
@@ -30,6 +34,12 @@ class Scroller {
     sizes.observe(element);
     return () => sizes.disconnect();
   };
+
+  /** How far it can be scrolled. */
+  get most(): number {
+    void this.content;
+    return this.#element ? this.#element.scrollHeight - this.height : 0;
+  }
 
   /** Scrolls there at once. Long lists are drawn at the new place in the same step. */
   to(top: number): void {

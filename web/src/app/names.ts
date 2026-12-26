@@ -17,4 +17,15 @@ export const longFormat = (format: Format): string => qualityLong(known(format))
 
 export const albumArtist = ({ artist, artistName }: Pick<Album, 'artist' | 'artistName'>): string => artistName || (artist ? text.unknownArtist : text.unknownVariousArtists);
 export const albumTitle = ({ title }: Pick<Album, 'title'>): string => title || text.unknownAlbum;
+
+const months = [
+  text.monthJanuary, text.monthFebruary, text.monthMarch, text.monthApril, text.monthMay, text.monthJune, text.monthJuly, text.monthAugust, text.monthSeptember, text.monthOctober,
+  text.monthNovember, text.monthDecember,
+];
+/** Such as March 2025, for a time in seconds since 1970. */
+export function month(seconds: number): string {
+  const date = new Date(seconds * 1000);
+  return text.monthInYear(months[date.getMonth()]!, String(date.getFullYear()));
+}
+
 export const playlistTitle = ({ id, title }: Pick<Playlist, 'id' | 'title'>): string => (id === LIKED ? text.playlistLiked : title);

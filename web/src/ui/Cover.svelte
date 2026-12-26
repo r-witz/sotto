@@ -2,6 +2,7 @@
 // The cover of something, at the size it is drawn. While its picture is on the way, a smaller or larger one of the same cover stands in.
 import type { Id } from 'sotto';
 import { layout } from '$/app/layout.svelte';
+import { scroller } from '$/app/scroller.svelte';
 import { covers } from '$/backend/covers.svelte';
 import { coverFadeTime } from '$/shared/tokens';
 import Icon from './Icon.svelte';
@@ -29,7 +30,7 @@ function draw(canvas: HTMLCanvasElement) {
   const now = id ? covers.now(id, pixels) : undefined;
   if (now) paint(now); else context.clearRect(0, 0, pixels, pixels);
   none = !id;
-  if (!id || covers.has(id, pixels)) return;
+  if (!id || covers.has(id, pixels) || scroller.hurried) return;
   const gone = new AbortController(), asked = performance.now();
   covers.load(id, pixels, gone.signal).then(
     (picture) => {
@@ -46,7 +47,7 @@ function draw(canvas: HTMLCanvasElement) {
 
 <span class={['cover', { round }]} data-cover>
   <canvas {@attach draw} aria-hidden="true"></canvas>
-  {#if none}<span class="none"><Icon name={round ? 'artist' : 'album'} size={Math.round(size * (size < 200 ? 0.46 : 0.34))} /></span>{/if}
+  {#if none}<span class="none"><Icon name={round ? 'artist' : 'music'} size={Math.round(size * (size < 200 ? 0.46 : 0.34))} /></span>{/if}
 </span>
 
 <style>

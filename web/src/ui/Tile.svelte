@@ -1,5 +1,6 @@
 <script lang="ts">
 // A cover with a name under it, in a grid.
+import type { Snippet } from 'svelte';
 import type { Id } from 'sotto';
 import { playerPlayThing, playerTitleAndArtist } from '$/shared/texts';
 import Bars from './Bars.svelte';
@@ -7,7 +8,9 @@ import Cover from './Cover.svelte';
 import Icon from './Icon.svelte';
 
 interface Props {
-  cover: Id;
+  cover?: Id;
+  /** In the place of the cover. */
+  art?: Snippet;
   title: string;
   detail: string;
   href: string;
@@ -23,29 +26,29 @@ interface Props {
   onplay?(): void;
   onmenu?(event: MouseEvent): void;
 }
-let { cover, title, detail, href, detailHref, width, round = false, current = false, reach = true, onplay, onmenu }: Props = $props();
+let { cover = 0, art, title, detail, href, detailHref, width, round = false, current = false, reach = true, onplay, onmenu }: Props = $props();
 </script>
 
 <div class={['tile', { round }]} data-tile oncontextmenu={onmenu && ((event) => { event.preventDefault(); onmenu(event); })} role="presentation">
   <div class="art">
-    <a {href} tabindex={reach ? 0 : -1} aria-label={playerTitleAndArtist(title, detail)}><Cover {cover} size={width} {round} /></a>
+    <a {href} tabindex={reach ? 0 : -1} aria-label={detail ? playerTitleAndArtist(title, detail) : title}>{#if art}{@render art()}{:else}<Cover {cover} size={width} {round} />{/if}</a>
     {#if onplay}<button type="button" class="go" tabindex="-1" aria-label={playerPlayThing(title)} onclick={onplay}><Icon name="play" /></button>{/if}
-    {#if current}<span class="badge"><Bars /></span>{/if}
+    {#if current && !round}<span class="badge"><Bars /></span>{/if}
   </div>
-  <div class="name cut">{title}</div>
+  <div class="name"><span class="cut">{title}</span>{#if current && round}<Bars />{/if}</div>
   {#if detailHref}<a class="detail cut" href={detailHref} tabindex="-1">{detail}</a>{:else}<div class="detail cut">{detail}</div>{/if}
 </div>
 
 <style>
   .tile { position: relative; min-width: 0; }
-  .art { position: relative; }
+  .art { position: relative; isolation: isolate; }
   .art > a { position: relative; display: block; aspect-ratio: 1; border-radius: var(--cover-radius); box-shadow: var(--shadow-cover); }
   .art > a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--cover-edge); pointer-events: none; }
-  .name { margin-top: var(--tile-title-gap); font: var(--type-cover-title); }
+  .name { display: flex; align-items: center; gap: 9px; margin-top: var(--tile-title-gap); font: var(--type-cover-title); }
   .detail { display: block; width: fit-content; max-width: 100%; color: var(--text2); font: var(--type-cover-detail); }
   .round { text-align: center; }
   .round .art > a { border-radius: 50%; }
-  .round .name { margin-top: var(--people-title-gap); font: var(--type-people-title); }
+  .round .name { justify-content: center; margin-top: var(--people-title-gap); font: var(--type-people-title); }
   .round .detail { margin: 0 auto; font: var(--type-people-detail); }
   .go {
     position: absolute; right: 10px; bottom: 10px; width: var(--cover-play-size); height: var(--cover-play-size); border-radius: 50%; display: grid; place-items: center;

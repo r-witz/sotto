@@ -3,6 +3,7 @@
 // The arrow keys go from row to row, and stay on the same button.
 import { tick, type Snippet } from 'svelte';
 import { scroller } from '$/app/scroller.svelte';
+import { target } from './keys';
 import { Slots } from './slots';
 
 interface Props {
@@ -63,11 +64,9 @@ const indexOf = (target: EventTarget | null) => Number(rowOf(target)?.dataset.ro
 const stops = (row: Element) => [...row.querySelectorAll<HTMLElement>('button, a')].filter((stop) => stop.dataset.unreached === undefined);
 
 async function key(event: KeyboardEvent) {
-  const by = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0, from = rowOf(event.target);
-  if (!by || !from || event.ctrlKey || event.metaKey || event.altKey) return;
-  const to = indexOf(from) + by, stop = stops(from).indexOf(event.target as HTMLElement);
-  event.preventDefault();
-  if (to < 0 || to >= count) return;
+  const from = rowOf(event.target), to = from && target(event, indexOf(from), count, Math.floor(scroller.height / height));
+  if (to === null || to === undefined) return;
+  const stop = stops(from!).indexOf(event.target as HTMLElement);
   scroller.reveal(start + to * height, height);
   await onnear?.(to, to + 1);
   await tick();

@@ -1,6 +1,6 @@
 // Which address shows which page.
 import album from '$/pages/album';
-import albums from '$/pages/albums';
+import { albums, artists, playlists } from '$/pages/overview';
 import playlist from '$/pages/playlist';
 import type { Page } from './page';
 
@@ -9,6 +9,8 @@ type Entry = Page<any> | (() => Promise<Page<any>>);
 
 const routes: [path: RegExp, page: Entry][] = [
   [/^\/albums$/, albums],
+  [/^\/artists$/, artists],
+  [/^\/playlists$/, playlists],
   [/^\/album\/(\d+)$/, album],
   [/^\/playlist\/(\d+)$/, playlist],
 ];
