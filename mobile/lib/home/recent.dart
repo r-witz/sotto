@@ -30,7 +30,7 @@ class Recent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sotto = Music.of(context).sotto, now = DateTime.now();
+    final sotto = Music.of(context).sotto, now = clock();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

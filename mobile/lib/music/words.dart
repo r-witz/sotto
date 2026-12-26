@@ -74,6 +74,9 @@ extension RowWords on sotto.Row {
   };
 }
 
+/// What time it is. Tests set it, so that their pictures do not depend on the hour.
+DateTime Function() clock = DateTime.now;
+
 /// When something was played, the less exact the longer ago. '' when it is not known.
 String whenOf(DateTime? at, {required DateTime now}) {
   if (at == null) return '';

@@ -6,6 +6,7 @@ import 'package:sotto/sotto.dart';
 import 'package:sotto_app/app/app.dart';
 import 'package:sotto_app/app/back.dart';
 import 'package:sotto_app/music/device.dart';
+import 'package:sotto_app/music/words.dart' show clock;
 import 'package:sotto_app/widgets/words.dart';
 
 import 'music.dart';
@@ -50,6 +51,9 @@ final class TestApp {
     Device device = const Device(),
     Future<void> Function(Sotto)? begin,
   }) async {
+    // What is played now was played yesterday: that is the same at every hour.
+    clock = () => DateTime.now().add(const Duration(days: 1));
+    addTearDown(() => clock = DateTime.now);
     tester.view
       ..devicePixelRatio = 1
       ..physicalSize = size
