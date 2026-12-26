@@ -5,7 +5,7 @@ use crate::pages::settings;
 use crate::router::{Moved, Route, Router};
 use crate::search::Search;
 use crate::shared::{icons, texts};
-use crate::theme::{Layout, Theme, Typed};
+use crate::theme::{Layout, Theme, Typed, shadows};
 use crate::ui::{Icon, ShadowAround, ShowMenu, control, icon, mosaic};
 use gpui::{
     AccessibleAction, AnyElement, Bounds, Context, Div, IntoElement, MouseButton, Pixels, Render, Role, SharedString, Stateful, StyleRefinement,

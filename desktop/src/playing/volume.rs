@@ -29,7 +29,7 @@ impl Volume {
             }
         })
         .detach();
-        Self { place, slider: cx.new(SliderState::new), over_button: false, over_slider: false, shown: Glide::new(0.), moved: Glide::new(0.) }
+        Self { place, slider: SliderState::new(cx), over_button: false, over_slider: false, shown: Glide::new(0.), moved: Glide::new(0.) }
     }
 
     /// Sets the volume, and takes back the mute.

@@ -36,8 +36,11 @@ pub struct SliderState {
 }
 
 impl SliderState {
-    pub fn new(cx: &mut Context<Self>) -> Self {
-        Self { focus: cx.focus_handle(), held: None, over: None, grown: Glide::new(0.), bounds: Rc::default() }
+    /// The state for a slider in the view `V`, which is drawn again when the state changes. A cached view would not notice by itself.
+    pub fn new<V: 'static>(cx: &mut Context<V>) -> Entity<Self> {
+        let state = cx.new(|cx| Self { focus: cx.focus_handle(), held: None, over: None, grown: Glide::new(0.), bounds: Rc::default() });
+        cx.observe(&state, |_, _, cx| cx.notify()).detach();
+        state
     }
 
     /// How long the line was when it was drawn for the last time.

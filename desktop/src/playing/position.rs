@@ -51,7 +51,7 @@ impl Position {
                 });
             })
             .detach();
-        let slider = cx.new(SliderState::new);
+        let slider = SliderState::new(cx);
         let mut position = Self { place, slider, scale: window.scale_factor(), visible: true, _tick: Task::ready(()) };
         position.tick(cx);
         position
