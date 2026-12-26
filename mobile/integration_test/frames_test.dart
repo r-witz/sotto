@@ -75,9 +75,7 @@ void main() {
       final bar = Offset(page.right - 12, middle.dy);
       await tester.dragFrom(middle, const Offset(0, -60)); // it comes with the first movement
       await Future<void>.delayed(const Duration(milliseconds: 100));
-      final thumb = tester.getTopLeft(
-        find.descendant(of: find.byType(FastScroll), matching: find.byType(Panel)).first,
-      );
+      final thumb = tester.getTopLeft(find.descendant(of: find.byType(FastScroll), matching: find.byType(Panel)).first);
       await tester.timedDragFrom(Offset(bar.dx, thumb.dy + 20), const Offset(0, 420), const Duration(seconds: 3));
     });
     await measure('sort by title', () async {
