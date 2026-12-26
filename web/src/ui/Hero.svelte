@@ -24,7 +24,7 @@ interface Props {
 let { title, kind, id, tracks, lines, art, by, onmenu }: Props = $props();
 </script>
 
-{#snippet more()}<IconButton icon="more" look="glass" label={albumMore} aria-haspopup="menu" onclick={(event) => onmenu(event.currentTarget)} />{/snippet}
+{#snippet more()}<IconButton icon="more" look="glass" label={albumMore} menu onclick={(event) => onmenu(event.currentTarget)} />{/snippet}
 
 {#if layout.phone}<TopBar {title}>{@render more()}</TopBar>{/if}
 <header>

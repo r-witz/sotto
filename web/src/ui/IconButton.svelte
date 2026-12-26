@@ -5,22 +5,30 @@
 //   tool   on a card, for the tools of a page
 //   glass  over the light of a cover
 import type { Snippet } from 'svelte';
-import type { HTMLButtonAttributes } from 'svelte/elements';
 import type { IconName } from '$/shared/icons';
 import Icon from './Icon.svelte';
 
-interface Props extends HTMLButtonAttributes {
+interface Props {
   icon: IconName;
   label: string;
   look?: 'plain' | 'row' | 'tool' | 'glass';
   /** Switched on: in the accent colour. */
   on?: boolean;
+  /** For a button that stays pressed: whether it is. */
+  pressed?: boolean;
+  /** It opens a menu. */
+  menu?: boolean;
+  disabled?: boolean;
+  tabindex?: number;
+  onclick(event: MouseEvent & { currentTarget: HTMLButtonElement }): void;
   children?: Snippet;
 }
-let { icon, label, look = 'plain', on = false, children, ...rest }: Props = $props();
+let { icon, label, look = 'plain', on, pressed, menu, disabled, tabindex, onclick, children }: Props = $props();
 </script>
 
-<button type="button" title={label} {...rest} aria-label={label} class={['icon-button', look, { on }, rest.class]}><Icon name={icon} />{@render children?.()}</button>
+<button
+  type="button" class={['icon-button', look, { on }]} title={label} aria-label={label} aria-pressed={pressed} aria-haspopup={menu ? 'menu' : undefined} {disabled} {tabindex} {onclick}
+><Icon name={icon} />{@render children?.()}</button>
 
 <style>
   .icon-button {

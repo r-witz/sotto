@@ -10,7 +10,7 @@ const bytes = (picture: ImageBitmap) => picture.width * picture.height * 4;
 
 class Covers {
   /** Grows when pictures have changed: whoever draws one then draws it again. */
-  version = $state(0);
+  version = $state.raw(0);
   /** The one used last is at the end. */
   readonly #kept = new Map<string, ImageBitmap>();
   /** The sizes that are kept of each cover. */

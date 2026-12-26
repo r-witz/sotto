@@ -25,7 +25,7 @@ npm test                  # needs ffmpeg the first time, to make 200 albums of s
 ```
 
 The browsers run without windows. Chromium and Firefox are muted; WebKit cannot be, so give it a silent sound server with `PULSE_SERVER`.
-`tests/build.spec.ts` looks at the built files. It fails when the app's own JavaScript reaches 50 KB compressed, when `backdrop-filter` is lost, or when a
+`tests/build.spec.ts` looks at the built files. It fails when all of the app's own JavaScript together, also what is loaded on demand, reaches 50 KB with Brotli, when `backdrop-filter` is lost, or when a
 file tells who built it.
 
 ## Release
@@ -57,3 +57,21 @@ place in the history, and passes the result to the component.
 
 A long list is a `Rows` from `src/backend/rows.svelte.ts` in a `VirtualList` or `VirtualGrid`. Only what is near the screen exists, and elements are used
 again. So a row must not keep state of its own.
+
+## Small code
+
+All of the app has to fit into 50 KB with Brotli. Svelte's runtime takes about a third of that, and only what is used comes along. So:
+
+- **State is always `$state.raw`.** Replace objects and arrays, never change them inside: `list = [...list, one]`. The build refuses `$state`, because its proxies
+  are left out of the app.
+- **No `{...spread}`** on elements or components. One is enough to bring in the code for every attribute, event and form field that exists (3 KB). Name the properties.
+- **No `bind:value`.** Pass `{value}` down and `oninput(value)` up. `bind:this` is fine.
+- **Nothing from `svelte/reactivity`, `svelte/motion`, `svelte/transition`, `svelte/animate` and `svelte/store`**, except `createSubscriber`. For a media query there is `media()` in
+  `src/app/media.svelte.ts`, for a changing map a new `Map` in `$state.raw`, and for motion CSS or `element.animate()`.
+- **A value that never changes is written as text**: `tabindex="0"`, not `tabindex={0}`. Then it is part of the HTML and costs no code.
+- **Let CSS decide where it can**: hover, focus, wide or narrow, the first or the last of its kind. An `{#if}` costs about 100 bytes, a class about 30, a rule in the style sheet
+  no JavaScript at all.
+- **Use the building blocks.** A second component costs more than one more property of the first.
+
+`build/svelte.ts` also turns off the parts of Svelte's runtime for pages made on a server, old syntax and async components. It stops the build if a new version of Svelte
+looks different there.

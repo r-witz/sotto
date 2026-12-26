@@ -19,7 +19,7 @@ import type { AlbumData } from './album';
 
 let { data }: { data: AlbumData } = $props();
 const album = $derived(data.album);
-let selected = $state(-1);
+let selected = $state.raw(-1);
 </script>
 
 <Hero

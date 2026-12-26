@@ -10,7 +10,7 @@ import { bake } from './bake';
 
 let { cover, strong }: { cover: Id; /** The page is about this cover. Otherwise its light is weaker. */ strong: boolean } = $props();
 
-let width = $state(innerWidth), height = $state(innerHeight);
+let width = $state.raw(innerWidth), height = $state.raw(innerHeight);
 let timer = 0;
 // While the window is being resized the picture is stretched, and drawn again at the end.
 const resized = () => { clearTimeout(timer); timer = window.setTimeout(() => { width = innerWidth; height = innerHeight; }, 150); };

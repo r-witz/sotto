@@ -19,7 +19,7 @@ const side = $derived(Math.max(1, Math.ceil(size * layout.density - 0.01)));
 /** Within this many ms a cover is there before its row has scrolled into view, and a fade would only be work that nobody sees. */
 const QUICK = 60;
 /** There is no picture. */
-let none = $state(false);
+let none = $state.raw(false);
 
 function draw(canvas: HTMLCanvasElement) {
   const id = cover, pixels = side;

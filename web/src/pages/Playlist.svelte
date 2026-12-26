@@ -18,7 +18,7 @@ let { data }: { data: PlaylistData } = $props();
 const playlist = $derived(data.playlist);
 const title = $derived(playlistTitle(playlist));
 const liked = $derived(playlist.id === LIKED);
-let selected = $state(-1);
+let selected = $state.raw(-1);
 </script>
 
 <Hero

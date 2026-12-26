@@ -3,7 +3,7 @@ import type { Id, List } from 'sotto';
 
 export class Rows<R> {
   /** Counts the blocks that have arrived. */
-  #arrived = $state(0);
+  #arrived = $state.raw(0);
   /** The rows that were read last, so that a newer list can begin with the same ones. */
   #from = 0;
   #to = 0;

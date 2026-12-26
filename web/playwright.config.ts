@@ -1,7 +1,8 @@
 import path from 'node:path';
 import { defineConfig } from '@playwright/test';
 
-const port = 4174;
+/** Everybody who works on a copy of their own gets another port. */
+const port = 4200 + [...import.meta.dirname].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 700, 0);
 
 export default defineConfig({
   testDir: 'tests',

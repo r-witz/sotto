@@ -2,9 +2,9 @@
 import { Filter, type Sort } from 'sotto';
 
 export class Tools {
-  sort = $state<Sort>()!;
-  filter = $state<Filter>(Filter.NONE);
-  find = $state('');
+  sort = $state.raw<Sort>()!;
+  filter = $state.raw<Filter>(Filter.NONE);
+  find = $state.raw('');
   constructor(sort: Sort) { this.sort = sort; }
   /** For Sotto.list. */
   get wanted(): { sort: Sort; filter: Filter; find: string } { return { sort: this.sort, filter: this.filter, find: this.find.trim() }; }

@@ -10,7 +10,7 @@ const track = $derived(player.track);
 /** How far a swipe must go, in px. */
 const FAR = 56;
 let begun: number | null = null;
-let moved = $state(0);
+let moved = $state.raw(0);
 
 function press(event: PointerEvent) { if (!(event.target as Element).closest('button')) begun = event.clientX; }
 function move(event: PointerEvent) {

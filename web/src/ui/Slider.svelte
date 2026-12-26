@@ -18,8 +18,8 @@ interface Props {
 }
 let { value, label, say, onstep, onmove, onset, hint, upwards = false, look = 'line' }: Props = $props();
 
-let dragged = $state<number | null>(null);
-let pointed = $state(0);
+let dragged = $state.raw<number | null>(null);
+let pointed = $state.raw(0);
 const shown = $derived(Math.min(1, Math.max(0, dragged ?? value)) || 0);
 
 function place(event: PointerEvent): number {
@@ -59,8 +59,8 @@ function key(event: KeyboardEvent) {
   tabindex="0"
   aria-label={label}
   aria-orientation={upwards ? 'vertical' : 'horizontal'}
-  aria-valuemin={0}
-  aria-valuemax={100}
+  aria-valuemin="0"
+  aria-valuemax="100"
   aria-valuenow={Math.round(shown * 100)}
   aria-valuetext={say(shown)}
   style:--p="{shown * 100}%"

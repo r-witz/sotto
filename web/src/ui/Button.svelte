@@ -1,15 +1,14 @@
 <script lang="ts">
 // The large button of a page, such as Play. There is one on a page at most.
 import type { Snippet } from 'svelte';
-import type { HTMLButtonAttributes } from 'svelte/elements';
 import type { IconName } from '$/shared/icons';
 import Icon from './Icon.svelte';
 
-interface Props extends HTMLButtonAttributes { icon?: IconName; children: Snippet }
-let { icon, children, ...rest }: Props = $props();
+interface Props { icon?: IconName; disabled?: boolean; onclick(): void; children: Snippet }
+let { icon, disabled, onclick, children }: Props = $props();
 </script>
 
-<button type="button" {...rest} class={['main', { bare: !icon }, rest.class]}>{#if icon}<Icon name={icon} />{/if}{@render children()}</button>
+<button type="button" class={['main', { bare: !icon }]} {disabled} {onclick}>{#if icon}<Icon name={icon} />{/if}{@render children()}</button>
 
 <style>
   .main {

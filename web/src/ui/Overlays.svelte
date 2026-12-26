@@ -14,8 +14,8 @@ function press(event: PointerEvent) {
 </script>
 
 <div class={['layer', { open, dim: overlay.dialog !== null }]} onpointerdown={press} oncontextmenu={(event) => event.preventDefault()} role="presentation">
-  {#if overlay.menu}{#key overlay.menu}<Menu {...overlay.menu} />{/key}{/if}
-  {#if overlay.dialog}<Dialog {...overlay.dialog} />{/if}
+  {#if overlay.menu}{#key overlay.menu}<Menu place={overlay.menu.place} content={overlay.menu.content} />{/key}{/if}
+  {#if overlay.dialog}<Dialog component={overlay.dialog.component} label={overlay.dialog.label} />{/if}
 </div>
 
 <div class={['message', { shown: overlay.message !== null, low: overlay.dialog !== null }]} role="status">

@@ -57,9 +57,9 @@ const menu = (event: MouseEvent, place: Element | { x: number; y: number }) => {
     {/if}
     <span class="tools">
       {#if !layout.phone}
-        <IconButton icon={liked ? 'heart-fill' : 'heart'} look="row" label={liked ? playerLiked : playerLike} on={liked} aria-pressed={liked} {tabindex} onclick={() => toggleLike(track)} />
+        <IconButton icon={liked ? 'heart-fill' : 'heart'} look="row" label={liked ? playerLiked : playerLike} on={liked} pressed={liked} {tabindex} onclick={() => toggleLike(track)} />
       {/if}
-      <IconButton icon="more" look="row" label={playerMoreFor(track.title)} aria-haspopup="menu" {tabindex} onclick={(event) => menu(event, event.currentTarget)} />
+      <IconButton icon="more" look="row" label={playerMoreFor(track.title)} menu {tabindex} onclick={(event) => menu(event, event.currentTarget)} />
     </span>
     {#if short || !layout.phone}<span class="length num">{time(track.length)}</span>{/if}
   {/if}

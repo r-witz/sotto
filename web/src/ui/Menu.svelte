@@ -44,7 +44,7 @@ function key(event: KeyboardEvent) {
 </script>
 
 <div class="menu" role="menu" tabindex="-1" aria-label={content.label} {@attach open} onkeydown={key}>
-  {#if content.head}<MenuHead {...content.head} />{/if}
+  {#if content.head}<MenuHead head={content.head} />{/if}
   <content.intro />
   {#if large.length}
     <div class="large">

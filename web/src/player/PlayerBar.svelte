@@ -21,7 +21,7 @@ import Volume from './Volume.svelte';
 const track = $derived(player.track);
 const liked = $derived(track !== null && isLiked(track));
 /** Where the line is being dragged to. */
-let dragged = $state<number | null>(null);
+let dragged = $state.raw<number | null>(null);
 const position = $derived(dragged ?? player.position);
 const repeat = $derived({ [Repeat.OFF]: text.playerRepeatOff, [Repeat.ALL]: text.playerRepeatAll, [Repeat.ONE]: text.playerRepeatOne }[player.state.repeat]);
 </script>
@@ -34,7 +34,7 @@ const repeat = $derived({ [Repeat.OFF]: text.playerRepeatOff, [Repeat.ALL]: text
         <b class="title cut">{track.title}</b>
         {#if track.artist}<a class="artist cut" href={href('/artist/' + track.artist)}>{track.artistName}</a>{:else}<span class="artist cut">{track.artistName}</span>{/if}
       </div>
-      <IconButton icon={liked ? 'heart-fill' : 'heart'} label={liked ? text.playerLiked : text.playerLike} on={liked} aria-pressed={liked} onclick={() => toggleLike(track)} />
+      <IconButton icon={liked ? 'heart-fill' : 'heart'} label={liked ? text.playerLiked : text.playerLike} on={liked} pressed={liked} onclick={() => toggleLike(track)} />
     {:else}
       <span class="nothing">{text.playerNothingPlaying}</span>
     {/if}
@@ -44,7 +44,7 @@ const repeat = $derived({ [Repeat.OFF]: text.playerRepeatOff, [Repeat.ALL]: text
 
   <div class="controls">
     <span class="time num">{track ? time(position) : ''}</span>
-    <span class="extra"><IconButton icon="shuffle" label={text.playerShuffle} on={player.state.shuffle} aria-pressed={player.state.shuffle} onclick={() => player.toggleShuffle()} /></span>
+    <span class="extra"><IconButton icon="shuffle" label={text.playerShuffle} on={player.state.shuffle} pressed={player.state.shuffle} onclick={() => player.toggleShuffle()} /></span>
     <IconButton icon="previous" label={text.playerPrevious} disabled={!player.state.canPrevious && !track} onclick={() => player.previous()} />
     <button type="button" class="play" aria-label={player.playing ? text.playerPause : text.playerPlay} disabled={!track} onclick={() => player.toggle()}><Icon name={player.playing ? 'pause' : 'play'} size={19} /></button>
     <IconButton icon="next" label={text.playerNext} disabled={!player.state.canNext} onclick={() => player.next()} />

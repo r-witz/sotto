@@ -1,15 +1,15 @@
 <script lang="ts">
 // The top of a menu: what it is about.
-import type { Id } from 'sotto';
 import { menuCover } from '$/shared/tokens';
 import Cover from './Cover.svelte';
 import LikedCover from './LikedCover.svelte';
-let { cover, title, detail, round = false, liked = false }: { cover: Id; title: string; detail: string; round?: boolean; liked?: boolean } = $props();
+import type { MenuContent } from './overlay.svelte';
+let { head }: { head: NonNullable<MenuContent['head']> } = $props();
 </script>
 
 <div class="head">
-  <span class={['art', { round }]}>{#if liked}<LikedCover />{:else}<Cover {cover} size={menuCover} {round} />{/if}</span>
-  <span class="words"><b class="cut">{title}</b><small class="cut">{detail}</small></span>
+  <span class={['art', { round: head.round }]}>{#if head.liked}<LikedCover />{:else}<Cover cover={head.cover} size={menuCover} round={head.round} />{/if}</span>
+  <span class="words"><b class="cut">{head.title}</b><small class="cut">{head.detail}</small></span>
 </div>
 
 <style>

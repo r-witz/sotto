@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { homedir, userInfo } from 'node:os';
 import path from 'node:path';
-import { gzipSync } from 'node:zlib';
+import { brotliCompressSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 
 const folder = path.resolve(import.meta.dirname, '../dist');
@@ -10,9 +10,9 @@ const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter(
 const read = (form: RegExp) => files.filter((name) => form.test(name)).map((name) => readFileSync(path.join(folder, name)));
 
 test('the app is less than 50 KB of compressed JavaScript', () => {
-  // Without the part of the backend: its files are named backend, worker and worklet.
-  const size = read(/assets\/index-[^/]*\.js$/).reduce((sum, file) => sum + gzipSync(file, { level: 9 }).length, 0);
-  console.log(`${(size / 1000).toFixed(1)} KB`);
+  // Everything together, also what is loaded on demand. Without the backend's files: their names are backend, worker and worklet.
+  const size = read(/assets\/(?!(?:backend|worker|worklet)-)[^/]*\.js$/).reduce((sum, file) => sum + brotliCompressSync(file).length, 0);
+  console.log(`${(size / 1000).toFixed(1)} KB with Brotli`);
   expect(size).toBeGreaterThan(1000);
   expect(size).toBeLessThan(50_000);
 });

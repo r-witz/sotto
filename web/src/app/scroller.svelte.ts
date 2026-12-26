@@ -6,11 +6,11 @@ import { layout } from './layout.svelte';
 const EDGE = 16;
 
 class Scroller {
-  top = $state(0);
-  width = $state(0);
-  height = $state(0);
+  top = $state.raw(0);
+  width = $state.raw(0);
+  height = $state.raw(0);
   /** The height of the whole page. When it changes, things may have moved. */
-  content = $state(0);
+  content = $state.raw(0);
   #element: HTMLElement | undefined;
 
   attach = (element: HTMLElement): (() => void) => {

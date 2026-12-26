@@ -30,7 +30,7 @@ const rows = $derived(Math.ceil(count / columns));
 
 let element: HTMLElement;
 /** The cover that had the focus last. */
-let last = $state(-1);
+let last = $state.raw(-1);
 const indexOf = (target: EventTarget | null) => Number((target as Element).closest<HTMLElement>('[data-index]')?.dataset.index);
 async function key(event: KeyboardEvent) {
   if (event.ctrlKey || event.metaKey || event.altKey) return;

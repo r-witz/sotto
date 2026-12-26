@@ -1,29 +1,32 @@
 <script lang="ts">
 // A field to find something in a list. The cross empties it.
-import type { HTMLInputAttributes } from 'svelte/elements';
 import { dialogClose, libraryClear } from '$/shared/texts';
 import Icon from './Icon.svelte';
 import IconButton from './IconButton.svelte';
 
-interface Props extends Omit<HTMLInputAttributes, 'value'> {
+interface Props {
   value: string;
   label: string;
   /** The cross is always there and closes the field. */
   onclose?(): void;
+  tabindex?: number;
+  oninput(value: string): void;
 }
-let { value = $bindable(), label, onclose, ...rest }: Props = $props();
+let { value, label, onclose, tabindex, oninput }: Props = $props();
 let input: HTMLInputElement;
 
 function clear() {
-  value = '';
-  input.dispatchEvent(new Event('input', { bubbles: true })); // whoever listens hears of it
+  oninput('');
   input.focus();
 }
 </script>
 
 <div class="field">
   <Icon name="search" />
-  <input bind:this={input} bind:value type="search" placeholder={label} aria-label={label} autocomplete="off" autocapitalize="off" spellcheck="false" {...rest} />
+  <input
+    bind:this={input} {value} type="search" placeholder={label} aria-label={label} autocomplete="off" autocapitalize="off" spellcheck="false" {tabindex}
+    oninput={(event) => oninput(event.currentTarget.value)}
+  />
   {#if onclose}<IconButton icon="close" label={dialogClose} onclick={onclose} />
   {:else if value}<IconButton icon="close" label={libraryClear} onclick={clear} />{/if}
 </div>

@@ -23,13 +23,14 @@ const filters = $derived([
   { filter: Filter.HIRES, text: text.libraryFilterHighResolution },
 ]);
 // svelte-ignore state_referenced_locally (a page always keeps the same tools)
-let open = $state(tools.find !== '');
-let field = $state<HTMLElement>();
-let opener = $state<HTMLElement>();
+let open = $state.raw(tools.find !== '');
+let field = $state.raw<HTMLElement>();
+let opener = $state.raw<HTMLElement>();
 
 /** Reads the page again, from its top. */
 async function changed() { await router.reload(); scroller.to(0); }
 
+function look(name: string) { tools.find = name; void changed(); }
 function sort(event: MouseEvent) {
   openMenu(event.currentTarget as Element, {
     label: text.librarySortBy,
@@ -59,8 +60,8 @@ const kinds = [{ value: '/albums', text: text.navAlbums }, { value: '/artists', 
 </script>
 
 {#snippet buttons()}
-  <IconButton icon="sort" look="tool" label={text.librarySort(sorted)} aria-haspopup="menu" onclick={sort} />
-  <IconButton icon="filter" look="tool" label={tools.filter === Filter.NONE ? text.libraryFilter : text.libraryFilterOn(filters.find((one) => one.filter === tools.filter)!.text)} on={tools.filter !== Filter.NONE} aria-haspopup="menu" onclick={filter} />
+  <IconButton icon="sort" look="tool" label={text.librarySort(sorted)} menu onclick={sort} />
+  <IconButton icon="filter" look="tool" label={tools.filter === Filter.NONE ? text.libraryFilter : text.libraryFilterOn(filters.find((one) => one.filter === tools.filter)!.text)} on={tools.filter !== Filter.NONE} menu onclick={filter} />
 {/snippet}
 
 <header>
@@ -69,7 +70,7 @@ const kinds = [{ value: '/albums', text: text.navAlbums }, { value: '/artists', 
     <div class="tools">
       {@render buttons()}
       <div class={['finder', { open }]} bind:this={field} onkeydown={key} role="presentation" onfocusout={leave}>
-        <Field label={find} bind:value={tools.find} tabindex={open ? 0 : -1} oninput={changed} onclose={shut} />
+        <Field label={find} value={tools.find} tabindex={open ? 0 : -1} oninput={look} onclose={shut} />
         <span class={['opener', { open }]} bind:this={opener}><IconButton icon="search" look="tool" label={find} onclick={show} tabindex={open ? -1 : 0} /></span>
       </div>
     </div>
@@ -79,7 +80,7 @@ const kinds = [{ value: '/albums', text: text.navAlbums }, { value: '/artists', 
 </header>
 {#if layout.phone}
   <div class="kinds"><Segmented label={text.navLibrary} choices={kinds} value={router.shown!.page.within} onchange={(path) => router.go(path, { replace: true })} /></div>
-  <div class="tools row"><div class="always"><Field label={find} bind:value={tools.find} oninput={changed} /></div>{@render buttons()}</div>
+  <div class="tools row"><div class="always"><Field label={find} value={tools.find} oninput={look} /></div>{@render buttons()}</div>
 {/if}
 
 <style>

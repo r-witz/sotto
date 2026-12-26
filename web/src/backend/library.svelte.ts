@@ -17,15 +17,15 @@ type Listener = { types: ReadonlySet<keyof Events>; run: () => void };
 const TOGETHER = 60;
 
 class Library {
-  status = $state<Status>('opening');
+  status = $state.raw<Status>('opening');
   source = $state.raw<SourceState>()!;
   scan = $state.raw<ScanState>()!;
   signIn = $state.raw<SignInState>()!;
   folders = $state.raw<readonly FolderState[]>([]);
   /** The browser has promised not to delete the library when the disk is nearly full. */
-  persisted = $state(false);
+  persisted = $state.raw(false);
   /** The browser plays no sound before a click or a key. */
-  blocked = $state(false);
+  blocked = $state.raw(false);
 
   #api: Sotto | undefined;
   /** Takes the music out of the media panel of the system. */

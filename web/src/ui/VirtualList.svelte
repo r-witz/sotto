@@ -19,13 +19,13 @@ interface Props {
 }
 let { count, height, row, label, onnear }: Props = $props();
 
-let element = $state<HTMLElement>();
+let element = $state.raw<HTMLElement>();
 /** Where the list begins in the page. */
-let start = $state(0);
+let start = $state.raw(0);
 /** The row with the focus. */
-let focused = $state(-1);
+let focused = $state.raw(-1);
 /** The row that the Tab key goes to: the one that had the focus last, or the first on the screen. */
-let last = $state(-1);
+let last = $state.raw(-1);
 /** The way it was scrolled last: more rows are ready on that side. */
 let downwards = true, before = 0;
 

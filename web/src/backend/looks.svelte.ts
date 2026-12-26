@@ -7,7 +7,7 @@ const MOST = 24;
 
 class Looks {
   /** Grows when pictures have changed. */
-  version = $state(0);
+  version = $state.raw(0);
   readonly #kept = new Map<string, Look | null>();
 
   constructor() {

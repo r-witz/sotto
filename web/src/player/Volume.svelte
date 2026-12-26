@@ -6,7 +6,7 @@ import IconButton from '$/ui/IconButton.svelte';
 import Slider from '$/ui/Slider.svelte';
 
 const percent = (value: number) => Math.round(value * 100);
-let open = $state(false);
+let open = $state.raw(false);
 /** The kind of pointer of the last press. */
 let touch = false;
 
@@ -20,10 +20,10 @@ function wheel(node: HTMLElement) {
 function press() { if (touch && !open) open = true; else player.toggleMuted(); }
 </script>
 
-<div class={['volume', { open }]} {@attach wheel}>
+<div class={['volume', { open }]} {@attach wheel} onpointerdown={(event) => { touch = event.pointerType === 'touch'; }} role="presentation">
   <IconButton
     icon={!player.volume ? 'mute' : player.volume < 0.4 ? 'volume-low' : 'volume'} label={player.volume ? playerMute : playerUnmute}
-    onpointerdown={(event) => { touch = event.pointerType === 'touch'; }} onclick={press}
+    onclick={press}
   />
   <div class="popup">
     <span class="num" aria-hidden="true">{percent(player.volume)}</span>
