@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/prctl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -44,7 +45,9 @@ static JNIEnv *begin(void) {
     JNIEnv *e = NULL;
     if (!vm) return NULL;
     if ((*vm)->GetEnv(vm, (void **)&e, JNI_VERSION_1_6)) {
-        if ((*vm)->AttachCurrentThread(vm, &e, NULL)) return NULL;
+        char name[16] = "";
+        prctl(PR_GET_NAME, name);
+        if ((*vm)->AttachCurrentThread(vm, &e, &(JavaVMAttachArgs){ JNI_VERSION_1_6, name, NULL })) return NULL; // without a name, Java gives it one
         pthread_setspecific(attached, e); // detaches it when the thread ends
     }
     if (!(*e)->PushLocalFrame(e, 8)) return e;
