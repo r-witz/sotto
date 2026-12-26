@@ -186,7 +186,6 @@ class _PasswordFormState extends State<PasswordForm> {
         child: IconPress(
           _hidden ? SottoIcons.eye : SottoIcons.eyeOff,
           label: _hidden ? Texts.signInShowPassword : Texts.signInHidePassword,
-          iconSize: 18,
           color: palette.text3,
           onTap: () => setState(() => _hidden = !_hidden),
         ),

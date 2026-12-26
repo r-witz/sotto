@@ -175,26 +175,26 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 12),
-    // Pale when it cannot be played: its file is gone, or it is only on a server that is out of reach.
-    child: ValueListenableBuilder(
-      valueListenable: Music.of(context).away,
-      builder: (context, away, row) => Opacity(opacity: track.gone || (away && !track.here) ? Effects.offOpacity : 1, child: row),
-      child: Row(
-        children: [
-          Expanded(
-            child: Press(
-              onTap: onTap,
-              onLongPress: onMenu,
-              label: label,
-              selected: current,
-              highlight: context.palette.fill,
-              radius: const BorderRadius.all(Radius.circular(14)),
+    child: Row(
+      children: [
+        Expanded(
+          child: Press(
+            onTap: onTap,
+            onLongPress: onMenu,
+            label: label,
+            selected: current,
+            highlight: context.palette.fill,
+            radius: const BorderRadius.all(Radius.circular(14)),
+            // Pale when it cannot be played: its file is gone, or it is only on a server that is out of reach.
+            child: ValueListenableBuilder(
+              valueListenable: Music.of(context).away,
+              builder: (context, away, row) => Opacity(opacity: track.gone || (away && !track.here) ? Effects.offOpacity : 1, child: row),
               child: Row(children: children),
             ),
           ),
-          IconPress(SottoIcons.more, label: Texts.playerMoreFor(track.title), iconSize: 20, onTap: onMenu),
-        ],
-      ),
+        ),
+        IconPress(SottoIcons.more, label: Texts.playerMoreFor(track.title), iconSize: 20, onTap: onMenu),
+      ],
     ),
   );
 }

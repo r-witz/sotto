@@ -31,6 +31,9 @@ class _ProblemsState extends State<Problems> {
   final _sinceGone = Stopwatch();
   static const _once = Duration(seconds: 8);
 
+  /// Runs while a track waits for a server that is out of reach.
+  Timer? _stuck;
+
   /// Whether the user was told that downloads do not fit.
   bool _toldFull = false;
 
@@ -38,6 +41,8 @@ class _ProblemsState extends State<Problems> {
   void initState() {
     super.initState();
     _events = _sotto.events.listen(_hear);
+    _music.away.addListener(_look);
+    _music.player.addListener(_look);
   }
 
   void _hear(Event e) {
@@ -94,6 +99,28 @@ class _ProblemsState extends State<Problems> {
     }
   }
 
+  void _look() {
+    if (_music.away.value && _music.player.value.waiting) {
+      // The server may be back just now, which takes a moment to show.
+      _stuck ??= Timer(const Duration(seconds: 2), _playWhatIsHere);
+    } else {
+      _stuck?.cancel();
+      _stuck = null;
+    }
+  }
+
+  /// Goes on with the next track of the queue that is on this device. Without one, playback pauses in its place.
+  void _playWhatIsHere() {
+    _stuck = null;
+    final queue = _sotto.queue;
+    for (var i = queue.current + 1; i < queue.tracks.length; i++) {
+      if (queue.tracks[i].here) return _sotto.queueGo(queue.entries[i]);
+    }
+    _sotto.setPlaying(false);
+    _sinceGone.stop();
+    _serverGone();
+  }
+
   void _download() {
     final full = _sotto.downloadState(Item.everything).problem == Problem.noSpace;
     if (full && !_toldFull) _toasts.problem(Texts.downloadNoSpace);
@@ -129,6 +156,9 @@ class _ProblemsState extends State<Problems> {
 
   @override
   void dispose() {
+    _stuck?.cancel();
+    _music.away.removeListener(_look);
+    _music.player.removeListener(_look);
     unawaited(_events.cancel());
     super.dispose();
   }

@@ -35,7 +35,7 @@ final class Music {
   final source = ValueNotifier<int>(0);
 
   /// Whether the server has been out of reach for some time.
-  late final away = Connection(sotto);
+  late final away = Connection(sotto, player, visible);
 
   /// Whether there is music to show yet.
   late final stock = FirstScan(sotto);

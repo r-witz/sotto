@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -59,6 +61,18 @@ class _TextEditState extends State<TextEdit> implements TextSelectionGestureDete
   @override
   bool get selectionEnabled => true;
   late final _gestures = TextSelectionGestureDetectorBuilder(delegate: this);
+  bool _handlesShown = false;
+
+  /// Handles are for a finger that has touched the text, not for keys, a mouse or an empty field.
+  void _selected(TextSelection selection, SelectionChangedCause? cause) {
+    final show =
+        _gestures.shouldShowSelectionToolbar &&
+        cause != null &&
+        cause != SelectionChangedCause.keyboard &&
+        !(widget.readOnly && selection.isCollapsed) &&
+        widget.text.text.isNotEmpty;
+    if (show != _handlesShown) setState(() => _handlesShown = show);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +100,8 @@ class _TextEditState extends State<TextEdit> implements TextSelectionGestureDete
               backgroundCursorColor: palette.text3,
               selectionColor: palette.fill2,
               selectionControls: _handles,
-              showSelectionHandles: true,
+              showSelectionHandles: _handlesShown,
+              onSelectionChanged: _selected,
               contextMenuBuilder: (_, field) => _EditMenu(field),
               keyboardAppearance: palette.isLight ? Brightness.light : Brightness.dark,
               keyboardType: widget.keyboard,
@@ -131,15 +146,15 @@ class _Handles extends TextSelectionControls with TextSelectionHandleControls {
     const round = Radius.circular(_side / 2);
     return GestureDetector(
       onTap: onTap,
-      child: SizedBox.square(
-        dimension: _side,
-        // Round, except for the corner that points at the text.
+      child: Transform.rotate(
+        // Round, except for the corner that points at the text. Below the cursor that corner is at the top.
+        angle: type == TextSelectionHandleType.collapsed ? math.pi / 4 : 0,
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: DefaultTextStyle.of(context).style.color,
             borderRadius: BorderRadius.only(
               topLeft: type == TextSelectionHandleType.left ? round : Radius.zero,
-              topRight: type == TextSelectionHandleType.right ? round : Radius.zero,
+              topRight: type == TextSelectionHandleType.left ? Radius.zero : round,
               bottomLeft: round,
               bottomRight: round,
             ),
