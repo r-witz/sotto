@@ -32,7 +32,15 @@ export const test = base.extend<{ size: { width: number; height: number }; error
     await context.close();
     rmSync(profile, { recursive: true, force: true });
   },
-  page: async ({ context }, use) => use(context.pages()[0] ?? (await context.newPage())),
+  page: async ({ context, browserName }, use) => {
+    const page = context.pages()[0] ?? (await context.newPage()), goto = page.goto.bind(page), reload = page.reload.bind(page);
+    // WebKit ends a page without letting it save. What was changed in its last 300 ms is lost there, and no person is that fast.
+    if (browserName === 'webkit') {
+      page.goto = async (...all) => { await page.waitForTimeout(500); return goto(...all); };
+      page.reload = async (...all) => { await page.waitForTimeout(500); return reload(...all); };
+    }
+    await use(page);
+  },
 });
 
 /** Presses a button that asks for a folder, and gives it one. */
@@ -41,9 +49,6 @@ export async function choose(page: Page, button: string, folder: string): Promis
   await page.getByRole('button', { name: button }).click();
   await (await chooser).setFiles(folder);
 }
-
-/** To be called between a change and leaving the page. WebKit ends a page without letting it save, so what was changed in its last 300 ms is lost there. */
-export const saved = async (page: Page, browserName: string): Promise<void> => { if (browserName === 'webkit') await page.waitForTimeout(500); };
 
 /** Opens the app, chooses the folder and waits for all albums. */
 export async function openLibrary(page: Page): Promise<void> {

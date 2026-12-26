@@ -2,7 +2,7 @@ import { cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { choose, expect, openLibrary, saved, test } from './app.ts';
+import { choose, expect, openLibrary, test } from './app.ts';
 import { music } from './music.ts';
 
 const rows = (page: Page) => page.locator('[data-row]');
@@ -92,7 +92,7 @@ test('a deleted playlist comes back', async ({ page }) => {
   await expect(tile).toBeVisible();
 });
 
-test('a track whose file is gone stays in the playlist, and says so when it is played', async ({ page, browserName }) => {
+test('a track whose file is gone stays in the playlist, and says so when it is played', async ({ page }) => {
   const folder = mkdtempSync(path.join(tmpdir(), 'sotto-music-')), album = 'River Autumn 0/River Stone 0';
   cpSync(path.join(music, album), path.join(folder, album), { recursive: true });
   await page.goto('/albums');
@@ -105,7 +105,6 @@ test('a track whose file is gone stays in the playlist, and says so when it is p
   await page.getByRole('menuitem', { name: 'New playlist' }).click();
   await expect(page.getByText('Added to New playlist')).toBeVisible();
   rmSync(path.join(folder, album, readdirSync(path.join(folder, album)).sort()[0]!));
-  await saved(page, browserName);
   await page.goto('/playlists');
   await choose(page, 'Choose again', folder);
   await page.getByRole('list', { name: 'Playlists' }).getByRole('link', { name: 'New playlist' }).click();

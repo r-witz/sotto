@@ -1,7 +1,7 @@
 import { cpSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { music } from './music.ts';
-import { choose as chooseFolder, expect, openLibrary, player, saved, test as base } from './app.ts';
+import { choose as chooseFolder, expect, openLibrary, player, test as base } from './app.ts';
 import { Navidrome, PASSWORD } from './navidrome.ts';
 import type { Page } from '@playwright/test';
 
@@ -86,10 +86,9 @@ test('without its server, what is on the device still plays', async ({ page, ser
   await expect(player(page).getByText(/^0:(0[1-9]|1\d)$/)).toBeVisible({ timeout: 20_000 });
 });
 
-test('a server that no longer knows the password asks for it once', async ({ page, server, browserName }) => {
+test('a server that no longer knows the password asks for it once', async ({ page, server }) => {
   await openAlbum(page, server);
   server.become('refuses');
-  await saved(page, browserName);
   await page.reload();
   await message(page).getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByLabel('Address')).toHaveValue(server.address);
