@@ -325,6 +325,14 @@ impl Covers {
         views.into_iter().for_each(|view| cx.notify(view));
     }
 
+    /// Something has changed with the source, and its server answers. A wait that has become long ends then.
+    pub fn server_answers(&self, cx: &mut App) {
+        if !self.failed.borrow().is_empty() && self.wait.get() > AGAIN * 2 {
+            self.wait.set(AGAIN);
+            self.try_again(cx);
+        }
+    }
+
     fn keep(&self, key: Key, view: EntityId, image: Option<Arc<RenderImage>>) -> Option<Arc<RenderImage>> {
         let bytes = image.as_ref().map_or(0, |image| image.as_bytes(0).map_or(0, <[u8]>::len));
         self.bytes.set(self.bytes.get() + bytes);

@@ -114,6 +114,7 @@ impl Music {
             Event::Likes(_) | Event::Library | Event::Source => self.read_playing(),
             Event::Picture(cover) => self.covers.arrived(cover, cx),
             Event::Covers(cover) => self.covers.changed(cover, cx),
+            Event::Scan if self.library.source().connected => self.covers.server_answers(cx),
             _ => {}
         }
         cx.emit(event);
