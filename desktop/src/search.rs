@@ -109,7 +109,9 @@ mod tests {
     }
 
     /// The whole app on the page with the artists, with an empty library of its own.
-    fn app(folder: &Folder, cx: &mut TestAppContext) -> VisualTestContext {
+    fn app(folder: &Folder) -> VisualTestContext {
+        // Not the context of `gpui::test`: that one fails when another thread wakes the app, as the library does.
+        let mut cx = TestAppContext::single();
         let data_folder = folder.0.clone();
         cx.update(|cx| {
             Theme::init(Choice::Dark, cx);
@@ -137,30 +139,30 @@ mod tests {
         })
     }
 
-    #[gpui::test]
-    fn quick_letters_all_arrive_on_the_page_that_they_open(cx: &mut TestAppContext) {
+    #[test]
+    fn quick_letters_all_arrive_on_the_page_that_they_open() {
         let folder = Folder::new("letters");
-        let cx = &mut app(&folder, cx);
+        let cx = &mut app(&folder);
         // As with the Tab key, which does not open the page.
         cx.update(|window, cx| window.focus(&Search::entity(cx).read(cx).focus.clone(), cx));
         cx.simulate_input("cra");
         assert_eq!(state(cx), (Route::Search, "cra".to_owned(), true));
     }
 
-    #[gpui::test]
-    fn a_click_into_the_field_opens_the_page_and_keeps_the_keyboard(cx: &mut TestAppContext) {
+    #[test]
+    fn a_click_into_the_field_opens_the_page_and_keeps_the_keyboard() {
         let folder = Folder::new("click");
-        let cx = &mut app(&folder, cx);
+        let cx = &mut app(&folder);
         cx.simulate_click(point(px(100.), px(88.)), Modifiers::default());
         assert_eq!(state(cx), (Route::Search, String::new(), true));
         cx.simulate_input("cra");
         assert_eq!(state(cx), (Route::Search, "cra".to_owned(), true));
     }
 
-    #[gpui::test]
-    fn the_words_stay_behind_with_the_page(cx: &mut TestAppContext) {
+    #[test]
+    fn the_words_stay_behind_with_the_page() {
         let folder = Folder::new("words");
-        let cx = &mut app(&folder, cx);
+        let cx = &mut app(&folder);
         cx.update(Search::show);
         cx.simulate_input("cra");
         cx.update(|window, cx| Router::go(Route::Artists, window, cx));

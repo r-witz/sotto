@@ -474,7 +474,7 @@ impl Render for TrackList {
                 lines.extend(self.draw_heading(index, &theme));
                 let Some(row) = row else { continue };
                 let line = div().absolute().left_0().right_0().top(px(self.y(index, &theme))).h(px(theme.sizes.row_track));
-                lines.push(line.child(self.row(&this, index, &row, focused, &theme, cx)).into_any_element());
+                lines.push(line.child(self.row(&this, index, row, focused, &theme, cx)).into_any_element());
             }
         }
         let height = self.y(self.tracks.len(), &theme);

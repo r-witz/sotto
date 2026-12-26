@@ -22,12 +22,15 @@ pub struct RowActions {
     pub menu: Action,
 }
 
+/// Gets what the pointer or the keyboard does with a row that it moves.
+pub type Holds = Rc<dyn Fn(Hold, &mut Window, &mut App)>;
+
 /// What takes the place of the heart, the menu and the length while a playlist is edited.
 #[derive(Clone)]
 pub struct RowEdit {
     pub remove: Press,
     /// The pointer takes the row, or an arrow key on its handle moves it. `None` when the order is fixed.
-    pub holds: Option<Rc<dyn Fn(Hold, &mut Window, &mut App)>>,
+    pub holds: Option<Holds>,
     /// The pointer holds this row now.
     pub lifted: bool,
 }

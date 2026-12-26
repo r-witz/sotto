@@ -44,7 +44,7 @@ mod tests {
 
     #[test]
     fn the_parts_cover_the_whole_text() {
-        assert_eq!(parts(14, &[8..10]), [(8, false), (2, true), (4, false)]);
+        assert_eq!(parts(14, std::slice::from_ref(&(8..10))), [(8, false), (2, true), (4, false)]);
         assert_eq!(parts(4, &[0..2, 2..4]), [(2, true), (2, true)]);
     }
 }
