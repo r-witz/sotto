@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sotto/sotto.dart';
 import 'package:sotto_app/app/app.dart';
+import 'package:sotto_app/app/back.dart';
+import 'package:sotto_app/pages/welcome_page.dart';
 import 'package:sotto_app/shared/texts.dart';
 import 'package:sotto_app/widgets/tile.dart';
 import 'package:sotto_app/widgets/track_row.dart';
@@ -27,6 +29,24 @@ void main() {
     await app.tap(words('Library').last);
     await app.tap(find.byType(AlbumTile).hitTestable().first);
     return app;
+  }
+
+  /// One album in a folder of its own, whose files may be spoiled.
+  Future<(TestApp, Directory)> openCopy(WidgetTester tester) async {
+    final folder = TestApp.newFolder();
+    for (final file in Directory('${TestApp.music}/1').listSync().whereType<File>()) {
+      file.copySync('${folder.path}/${file.uri.pathSegments.last}');
+    }
+    final app = await TestApp.start(
+      tester,
+      begin: (sotto) async {
+        sotto
+          ..use(SourceType.local)
+          ..addFolder(folder.path);
+        await happens(() => !sotto.scanState.running && sotto.albums().length == 1);
+      },
+    );
+    return (app, folder);
   }
 
   Future<void> lose(TestApp app) async {
@@ -112,25 +132,53 @@ void main() {
   });
 
   testWidgets('a file that has gone is skipped, and named', (tester) async {
-    final folder = TestApp.newFolder();
-    for (final file in Directory('${TestApp.music}/1').listSync().whereType<File>()) {
-      file.copySync('${folder.path}/${file.uri.pathSegments.last}');
-    }
-    final app = await TestApp.start(
-      tester,
-      begin: (sotto) async {
-        sotto
-          ..use(SourceType.local)
-          ..addFolder(folder.path);
-        await happens(() => !sotto.scanState.running && sotto.albums().length == 1);
-      },
-    );
+    final (app, folder) = await openCopy(tester);
     File('${folder.path}/100.wav').deleteSync();
     File('${folder.path}/101.wav').writeAsStringSync('This is no music');
     app.sotto.play(app.sotto.albums().first);
     await app.until(() => words(Texts.problemFileMissing('Track 1')).evaluate().isNotEmpty || words(Texts.problemBadFile('Track 2')).evaluate().isNotEmpty);
     await app.until(() => app.sotto.player.playing && !app.sotto.player.waiting && app.sotto.track(app.sotto.player.track)!.title == 'Track 3');
     await app.close();
+  });
+
+  testWidgets('when all files have gone, the one that was pressed is named, each time', (tester) async {
+    final (app, folder) = await openCopy(tester);
+    for (final file in folder.listSync()) {
+      file.deleteSync();
+    }
+    final album = app.sotto.albums().first, message = words(Texts.problemFileMissing('Track 1')).hitTestable();
+    for (var time = 0; time < 2; time++) {
+      time == 0 ? app.sotto.play(album) : app.sotto.setPlaying(true);
+      await app.until(() => !app.sotto.player.playing && message.evaluate().isNotEmpty, what: 'The message');
+      await app.until(() => message.evaluate().isEmpty, what: 'The end of the message');
+      expect(app.sotto.track(app.sotto.player.track)!.title, 'Track 1');
+    }
+    await app.close();
+  });
+
+  testWidgets('a library that cannot be opened says so, and can be tried again', (tester) async {
+    var tries = 0;
+    final folder = TestApp.newFolder();
+    await tester.pumpWidget(
+      SottoApp(
+        back: Back(),
+        open: () async => tries++ == 0 ? throw const FileSystemException() : Sotto.open(dataFolder: folder.path, silent: true),
+      ),
+    );
+    Future<void> settle() async {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await settle();
+    expect(tester.takeException(), isNotNull);
+    expect(words(Texts.problemLibraryFailed), findsOneWidget);
+    await tester.tap(again);
+    await settle();
+    expect(find.byType(WelcomePage), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await settle();
   });
 
   testWidgets('a removed download can be taken back', (tester) async {

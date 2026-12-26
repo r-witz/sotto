@@ -32,8 +32,16 @@ class _ProblemsState extends State<Problems> {
   /// Whether the user was told that the server is gone. Once is enough until something plays again.
   bool _toldGone = false;
 
+  /// Whether the user gets an answer in case playback stops, because what they pressed may not play.
+  bool _owed = false;
+
+  /// Since the last track that could not be played.
+  final _sinceFailure = Stopwatch();
+
   /// How many tracks in a row could not be played. The queue would go through all of them, however many there are.
   int _failed = 0;
+
+  static const _enough = 3;
 
   /// The place in the queue of the first of them.
   int? _firstFailed;
@@ -67,13 +75,19 @@ class _ProblemsState extends State<Problems> {
     // Then the library itself goes on with the next track that is on this device.
     if (problem == Problem.noConnection) return _serverGone();
     final title = _sotto.track(id)?.title ?? '';
+    // The library goes through files that have gone faster than anybody can read. The first is what the user wanted, so that one is named.
+    final first = !_sinceFailure.isRunning || _sinceFailure.elapsed > const Duration(milliseconds: 500);
+    _sinceFailure
+      ..reset()
+      ..start();
     if (_failed == 0) _firstFailed = _entryBefore(id);
-    if (++_failed == (problem == Problem.server || problem == Problem.notTrusted ? 2 : 10)) {
-      _failed = 0;
+    if (++_failed == _enough && _sotto.player.playing) {
       if (_firstFailed case final entry?) _sotto.queueGo(entry);
       _sotto.setPlaying(false);
       _toldGone = false;
     }
+    final ofFile = problem == Problem.notFound || problem == Problem.badFile || problem == Problem.notSupported;
+    if (ofFile && !first) return;
     switch (problem) {
       case Problem.notFound:
         _toasts.problem(Texts.problemFileMissing(title));
@@ -123,8 +137,10 @@ class _ProblemsState extends State<Problems> {
 
   void _look() {
     final PlayerState(:playing, :waiting) = _music.player.value;
+    if (!playing && _owed) _serverGone();
     if (!playing || waiting) return;
     _failed = 0;
+    _owed = false;
     if (!_music.away.value) _toldGone = false;
   }
 
@@ -137,8 +153,9 @@ class _ProblemsState extends State<Problems> {
   String get _outputName => outputChoice(_sotto).isEmpty ? '' : _sotto.output?.name ?? '';
 
   void _serverGone() {
-    // When playback has stopped, somebody has just pressed something that cannot play, and gets an answer each time.
-    if (_toldGone && _sotto.player.playing) return;
+    // Once is enough while other tracks play. When nothing does, somebody has just pressed something, and gets an answer each time.
+    _owed = _toldGone && _sotto.player.playing;
+    if (_owed) return;
     _toldGone = true;
     showServerGone(context, () => _sotto.setPlaying(true));
   }

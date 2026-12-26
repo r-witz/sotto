@@ -80,10 +80,13 @@ void main() {
     });
 
     testWidgets('a phone with a way to all music offers it first, and says where a refusal can be changed', (tester) async {
-      final phone = _Android(TestApp.music, allows: false), app = await TestApp.start(tester, begin: nothing, device: phone);
+      final phone = _Android(TestApp.music, allows: false);
+      final app = await TestApp.start(tester, begin: nothing, device: phone, theme: 'light', size: const Size(360, 740));
+      await expectLater(find.byType(SottoApp), matchesGoldenFile('goldens/welcome-all-music-360-light.png'));
       await app.tap(button(Texts.folderAllMusic));
       expect(words(Texts.folderAllowInSettings), findsOneWidget);
       expect(find.byType(WelcomePage), findsOneWidget);
+      await app.until(() => words(Texts.folderAllowInSettings).hitTestable().evaluate().isEmpty, what: 'The end of the message');
       phone.allows = true;
       await app.tap(button(Texts.folderAllMusic));
       await app.until(() => find.byType(WelcomePage).evaluate().isEmpty, what: 'Home');

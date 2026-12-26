@@ -117,7 +117,7 @@ class _FolderRow extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Words.line(folder.name, types.settingRow, color: context.palette.text),
+                Words(folder.name, types.settingRow, color: context.palette.text, lines: 2),
                 if (problem.isNotEmpty)
                   Words.line(problem, types.settingDetail, color: context.palette.danger)
                 else if (!folder.isEverything)
