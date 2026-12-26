@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- "page" in design/shared/tokens.json, so that the start does not flash. -->
+    <color name="page">#FAFAFB</color>
+</resources>
