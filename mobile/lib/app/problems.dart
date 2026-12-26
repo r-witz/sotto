@@ -31,6 +31,12 @@ class _ProblemsState extends State<Problems> {
   /// Whether the user was told that the server is gone. Once is enough until something plays again.
   bool _toldGone = false;
 
+  /// How many tracks in a row could not be played. The queue would go through all of them, however many there are.
+  int _failed = 0;
+
+  /// The place in the queue of the first of them.
+  int? _firstFailed;
+
   /// Runs while a track waits for a server that is out of reach.
   Timer? _stuck;
 
@@ -52,7 +58,7 @@ class _ProblemsState extends State<Problems> {
       case EventType.downloads:
         _download();
       case EventType.problem when e.kind == Kind.track:
-        _track(e.problem, _sotto.track(e.id)?.title ?? '');
+        _track(e.problem, e.id);
       case EventType.problem:
         _other(e.problem);
       default:
@@ -60,7 +66,16 @@ class _ProblemsState extends State<Problems> {
   }
 
   /// A track could not be played, and playback goes on with the next one.
-  void _track(Problem problem, String title) {
+  void _track(Problem problem, int id) {
+    final title = _sotto.track(id)?.title ?? '';
+    final ofServer = problem == Problem.noConnection || problem == Problem.server || problem == Problem.notTrusted;
+    if (_failed == 0) _firstFailed = _entryBefore(id);
+    if (++_failed == (ofServer ? 2 : 10)) {
+      _failed = 0;
+      if (_firstFailed case final entry?) _sotto.queueGo(entry);
+      _sotto.setPlaying(false);
+      _toldGone = false;
+    }
     switch (problem) {
       case Problem.notFound:
         _toasts.problem(Texts.problemFileMissing(title));
@@ -73,6 +88,15 @@ class _ProblemsState extends State<Problems> {
       case Problem.signIn || Problem.noSpace || Problem.noOutput || Problem.inUse:
         _other(problem);
     }
+  }
+
+  /// The entry of a track that the queue has just left.
+  int? _entryBefore(int track) {
+    final queue = _sotto.queue;
+    for (var i = queue.current; i >= 0; i--) {
+      if (queue.tracks[i].id == track) return queue.entries[i];
+    }
+    return null;
   }
 
   void _other(Problem problem) {
@@ -107,7 +131,10 @@ class _ProblemsState extends State<Problems> {
     } else {
       _stuck?.cancel();
       _stuck = null;
-      if (!_music.away.value && playing && !waiting) _toldGone = false;
+      if (playing && !waiting) {
+        _failed = 0;
+        if (!_music.away.value) _toldGone = false;
+      }
     }
   }
 

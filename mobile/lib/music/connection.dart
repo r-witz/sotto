@@ -21,6 +21,10 @@ final class Connection extends ValueNotifier<bool> {
   int _asked = 0;
   static const _patience = Duration(seconds: 5);
 
+  /// The server takes requests but says nothing. The library gives up only after minutes, which is too long for somebody who waits for music.
+  bool _silent = false;
+  bool get _reached => _sotto.source.connected && !_silent;
+
   bool get _onServer => switch (_sotto.source.type) {
     SourceType.none || SourceType.local => false,
     _ => true,
@@ -28,7 +32,8 @@ final class Connection extends ValueNotifier<bool> {
 
   /// Asks the library again. Call this when it says that something about the server may have changed.
   void look() {
-    if (!_onServer || _sotto.source.connected) {
+    if (!_sotto.scanState.running) _silent = false;
+    if (!_onServer || _reached) {
       _wait?.cancel();
       _wait = null;
       value = false;
@@ -37,21 +42,33 @@ final class Connection extends ValueNotifier<bool> {
     } else if (!value) {
       _wait ??= Timer(_patience, () {
         _wait = null;
-        value = _onServer && !_sotto.source.connected;
+        value = _onServer && !_reached;
       });
     }
   }
 
   /// A track that does not come may mean that the server has gone. The library only knows after it has asked for changes.
   void _playing() {
-    if (!_player.value.waiting) {
-      _doubt?.cancel();
-      _doubt = null;
-    } else if (_onServer) {
-      _doubt ??= Timer(value ? Duration.zero : _patience, () {
-        if (_onServer && !_sotto.scanState.running) _sotto.scan();
-      });
+    final PlayerState(:playing, :waiting, :track) = _player.value;
+    if (waiting) {
+      if (_onServer) _doubt ??= Timer(value ? Duration.zero : _patience, _ask);
+      return;
     }
+    _doubt?.cancel();
+    _doubt = null;
+    if (_silent && playing && !(_sotto.track(track)?.here ?? true)) {
+      _silent = false; // it plays from the server
+      look();
+    }
+  }
+
+  void _ask() {
+    if (!_onServer) return;
+    if (!_sotto.scanState.running) _sotto.scan();
+    _doubt = Timer(_patience * 2, () {
+      _silent = _sotto.scanState.running;
+      look();
+    });
   }
 
   /// Asks now and then whether the server is back, less often with time, and not while nobody looks.

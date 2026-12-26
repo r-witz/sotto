@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 
 import '../music/music.dart';
-import '../music/words.dart';
 import '../shared/texts.dart';
 import 'source_icon.dart';
 import 'toast.dart';
