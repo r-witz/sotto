@@ -217,7 +217,7 @@ abstract final class Texts {
   static const settingsOnWifi = 'On Wi-Fi';
   static const settingsOnMobileData = 'On mobile data';
   static const settingsQualityBest = 'Best';
-  static const settingsQualityGood = 'CD';
+  static const settingsQualityGood = 'High';
   static const settingsQualitySmall = 'Small';
   static const settingsEqualiser = 'Equaliser';
   static const settingsEqualiserPreset = 'Preset';
@@ -293,6 +293,7 @@ abstract final class Texts {
   static const folderDropHere = 'Drop to add this folder';
   static const folderTracksStay = 'The tracks stay until the folder is back';
   static const folderAllMusic = 'All music on this device';
+  static const folderCard = 'SD card';
   static const folderAllowAccess = 'Allow access to music';
   static const scanRunning = 'Looking for music';
   static String scanReading(int done, int total) => 'Reading ${number(done)} of ${number(total)}';

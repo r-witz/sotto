@@ -1076,7 +1076,7 @@ final class Sizes {
 }
 
 final class Types {
-  const Types._({required this.albumTitle, required this.pageTitle, required this.welcomeTitle, required this.sectionTitle, required this.dialogTitle, required this.settingTitle, required this.menuTitle, required this.nowTitle, required this.nowArtist, required this.nowHeader, required this.nowHeaderDetail, required this.bestTitle, required this.albumArtist, required this.mainButton, required this.button, required this.done, required this.smallButton, required this.body, required this.note, required this.lead, required this.textButton, required this.label, required this.emptyTitle, required this.trackTitle, required this.trackDetail, required this.trackTime, required this.coverTitle, required this.coverDetail, required this.peopleTitle, required this.peopleDetail, required this.tileTitle, required this.wideTileTitle, required this.addTile, required this.shuffleTile, required this.decadeTitle, required this.tileDetail, required this.decadeDetail, required this.recentTitle, required this.recentDetail, required this.recentWhen, required this.queueTitle, required this.queueDetail, required this.settingRow, required this.settingDetail, required this.sourceRow, required this.sourceDetail, required this.groupTitle, required this.menuHeading, required this.navItem, required this.navItemOn, required this.navHeading, required this.navPlaylist, required this.segment, required this.segmentSmall, required this.chip, required this.field, required this.finder, required this.key, required this.menuItem, required this.menuItemDetail, required this.menuBig, required this.menuText, required this.toast, required this.toastAction, required this.pathTitle, required this.pathDetail, required this.barTitle, required this.barDetail, required this.barTime, required this.outputTitle, required this.outputDetail, required this.volumeNumber, required this.nowTime, required this.nowQuality, required this.nowPill, required this.hoverTime, required this.lyric, required this.lyricLarge, required this.equaliserLabel, required this.equaliserValue, required this.tableHead, required this.lyricMatch, required this.themeName, required this.equaliserPreset, required this.queueHead, required this.queueClear, required this.fieldRowLabel, required this.fieldRowText, required this.dialogMessage});
+  const Types._({required this.albumTitle, required this.pageTitle, required this.welcomeTitle, required this.sectionTitle, required this.dialogTitle, required this.settingTitle, required this.menuTitle, required this.nowTitle, required this.nowArtist, required this.nowHeader, required this.nowHeaderDetail, required this.bestTitle, required this.albumArtist, required this.mainButton, required this.button, required this.done, required this.smallButton, required this.body, required this.note, required this.lead, required this.textButton, required this.label, required this.emptyTitle, required this.trackTitle, required this.trackDetail, required this.trackTime, required this.coverTitle, required this.coverDetail, required this.peopleTitle, required this.peopleDetail, required this.tileTitle, required this.wideTileTitle, required this.addTile, required this.shuffleTile, required this.decadeTitle, required this.tileDetail, required this.decadeDetail, required this.recentTitle, required this.recentDetail, required this.recentWhen, required this.queueTitle, required this.queueDetail, required this.settingRow, required this.settingDetail, required this.sourceRow, required this.sourceDetail, required this.groupTitle, required this.menuHeading, required this.navItem, required this.navItemOn, required this.navHeading, required this.navPlaylist, required this.segment, required this.segmentSmall, required this.chip, required this.field, required this.finder, required this.key, required this.menuItem, required this.menuItemDetail, required this.menuBig, required this.menuText, required this.toast, required this.toastAction, required this.pathTitle, required this.pathDetail, required this.barTitle, required this.barDetail, required this.barTime, required this.outputTitle, required this.outputDetail, required this.volumeNumber, required this.nowTime, required this.nowQuality, required this.nowPill, required this.hoverTime, required this.lyric, required this.lyricLarge, required this.equaliserLabel, required this.equaliserValue, required this.tableHead, required this.lyricMatch, required this.themeName, required this.equaliserPreset, required this.queueHead, required this.queueClear, required this.fieldRowLabel, required this.fieldRowText, required this.dialogMessage, required this.code});
   final TypeStyle albumTitle;
   final TypeStyle pageTitle;
   final TypeStyle welcomeTitle;
@@ -1166,6 +1166,7 @@ final class Types {
   final TypeStyle fieldRowLabel;
   final TypeStyle fieldRowText;
   final TypeStyle dialogMessage;
+  final TypeStyle code;
 
   static const phone = Types._(
     albumTitle: TypeStyle(28, 32, 800, letterSpacing: -0.784, wordSpacing: 1.4),
@@ -1257,6 +1258,7 @@ final class Types {
     fieldRowLabel: TypeStyle(15, 20, 600),
     fieldRowText: TypeStyle(16, 20, 400),
     dialogMessage: TypeStyle(13.5, 20, 400),
+    code: TypeStyle(28, 32, 800, letterSpacing: -0.784),
   );
   static const narrow = Types._(
     albumTitle: TypeStyle(60, 60, 800, letterSpacing: -2.28, wordSpacing: 3),
@@ -1348,6 +1350,7 @@ final class Types {
     fieldRowLabel: TypeStyle(14, 20, 600),
     fieldRowText: TypeStyle(15, 20, 400),
     dialogMessage: TypeStyle(13.5, 20, 400),
+    code: TypeStyle(28, 32, 800, letterSpacing: -0.784),
   );
   static const wide = Types._(
     albumTitle: TypeStyle(60, 60, 800, letterSpacing: -2.28, wordSpacing: 3),
@@ -1439,6 +1442,7 @@ final class Types {
     fieldRowLabel: TypeStyle(14, 20, 600),
     fieldRowText: TypeStyle(15, 20, 400),
     dialogMessage: TypeStyle(13.5, 20, 400),
+    code: TypeStyle(28, 32, 800, letterSpacing: -0.784),
   );
 }
 
