@@ -17,6 +17,9 @@ export default defineConfig({
     target: ['chrome111', 'firefox128', 'safari17'],
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 200,
+    // One style sheet for all parts. Then a part is only its script, and Vite's code that fetches styles before scripts is not needed.
+    cssCodeSplit: false,
+    modulePreload: false,
     rolldownOptions: {
       output: {
         // The backend's own files are kept apart, so that the size of the app can be measured without them.

@@ -4,17 +4,20 @@ import albums from '$/pages/albums';
 import playlist from '$/pages/playlist';
 import type { Page } from './page';
 
-const routes: [path: RegExp, page: Page<any>][] = [
+/** A page, or how to get it when it is in a part of the app that is loaded on demand. */
+type Entry = Page<any> | (() => Promise<Page<any>>);
+
+const routes: [path: RegExp, page: Entry][] = [
   [/^\/albums$/, albums],
   [/^\/album\/(\d+)$/, album],
   [/^\/playlist\/(\d+)$/, playlist],
 ];
 
 /** An address that does not exist leads to the albums. */
-export function find(path: string): { page: Page<any>; id: number } {
+export function find(path: string): { page: Entry; id: number } {
   for (const [form, page] of routes) {
     const match = form.exec(path);
     if (match) return { page, id: Number(match[1] ?? 0) };
   }
-  return { page: albums as Page<any>, id: 0 };
+  return { page: albums, id: 0 };
 }

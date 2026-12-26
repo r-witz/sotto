@@ -1,6 +1,5 @@
 <script lang="ts">
 // Draws the menu or dialog that is open, and the message.
-import { messageUndo } from '$/shared/texts';
 import { closeOverlay, overlay } from './overlay.svelte';
 import Dialog from './Dialog.svelte';
 import Menu from './Menu.svelte';
@@ -15,13 +14,13 @@ function press(event: PointerEvent) {
 
 <div class={['layer', { open, dim: overlay.dialog !== null }]} onpointerdown={press} oncontextmenu={(event) => event.preventDefault()} role="presentation">
   {#if overlay.menu}{#key overlay.menu}<Menu place={overlay.menu.place} content={overlay.menu.content} />{/key}{/if}
-  {#if overlay.dialog}<Dialog component={overlay.dialog.component} label={overlay.dialog.label} />{/if}
+  {#if overlay.dialog}{#key overlay.dialog}<Dialog dialog={overlay.dialog} />{/key}{/if}
 </div>
 
 <div class={['message', { shown: overlay.message !== null, low: overlay.dialog !== null }]} role="status">
   {#if overlay.message}
     <span class="cut">{overlay.message.text}</span>
-    {#if overlay.message.undo}<button type="button" onclick={overlay.message.undo}>{messageUndo}</button>{/if}
+    {#if overlay.message.run}<button type="button" onclick={overlay.message.run}>{overlay.message.action}</button>{/if}
   {/if}
 </div>
 

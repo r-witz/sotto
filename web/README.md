@@ -52,7 +52,8 @@ Files in `assets/` have their contents in their name and may be cached forever; 
 | `src/player/`, `src/shell/` | The player bar, and what stays around the pages |
 | `src/pages/` | One pair per page: `album.ts` loads what `Album.svelte` shows |
 
-To add a page, write that pair and add a line to `src/app/routes.ts`. The router calls `load` before it changes the page, keeps the scroll position of every
+To add a page, write that pair and add a line to `src/app/routes.ts`. A page that is not part of every visit belongs into a `Part` (`src/app/part.svelte.ts`), like `src/sources/part.ts`:
+its files are fetched when the app has nothing else to do. Keep several pages and dialogs in one part, because each file is compressed on its own. The router calls `load` before it changes the page, keeps the scroll position of every
 place in the history, and passes the result to the component.
 
 A long list is a `Rows` from `src/backend/rows.svelte.ts` in a `VirtualList` or `VirtualGrid`. Only what is near the screen exists, and elements are used

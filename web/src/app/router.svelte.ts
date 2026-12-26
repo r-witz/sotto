@@ -4,6 +4,8 @@ import type { Id } from 'sotto';
 import { library } from '$/backend/library.svelte';
 import type { Page } from './page';
 import { looks } from '$/backend/looks.svelte';
+import { problemNoConnection } from '$/shared/texts';
+import { say } from '$/ui/overlay.svelte';
 import { morph } from './morph';
 import { find } from './routes';
 import { scroller } from './scroller.svelte';
@@ -58,7 +60,10 @@ class Router {
 
   async #show(top: number, from?: Element): Promise<void> {
     this.#remember();
-    const way = ++this.#ways, path = pathNow(), { key } = history.state, { page, id } = find(path);
+    const way = ++this.#ways, path = pathNow(), { key } = history.state, { page: entry, id } = find(path);
+    const page = typeof entry === 'function' ? await entry().catch(() => null) : entry;
+    if (way !== this.#ways) return;
+    if (!page) return this.#stay();
     const data = await page.load(id).catch((error: unknown) => { console.error(error); return null; });
     if (way !== this.#ways) return;
     if (data === null) { // the album is gone, or the address was never right
@@ -77,6 +82,13 @@ class Router {
     document.title = page.title(data);
     if (!from?.matches(':focus-visible')) scroller.focus();
     this.#stop = library.onChange(page.refresh, () => this.reload());
+  }
+
+  /** A page that is not on this device cannot be fetched now. */
+  #stay(): void {
+    say(problemNoConnection);
+    if (!this.shown) return this.go('/albums', { replace: true });
+    history.replaceState({ ...history.state, key: this.shown.key }, '', BASE + this.shown.path);
   }
 
   /** Reads the page again, where it stands. */

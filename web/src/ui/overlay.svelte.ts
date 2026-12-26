@@ -3,7 +3,7 @@ import type { Component } from 'svelte';
 import type { Change, Id } from 'sotto';
 import type { IconName } from '$/shared/icons';
 import { library } from '$/backend/library.svelte';
-import { messageCannotUndo } from '$/shared/texts';
+import { messageCannotUndo, messageUndo } from '$/shared/texts';
 import { toastLongTime, toastShortTime } from '$/shared/tokens';
 
 export interface MenuItem {
@@ -32,11 +32,19 @@ export interface MenuContent {
 /** Where a menu opens: next to an element, or at the pointer. */
 export type Place = Element | { x: number; y: number };
 
-type Dialog = { component: Component; label: string };
+export interface DialogOptions {
+  /** Narrower, for a question or a few fields. */
+  small?: boolean;
+  /** What the component gets as its property `data`. */
+  data?: unknown;
+  /** Runs when it closes, for whatever reason. */
+  onclose?(): void;
+}
+type Dialog = DialogOptions & { component: Component<{ data: any }>; label: string };
 
 let menu = $state.raw<{ place: Place; content: MenuContent } | null>(null);
 let dialog = $state.raw<Dialog | null>(null);
-let message = $state.raw<{ text: string; undo?: () => void } | null>(null);
+let message = $state.raw<{ text: string; action: string; run?: () => void } | null>(null);
 let timer = 0;
 /** Takes back the last change, also when its message has gone. */
 let undoLast: (() => void) | null = null;
@@ -51,21 +59,34 @@ export const overlay = {
 
 const opens = () => { if (!menu && !dialog) before = document.activeElement as HTMLElement | null; };
 
-export function openMenu(place: Place, content: MenuContent): void { opens(); dialog = null; menu = { place, content }; }
-export function openDialog(component: Component, label: string): void { opens(); menu = null; dialog = { component, label }; }
+/** Takes away the dialog that is open. */
+function drop(): void {
+  const was = dialog;
+  dialog = null;
+  was?.onclose?.();
+}
+
+export function openMenu(place: Place, content: MenuContent): void { opens(); drop(); menu = { place, content }; }
+export function openDialog(component: Component<{ data: any }>, label: string, { small, data, onclose }: DialogOptions = {}): void {
+  opens();
+  drop();
+  menu = null;
+  dialog = { component, label, small, data, onclose };
+}
 export function closeOverlay(): void {
   if (!menu && !dialog) return;
-  menu = dialog = null;
+  menu = null;
+  drop();
   before?.focus({ preventScroll: true });
   before = null;
 }
 
-/** Tells what happened, and lets the user take it back if `back` says how. */
-export function say(text: string, back?: () => void): void {
+/** Tells what happened. `run` takes it back. With `action`, the name of a button, it is something else that helps. */
+export function say(text: string, run?: () => void, action?: string): void {
   clearTimeout(timer);
-  if (back) undoLast = back;
-  message = { text, undo: back && undo };
-  timer = window.setTimeout(hush, back ? toastLongTime : toastShortTime);
+  if (run && !action) undoLast = run;
+  message = { text, action: action ?? messageUndo, run: run && (action ? () => { hush(); run(); } : undo) };
+  timer = window.setTimeout(hush, run ? toastLongTime : toastShortTime);
 }
 function hush(): void { clearTimeout(timer); message = null; }
 

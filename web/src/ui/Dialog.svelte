@@ -1,16 +1,16 @@
 <script lang="ts">
 // A dialog over the page. Its content is a component; the title and the cross are here.
-import type { Component } from 'svelte';
 import { layout } from '$/app/layout.svelte';
 import { dialogClose } from '$/shared/texts';
 import IconButton from './IconButton.svelte';
-import { closeOverlay } from './overlay.svelte';
+import { closeOverlay, type overlay } from './overlay.svelte';
 
-let { component: Content, label }: { component: Component; label: string } = $props();
+let { dialog }: { dialog: NonNullable<typeof overlay.dialog> } = $props();
+const { component: Content, label, small, data } = $derived(dialog);
 
-function open(dialog: HTMLElement) {
-  const first = layout.phone ? null : dialog.querySelector<HTMLElement>('input');
-  (first ?? dialog).focus({ preventScroll: true });
+function open(element: HTMLElement) {
+  const first = layout.phone ? null : element.querySelector<HTMLElement>('input');
+  (first ?? element).focus({ preventScroll: true });
 }
 function key(event: KeyboardEvent) {
   event.stopPropagation();
@@ -23,9 +23,9 @@ function key(event: KeyboardEvent) {
 }
 </script>
 
-<div class="dialog" role="dialog" aria-modal="true" aria-label={label} tabindex="-1" {@attach open} onkeydown={key}>
+<div class={['dialog', { small }]} role="dialog" aria-modal="true" aria-label={label} tabindex="-1" {@attach open} onkeydown={key}>
   <header><h2>{label}</h2><IconButton icon="close" label={dialogClose} onclick={closeOverlay} /></header>
-  <Content />
+  <Content {data} />
 </div>
 
 <style>
@@ -34,6 +34,7 @@ function key(event: KeyboardEvent) {
     overflow: hidden auto; scrollbar-width: none; padding: var(--dialog-padding); border-radius: var(--dialog-radius); background: var(--sheet); box-shadow: var(--shadow-menu);
     animation: pop var(--time-dialog) var(--curve-standard);
   }
+  .small { --dialog-width: var(--dialog-width-small); }
   .dialog:focus-visible { outline: none; border-radius: var(--dialog-radius); }
   @keyframes pop { from { opacity: 0; transform: scale(.96); } }
   header { display: flex; align-items: center; justify-content: space-between; margin: -4px -6px 14px 0; }
