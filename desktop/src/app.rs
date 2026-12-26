@@ -58,9 +58,12 @@ fn open_window(options: &Options, start: Instant, cx: &mut App) {
         cx.new(|cx| Shell::new(route, window, cx))
     });
     cx.spawn(async move |cx| {
-        if let Err(problem) = opened.await {
-            eprintln!("sotto: the window could not be opened: {problem}");
-            cx.update(|cx| cx.quit());
+        match opened.await {
+            Ok(window) => cx.update(|cx| crate::media_keys::connect(window.into(), cx)),
+            Err(problem) => {
+                eprintln!("sotto: the window could not be opened: {problem}");
+                cx.update(|cx| cx.quit());
+            }
         }
     })
     .detach();

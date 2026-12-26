@@ -60,7 +60,11 @@ pub struct Slider {
 impl Slider {
     /// `value` is between 0 and 1.
     pub fn new(
-        id: impl Into<ElementId>, state: &Entity<SliderState>, label: impl Into<SharedString>, value: f32, change: impl Fn(Slide, &mut Window, &mut App) + 'static,
+        id: impl Into<ElementId>,
+        state: &Entity<SliderState>,
+        label: impl Into<SharedString>,
+        value: f32,
+        change: impl Fn(Slide, &mut Window, &mut App) + 'static,
     ) -> Self {
         Self {
             id: id.into(),
@@ -140,7 +144,10 @@ impl RenderOnce for Slider {
                     let (width, height) = (bounds.size.width, bounds.size.height);
                     if upright {
                         let left = bounds.left() + (width - px(thick)) / 2.;
-                        Bounds::from_corners(gpui::point(left, bounds.bottom() - height * to), gpui::point(left + px(thick), bounds.bottom() - height * from))
+                        Bounds::from_corners(
+                            gpui::point(left, bounds.bottom() - height * to),
+                            gpui::point(left + px(thick), bounds.bottom() - height * from),
+                        )
                     } else {
                         let top = bounds.top() + (height - px(thick)) / 2.;
                         Bounds::from_corners(gpui::point(bounds.left() + width * from, top), gpui::point(bounds.left() + width * to, top + px(thick)))

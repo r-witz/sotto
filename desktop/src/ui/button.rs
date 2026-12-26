@@ -3,9 +3,7 @@ use super::control::{Action, control};
 use super::icon::{Icon, icon};
 use crate::shared::tokens::effects;
 use crate::theme::{Accent, Theme, Typed, fade, mix, shadows};
-use gpui::{
-    App, Bounds, ElementId, IntoElement, Pixels, RenderOnce, Rgba, Role, SharedString, Toggled, Window, div, prelude::*, px,
-};
+use gpui::{App, Bounds, ElementId, IntoElement, Pixels, RenderOnce, Rgba, Role, SharedString, Toggled, Window, div, prelude::*, px};
 use std::rc::Rc;
 
 /// The ground of an icon button.
@@ -36,17 +34,7 @@ pub struct IconButton {
 impl IconButton {
     /// `label` is what a screen reader says.
     pub fn new(id: impl Into<ElementId>, icon: Icon, label: impl Into<SharedString>) -> Self {
-        Self {
-            id: id.into(),
-            icon,
-            label: label.into(),
-            size: px(36.),
-            icon_size: px(20.),
-            ground: Ground::None,
-            on: None,
-            off: false,
-            action: None,
-        }
+        Self { id: id.into(), icon, label: label.into(), size: px(36.), icon_size: px(20.), ground: Ground::None, on: None, off: false, action: None }
     }
     pub fn size(mut self, size: f32, icon: f32) -> Self {
         (self.size, self.icon_size) = (px(size), px(icon));
@@ -81,7 +69,8 @@ impl RenderOnce for IconButton {
             Ground::None => (icon_scale, fade(theme.colours.fill, state.hover), mix(theme.colours.text2, theme.colours.text, state.hover)),
             Ground::Frosted => (icon_scale, theme.colours.round, theme.colours.text),
             Ground::Play => {
-                let scale = 1. + (effects::PLAY_HOVER_SCALE - 1.) * state.hover - (effects::PLAY_HOVER_SCALE - effects::PLAY_PRESS_SCALE) * state.press;
+                let scale =
+                    1. + (effects::PLAY_HOVER_SCALE - 1.) * state.hover - (effects::PLAY_HOVER_SCALE - effects::PLAY_PRESS_SCALE) * state.press;
                 let (ground, icon) = play_colours(&theme, state.hover);
                 (scale, ground, icon)
             }

@@ -46,9 +46,11 @@ impl Render for BlocksPage {
             .items_center()
             .gap(px(sizes.actions_gap))
             .child(MainButton::new("dialog", texts::settings_title()).icon(icons::SETTINGS).action(dialog))
-            .child(IconButton::new("message", icons::CHECK, texts::message_undo()).size(sizes.round_button, 20.).ground(Ground::Frosted).action(|_, _, cx| {
-                Overlays::say(texts::message_added_to_queue("Low Red Country"), None, cx);
-            }))
+            .child(IconButton::new("message", icons::CHECK, texts::message_undo()).size(sizes.round_button, 20.).ground(Ground::Frosted).action(
+                |_, _, cx| {
+                    Overlays::say(texts::message_added_to_queue("Low Red Country"), None, cx);
+                },
+            ))
             .child(IconButton::new("off", icons::NEXT, texts::player_next()).off(true));
         let parts = div()
             .p(px(sizes.page_margin))

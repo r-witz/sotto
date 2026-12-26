@@ -35,8 +35,24 @@ pub struct TrackRow {
 }
 
 impl TrackRow {
-    pub fn new(id: impl Into<SharedString>, number: impl Into<SharedString>, title: impl Into<SharedString>, length: u32, actions: RowActions) -> Self {
-        Self { id: id.into(), number: number.into(), title: title.into(), detail: None, length, liked: false, selected: false, playing: None, actions }
+    pub fn new(
+        id: impl Into<SharedString>,
+        number: impl Into<SharedString>,
+        title: impl Into<SharedString>,
+        length: u32,
+        actions: RowActions,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            number: number.into(),
+            title: title.into(),
+            detail: None,
+            length,
+            liked: false,
+            selected: false,
+            playing: None,
+            actions,
+        }
     }
     pub fn detail(mut self, detail: Option<SharedString>) -> Self {
         self.detail = detail;
@@ -98,19 +114,20 @@ impl RenderOnce for TrackRow {
                     .group_hover(group.clone(), |style| style.opacity(1.))
                     .child(icon(if playing { icons::PAUSE } else { icons::PLAY }, px(18.), theme.colours.text)),
             );
-        let title = div()
-            .flex_1()
-            .min_w_0()
-            .child(
-                div()
-                    .truncate()
-                    .typed(theme.types.track_title)
-                    .text_color(if current { theme.accent.text } else { theme.colours.text })
-                    .child(self.title.clone()),
-            )
-            .children(self.detail.map(|detail| {
-                div().truncate().typed(theme.types.cover_detail).line_height(px(17.)).text_color(theme.colours.text2).child(detail)
-            }));
+        let title =
+            div()
+                .flex_1()
+                .min_w_0()
+                .child(
+                    div()
+                        .truncate()
+                        .typed(theme.types.track_title)
+                        .text_color(if current { theme.accent.text } else { theme.colours.text })
+                        .child(self.title.clone()),
+                )
+                .children(self.detail.map(|detail| {
+                    div().truncate().typed(theme.types.cover_detail).line_height(px(17.)).text_color(theme.colours.text2).child(detail)
+                }));
 
         let (size, glyph) = (theme.sizes.row_button, theme.sizes.row_button_icon);
         let heart = IconButton::new(id("like"), if self.liked { icons::HEART_FILL } else { icons::HEART }, texts::player_like())

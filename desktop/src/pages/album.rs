@@ -79,7 +79,18 @@ impl AlbumPage {
         let words = div()
             .flex_1()
             .min_w_0()
-            .child(div().id("title").role(Role::Heading).aria_level(1).aria_label(title.clone()).mb(px(12. - size * DESCENT)).pb(px(size * DESCENT)).typed(style).line_clamp(3).child(title))
+            .child(
+                div()
+                    .id("title")
+                    .role(Role::Heading)
+                    .aria_level(1)
+                    .aria_label(title.clone())
+                    .mb(px(12. - size * DESCENT))
+                    .pb(px(size * DESCENT))
+                    .typed(style)
+                    .line_clamp(3)
+                    .child(title),
+            )
             .child(div().flex().typed(theme.types.album_artist).child(Link::new("artist", artist, open)))
             .child(quiet(info.join(", ")))
             .child(quiet(crate::music::quality(&row.format())));
@@ -109,11 +120,14 @@ impl AlbumPage {
             .child(div().mr(px(2.)).child(MainButton::new("play", texts::album_play()).icon(icons::PLAY).action(move |_, _, cx| {
                 let _ = Music::library(cx).play(album, None, false);
             })))
-            .child(IconButton::new("shuffle", icons::SHUFFLE, texts::album_shuffle()).size(theme.sizes.round_button, 20.).ground(Ground::Frosted).action(
-                move |_, _, cx| {
-                    let _ = Music::library(cx).play(album, None, true);
-                },
-            ))
+            .child(
+                IconButton::new("shuffle", icons::SHUFFLE, texts::album_shuffle())
+                    .size(theme.sizes.round_button, 20.)
+                    .ground(Ground::Frosted)
+                    .action(move |_, _, cx| {
+                        let _ = Music::library(cx).play(album, None, true);
+                    }),
+            )
             .child(
                 IconButton::new("more", icons::MORE, texts::album_more())
                     .size(theme.sizes.round_button, 20.)

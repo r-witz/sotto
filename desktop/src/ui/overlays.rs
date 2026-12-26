@@ -2,12 +2,12 @@
 use super::IconButton;
 use super::menu::Menu;
 use super::motion::{Glide, ease, settle};
-use crate::shared::{icons, texts};
 use crate::shared::tokens::durations;
+use crate::shared::{icons, texts};
 use crate::theme::{Theme, Typed, shadows};
 use gpui::{
-    AnyView, App, Bounds, Context, Entity, FocusHandle, Global, KeyDownEvent, MouseButton, Pixels, Render, Role, SharedString, Task, Window, canvas, div,
-    prelude::*, px,
+    AnyView, App, Bounds, Context, Entity, FocusHandle, Global, KeyDownEvent, MouseButton, Pixels, Render, Role, SharedString, Task, Window, canvas,
+    div, prelude::*, px,
 };
 use std::cell::Cell;
 use std::rc::Rc;

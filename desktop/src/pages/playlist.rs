@@ -62,12 +62,26 @@ impl Render for PlaylistPage {
             .px(px(sizes.page_margin))
             .pt(px(sizes.hero_top))
             .pb(px(sizes.hero_bottom))
-            .child(mosaic((!liked).then_some(&covers), side, sizes.album_cover_radius, cx).shadow(crate::theme::shadows(theme.colours.shadow_cover_album)))
+            .child(
+                mosaic((!liked).then_some(&covers), side, sizes.album_cover_radius, cx)
+                    .shadow(crate::theme::shadows(theme.colours.shadow_cover_album)),
+            )
             .child(
                 div()
                     .flex_1()
                     .min_w_0()
-                    .child(div().id("title").role(Role::Heading).aria_level(1).aria_label(title.clone()).mb(px(-size * DESCENT)).pb(px(size * DESCENT)).typed(style).line_clamp(3).child(title))
+                    .child(
+                        div()
+                            .id("title")
+                            .role(Role::Heading)
+                            .aria_level(1)
+                            .aria_label(title.clone())
+                            .mb(px(-size * DESCENT))
+                            .pb(px(size * DESCENT))
+                            .typed(style)
+                            .line_clamp(3)
+                            .child(title),
+                    )
                     .child(div().mt(px(12.)).typed(theme.types.body).text_color(theme.colours.text2).child(info)),
             );
         let actions = div()

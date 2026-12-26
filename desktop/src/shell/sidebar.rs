@@ -5,7 +5,7 @@ use crate::search::Search;
 use crate::shared::{icons, texts};
 use crate::theme::{Layout, Theme, Typed, shadows};
 use crate::ui::{Field, FieldEvent, Icon, control, icon, mosaic};
-use gpui::{AnyElement, Bounds, Context, Entity, IntoElement, StyleRefinement, Pixels, Render, Role, SharedString, Window, div, prelude::*, px};
+use gpui::{AnyElement, Bounds, Context, Entity, IntoElement, Pixels, Render, Role, SharedString, StyleRefinement, Window, div, prelude::*, px};
 use sotto::{CoverId, Event, Filter, Item, PlaylistId, Sort};
 use std::rc::Rc;
 
@@ -59,7 +59,17 @@ fn read(cx: &Context<Sidebar>) -> Vec<Playlist> {
 }
 
 /// One line of the sidebar.
-fn item(id: impl Into<SharedString>, title: SharedString, on: bool, height: f32, picture: impl FnOnce(&Theme, bool, &gpui::App) -> AnyElement, quiet: bool, route: Route, window: &mut Window, cx: &mut Context<Sidebar>) -> AnyElement {
+fn item(
+    id: impl Into<SharedString>,
+    title: SharedString,
+    on: bool,
+    height: f32,
+    picture: impl FnOnce(&Theme, bool, &gpui::App) -> AnyElement,
+    quiet: bool,
+    route: Route,
+    window: &mut Window,
+    cx: &mut Context<Sidebar>,
+) -> AnyElement {
     let theme = Theme::get(cx);
     let id: SharedString = id.into();
     let state = control(gpui::ElementId::Name(id.clone()), window, cx);

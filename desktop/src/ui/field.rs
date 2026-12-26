@@ -2,9 +2,9 @@
 use super::{Icon, icon};
 use crate::theme::{Theme, Typed, shadows};
 use gpui::{
-    App, Bounds, ClipboardItem, ClipboardKind, Context, CursorStyle, ElementInputHandler, EntityInputHandler, EventEmitter, FocusHandle, KeyDownEvent,
-    MouseButton, Pixels, Point, Render, Role, ShapedLine, SharedString, TextRun, UTF16Selection, UnderlineStyle, Window, canvas, div, fill, point,
-    prelude::*, px, size,
+    App, Bounds, ClipboardItem, ClipboardKind, Context, CursorStyle, ElementInputHandler, EntityInputHandler, EventEmitter, FocusHandle,
+    KeyDownEvent, MouseButton, Pixels, Point, Render, Role, ShapedLine, SharedString, TextRun, UTF16Selection, UnderlineStyle, Window, canvas, div,
+    fill, point, prelude::*, px, size,
 };
 use std::ops::Range;
 use unicode_segmentation::UnicodeSegmentation;
@@ -401,7 +401,11 @@ impl Render for Field {
             .typed(theme.types.field)
             .children(self.icon.map(|glyph| icon(glyph, px(sizes.field_icon), theme.colours.text2)))
             .child(div().flex_1().min_w_0().child(line))
-            .children(self.key.filter(|_| self.text.is_empty() && !focused).map(|key| div().typed(theme.types.key).text_color(theme.colours.text3).child(key)))
+            .children(
+                self.key
+                    .filter(|_| self.text.is_empty() && !focused)
+                    .map(|key| div().typed(theme.types.key).text_color(theme.colours.text3).child(key)),
+            )
     }
 }
 

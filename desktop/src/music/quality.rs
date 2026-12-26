@@ -25,7 +25,11 @@ pub fn output_name(output: Option<Output>) -> String {
 pub fn verdict(path: &SoundPath) -> (&'static str, &'static str) {
     let has = |step| path.steps.contains(step);
     if path.exact {
-        return if has(Steps::LOSSY) { (texts::path_as_it_is(), texts::path_as_it_is_detail()) } else { (texts::path_original(), texts::path_original_detail()) };
+        return if has(Steps::LOSSY) {
+            (texts::path_as_it_is(), texts::path_as_it_is_detail())
+        } else {
+            (texts::path_original(), texts::path_original_detail())
+        };
     }
     let why = if has(Steps::DAMAGED) {
         texts::path_changed_by_damage()

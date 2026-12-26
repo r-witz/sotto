@@ -113,12 +113,22 @@ impl PlayerBar {
                     )
                     .child(
                         div().mx(px(6.)).child(
-                            IconButton::new("play", play.0, play.1).size(theme.sizes.bar_play, 19.).ground(Ground::Play).off(nothing).action(|_, _, cx| Music::toggle(cx)),
+                            IconButton::new("play", play.0, play.1)
+                                .size(theme.sizes.bar_play, 19.)
+                                .ground(Ground::Play)
+                                .off(nothing)
+                                .action(|_, _, cx| Music::toggle(cx)),
                         ),
                     )
-                    .child(IconButton::new("next", icons::NEXT, texts::player_next()).off(!player.can_next).action(|_, _, cx| Music::library(cx).next()))
+                    .child(
+                        IconButton::new("next", icons::NEXT, texts::player_next()).off(!player.can_next).action(|_, _, cx| Music::library(cx).next()),
+                    )
                     .when(all, |row| {
-                        row.child(IconButton::new("repeat", repeat_icon, repeat_text).on(player.repeat != Repeat::OFF).action(|_, _, cx| Music::turn_repeat(cx)))
+                        row.child(
+                            IconButton::new("repeat", repeat_icon, repeat_text)
+                                .on(player.repeat != Repeat::OFF)
+                                .action(|_, _, cx| Music::turn_repeat(cx)),
+                        )
                     }),
             )
             .when(all, |row| row.child(time(&self.times[1])))
@@ -172,7 +182,9 @@ impl Render for PlayerBar {
         let page = f32::from(window.viewport_size().width) - sizes.sidebar;
         let left = match Music::playing(cx).cloned() {
             Some(playing) => Self::track(&playing, &theme, window, cx),
-            None => div().flex_1().typed(theme.types.bar_title).text_color(theme.colours.text3).child(texts::player_nothing_playing()).into_any_element(),
+            None => {
+                div().flex_1().typed(theme.types.bar_title).text_color(theme.colours.text3).child(texts::player_nothing_playing()).into_any_element()
+            }
         };
         let inset = px(sizes.bar_progress_inset);
         let line = StyleRefinement::default().absolute().left(inset).right(inset).top(px(-12.)).h(px(24.));

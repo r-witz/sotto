@@ -2,7 +2,10 @@
 use super::motion::{Glide, ease};
 use crate::shared::tokens::durations;
 use crate::theme::{Theme, fade};
-use gpui::{App, Bounds, Context, ElementId, IntoElement, MouseButton, MouseMoveEvent, MouseUpEvent, Pixels, RenderOnce, ScrollHandle, Task, Window, canvas, div, fill, point, prelude::*, px, size};
+use gpui::{
+    App, Bounds, Context, ElementId, IntoElement, MouseButton, MouseMoveEvent, MouseUpEvent, Pixels, RenderOnce, ScrollHandle, Task, Window, canvas,
+    div, fill, point, prelude::*, px, size,
+};
 use std::time::Duration;
 
 /// The pointer shows the bar this close to the edge.
@@ -69,7 +72,8 @@ impl RenderOnce for Scrollbar {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let scroll = self.scroll;
         let now = -scroll.offset().y;
-        let state = window.use_keyed_state(self.id, cx, |_, _| State { seen: now, shown: Glide::new(0.), over: false, held: None, _fade: Task::ready(()) });
+        let state =
+            window.use_keyed_state(self.id, cx, |_, _| State { seen: now, shown: Glide::new(0.), over: false, held: None, _fade: Task::ready(()) });
         if state.read(cx).seen != now {
             state.update(cx, |state, cx| {
                 state.seen = now;
@@ -132,7 +136,11 @@ impl RenderOnce for Scrollbar {
                 })
             })
             .absolute()
-            .right_0().top(self.top).bottom(self.bottom).w(WIDTH).child(bar.size_full())
+            .right_0()
+            .top(self.top)
+            .bottom(self.bottom)
+            .w(WIDTH)
+            .child(bar.size_full())
     }
 }
 

@@ -27,7 +27,9 @@ pub fn open_album(album: AlbumId, at: Bounds<Pixels>, window: &mut Window, cx: &
     let title = SharedString::from(row.title().to_owned());
     let pinned = library.pins().iter().any(|item| item == Item::Album(album));
     let head = Part::Head { cover: row.cover(), title: title.clone(), detail: artist_or_various(row.artist_name()) };
-    let menu = Menu::new(texts::player_more_for(&title)).part(head).part(Part::Big(vec![pin(album.into(), title.clone(), pinned), playlist(album.into(), at)]));
+    let menu = Menu::new(texts::player_more_for(&title))
+        .part(head)
+        .part(Part::Big(vec![pin(album.into(), title.clone(), pinned), playlist(album.into(), at)]));
     Overlays::open(queue_entries(menu, album.into(), title), at, window, cx);
 }
 

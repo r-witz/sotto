@@ -2,8 +2,8 @@
 use super::motion::{Glide, ease, settle};
 use crate::theme::Theme;
 use gpui::{
-    AnyElement, App, BorderStyle, Bounds, Context, ElementId, Entity, FocusHandle, IntoElement, MouseButton, Pixels, Stateful,
-    Styled, Window, canvas, outline, prelude::*, px,
+    AnyElement, App, BorderStyle, Bounds, Context, ElementId, Entity, FocusHandle, IntoElement, MouseButton, Pixels, Stateful, Styled, Window,
+    canvas, outline, prelude::*, px,
 };
 use std::cell::Cell;
 use std::rc::Rc;
@@ -39,13 +39,7 @@ pub fn control(id: impl Into<ElementId>, window: &mut Window, cx: &mut App) -> D
         bounds: Rc::default(),
     });
     let now = state.read(cx);
-    Drawn {
-        focus: now.focus.clone(),
-        hover: now.hover.draw(window),
-        press: now.press.draw(window),
-        bounds: now.bounds.clone(),
-        state,
-    }
+    Drawn { focus: now.focus.clone(), hover: now.hover.draw(window), press: now.press.draw(window), bounds: now.bounds.clone(), state }
 }
 
 impl Drawn {

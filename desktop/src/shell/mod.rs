@@ -10,7 +10,9 @@ use crate::search::Search;
 use crate::theme::{Accent, Layout, Theme};
 use crate::ui::{FIELD, Overlays};
 use backdrop::Backdrop;
-use gpui::{App, Context, Entity, FocusHandle, IntoElement, KeyBinding, Render, Rgba, Role, StyleRefinement, Window, actions, div, prelude::*, px, rgb};
+use gpui::{
+    App, Context, Entity, FocusHandle, IntoElement, KeyBinding, Render, Rgba, Role, StyleRefinement, Window, actions, div, prelude::*, px, rgb,
+};
 use player_bar::PlayerBar;
 use sidebar::Sidebar;
 use sotto::{CoverId, Event, Look};
@@ -178,21 +180,9 @@ impl Render for Shell {
             .bg(theme.colours.page)
             .text_color(theme.colours.text)
             .child(self.backdrop.clone().cached(layer()))
-            .child(
-                div()
-                    .size_full()
-                    .flex()
-                    .child(div().flex_none().w(px(sizes.sidebar)).h_full().child(self.sidebar.clone().cached(full())))
-                    .child(
-                        div()
-                            .relative()
-                            .flex_1()
-                            .min_w_0()
-                            .h_full()
-                            .child(self.router.read(cx).page().cached(full()))
-                            .child(self.player.clone().cached(bar)),
-                    ),
-            )
+            .child(div().size_full().flex().child(div().flex_none().w(px(sizes.sidebar)).h_full().child(self.sidebar.clone().cached(full()))).child(
+                div().relative().flex_1().min_w_0().h_full().child(self.router.read(cx).page().cached(full())).child(self.player.clone().cached(bar)),
+            ))
             .child(div().absolute().top_0().left_0().size_full().child(self.overlays.clone()))
     }
 }

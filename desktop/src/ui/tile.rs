@@ -28,8 +28,13 @@ pub struct Tile {
 
 impl Tile {
     pub fn new(
-        id: impl Into<SharedString>, cover: Option<CoverId>, size: Pixels, title: impl Into<SharedString>, detail: impl Into<SharedString>,
-        open: impl Fn(&mut Window, &mut App) + 'static, play: impl Fn(&mut Window, &mut App) + 'static,
+        id: impl Into<SharedString>,
+        cover: Option<CoverId>,
+        size: Pixels,
+        title: impl Into<SharedString>,
+        detail: impl Into<SharedString>,
+        open: impl Fn(&mut Window, &mut App) + 'static,
+        play: impl Fn(&mut Window, &mut App) + 'static,
     ) -> Self {
         let (open, play): (Action, Action) = (Rc::new(open), Rc::new(play));
         Self { id: id.into(), cover, size, title: title.into(), detail: detail.into(), playing: None, open, play, detail_action: None }
@@ -100,7 +105,8 @@ impl RenderOnce for Tile {
             .listen(picture, Some(Rc::new(move |_: Bounds<Pixels>, window: &mut Window, cx: &mut App| open(window, cx))))
             .child(cover(self.cover, self.size, radius).shadow(theme.colours.shadow_cover))
             .child(state.ring(px(radius), cx));
-        let detail = div().id(id("detail")).max_w_full().truncate().typed(theme.types.cover_detail).text_color(theme.colours.text2).child(self.detail);
+        let detail =
+            div().id(id("detail")).max_w_full().truncate().typed(theme.types.cover_detail).text_color(theme.colours.text2).child(self.detail);
         let detail = match self.detail_action {
             Some(action) => {
                 let hover = theme.colours.text;

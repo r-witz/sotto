@@ -216,7 +216,9 @@ fn bake_grain(brightness: &[f32], width: usize, height: usize) -> Option<Arc<Ren
 /// The grain with sides of `side` pixels, from 0 to 1.
 fn grain_tile(side: usize) -> Vec<f32> {
     static GRAIN: LazyLock<image::GrayImage> = LazyLock::new(|| {
-        image::load_from_memory_with_format(assets::find("shared/grain.png"), image::ImageFormat::Png).map(|image| image.to_luma8()).unwrap_or_default()
+        image::load_from_memory_with_format(assets::find("shared/grain.png"), image::ImageFormat::Png)
+            .map(|image| image.to_luma8())
+            .unwrap_or_default()
     });
     let sized = image::imageops::resize(&*GRAIN, side as u32, side as u32, image::imageops::FilterType::Triangle);
     sized.iter().map(|&value| f32::from(value) / 255.).collect()

@@ -43,7 +43,11 @@ impl Entry {
 /// A part of a menu.
 pub enum Part {
     /// The thing that the menu is about.
-    Head { cover: Option<CoverId>, title: SharedString, detail: SharedString },
+    Head {
+        cover: Option<CoverId>,
+        title: SharedString,
+        detail: SharedString,
+    },
     /// Large entries next to each other.
     Big(Vec<Entry>),
     Entry(Entry),
@@ -94,7 +98,13 @@ impl Menu {
     }
 
     /// Draws the parts. `marked` is the entry under the pointer or the arrow keys.
-    pub fn draw(&self, marked: Option<usize>, theme: &Theme, mark: impl Fn(Option<usize>, &mut App) + Clone + 'static, close: impl Fn(&mut Window, &mut App) + Clone + 'static) -> Vec<AnyElement> {
+    pub fn draw(
+        &self,
+        marked: Option<usize>,
+        theme: &Theme,
+        mark: impl Fn(Option<usize>, &mut App) + Clone + 'static,
+        close: impl Fn(&mut Window, &mut App) + Clone + 'static,
+    ) -> Vec<AnyElement> {
         let mut index = 0;
         let mut next = || {
             index += 1;
@@ -124,21 +134,20 @@ impl Menu {
         self.parts
             .iter()
             .map(|part| match part {
-                Part::Head { cover: picture, title, detail } => div()
-                    .h(px(60.))
-                    .px(px(10.))
-                    .pb(px(4.))
-                    .flex()
-                    .items_center()
-                    .gap(px(12.))
-                    .child(cover(*picture, px(theme.sizes.menu_cover), 7.).plain())
-                    .child(
-                        div()
-                            .min_w_0()
-                            .child(div().truncate().typed(theme.types.label).child(title.clone()))
-                            .child(div().truncate().typed(theme.types.cover_detail).line_height(px(20.)).text_color(colours.text2).child(detail.clone())),
-                    )
-                    .into_any_element(),
+                Part::Head { cover: picture, title, detail } => {
+                    div()
+                        .h(px(60.))
+                        .px(px(10.))
+                        .pb(px(4.))
+                        .flex()
+                        .items_center()
+                        .gap(px(12.))
+                        .child(cover(*picture, px(theme.sizes.menu_cover), 7.).plain())
+                        .child(div().min_w_0().child(div().truncate().typed(theme.types.label).child(title.clone())).child(
+                            div().truncate().typed(theme.types.cover_detail).line_height(px(20.)).text_color(colours.text2).child(detail.clone()),
+                        ))
+                        .into_any_element()
+                }
                 Part::Big(entries) => div()
                     .flex()
                     .gap(px(6.))
@@ -176,20 +185,28 @@ impl Menu {
                         .gap(px(12.))
                         .child(icon(entry.icon, px(theme.sizes.menu_item_icon), colours.text2))
                         .child(
-                            div()
-                                .flex_1()
-                                .min_w_0()
-                                .child(div().truncate().typed(theme.types.menu_item).child(entry.text.clone()))
-                                .children(entry.detail.clone().map(|detail| div().truncate().typed(theme.types.menu_item_detail).text_color(colours.text2).child(detail))),
+                            div().flex_1().min_w_0().child(div().truncate().typed(theme.types.menu_item).child(entry.text.clone())).children(
+                                entry
+                                    .detail
+                                    .clone()
+                                    .map(|detail| div().truncate().typed(theme.types.menu_item_detail).text_color(colours.text2).child(detail)),
+                            ),
                         )
                         .children(entry.checked.then(|| icon(icons::CHECK, px(theme.sizes.menu_item_icon), colours.text)))
                         .into_any_element()
                 }
                 Part::Title(text) => div().px(px(10.)).pt(px(8.)).pb(px(4.)).typed(theme.types.menu_title).child(text.clone()).into_any_element(),
-                Part::Text(text) => div().px(px(10.)).pb(px(10.)).typed(theme.types.menu_text).text_color(colours.text2).child(text.clone()).into_any_element(),
-                Part::Heading(text) => {
-                    div().px(px(10.)).pt(px(8.)).pb(px(4.)).typed(theme.types.menu_heading).text_color(colours.text2).child(text.clone()).into_any_element()
+                Part::Text(text) => {
+                    div().px(px(10.)).pb(px(10.)).typed(theme.types.menu_text).text_color(colours.text2).child(text.clone()).into_any_element()
                 }
+                Part::Heading(text) => div()
+                    .px(px(10.))
+                    .pt(px(8.))
+                    .pb(px(4.))
+                    .typed(theme.types.menu_heading)
+                    .text_color(colours.text2)
+                    .child(text.clone())
+                    .into_any_element(),
                 Part::Path(steps) => {
                     let last = steps.len().saturating_sub(1);
                     div()
@@ -206,7 +223,9 @@ impl Menu {
                                 .children(line)
                                 .child(dot)
                                 .child(div().typed(theme.types.path_title).child(what.clone()))
-                                .when(!detail.is_empty(), |row| row.child(div().typed(theme.types.path_detail).text_color(colours.text2).child(detail.clone())))
+                                .when(!detail.is_empty(), |row| {
+                                    row.child(div().typed(theme.types.path_detail).text_color(colours.text2).child(detail.clone()))
+                                })
                         }))
                         .into_any_element()
                 }
