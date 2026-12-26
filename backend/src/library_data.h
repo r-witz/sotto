@@ -80,7 +80,8 @@ enum { TRACK_ADDED /* only those without an album: the others go with it */, TRA
     ARTIST_ADDED, ARTIST_COUNT, ORDERS };
 
 // ---- What the user changes: lists whose entries can come back ----
-typedef struct so_entry { u32 id, born, dead; u8 kind; } so_entry;       // born, dead: the change that added or removed it, while that can be undone
+// born, dead: the change that added or removed it, while that can be undone. when: the date, only in L_RECENT; 0: not known
+typedef struct so_entry { u32 id, born, dead, when; u8 kind; } so_entry;
 enum { L_PINS, L_LIKED = SOTTO_LIKED, L_RECENT, L_SEARCHES, L_SAVED /* albums */, L_FIRST /* the first playlist */ };
 typedef struct so_list {
     so_entry *entry;
@@ -106,6 +107,7 @@ struct so_library {
     bool broken;             // memory ran out in the middle of a change: rows are safe to read, but nothing is changed or saved any more
     bool rebuilt;            // made from the plain sections: what the user did is here, but the music only comes with an import of everything
     u8 recovering; so_u32s renamed; // while rebuilding: kind << 28 | number in a record, then the number it has now
+    u32 when;                // the date of what comes into Recent next
     so_u32s pictures; bool pictures_lost; // tracks whose cover has another picture, for so_library_covers_changed. pictures_lost: all may have
     so_u32s homes; // while rebuilding, for each part: the album that one of its tracks was on
     bool saves_albums, replaying, unsearched; // unsearched: memory ran out for the search index, so not everything is found
@@ -230,7 +232,7 @@ static inline u32 so_track_artist(const so_library *l, u32 t) { return name(l, t
 
 // ---- Records (library_records.c) ----
 enum { R_TRACK = 1, R_GONE, R_BACK, R_ALBUMS, R_PLAYED, R_LIST, R_PLAYLIST, R_NOTE, R_HOME, R_GAIN, R_HERE, R_LYRICS, R_TWIN, R_ALBUM, R_MOVE, R_LENGTH,
-    R_ASSIGN, R_WHO, R_MARK /* the number of the next one, first in each group */ };
+    R_ASSIGN, R_WHO, R_MARK /* the number of the next one, first in each group */, R_WHEN /* the date of what the next one puts into Recent */ };
 void so_record(so_library *l, u32 type);                   // starts one; does nothing during replay
 void so_record_number(so_library *l, u64 v);
 void so_record_text(so_library *l, so_str s);

@@ -89,7 +89,7 @@ unsafe extern "C" fn sotto_get_tracks(s: *mut sotto, ids: *const u32, count: u32
 #[unsafe(no_mangle)]
 unsafe extern "C" fn sotto_get_rows(s: *mut sotto, kinds: *const u8, ids: *const u32, count: u32, out: *mut sotto_row) -> u32 {
     let title = unsafe { of(s) }.state.lock().unwrap().text("row");
-    for i in 0..count as usize { unsafe { out.add(i).write(sotto_row { kind: if *ids.add(i) == 9 { 0 } else { (*kinds.add(i)).into() }, id: *ids.add(i), cover: 0, count: 1, title, subtitle: c"".as_ptr() }) } }
+    for i in 0..count as usize { unsafe { out.add(i).write(sotto_row { kind: if *ids.add(i) == 9 { 0 } else { (*kinds.add(i)).into() }, id: *ids.add(i), cover: 0, count: 1, title, subtitle: c"".as_ptr(), played: 0 }) } }
     count
 }
 #[unsafe(no_mangle)]

@@ -126,6 +126,8 @@ void main() {
     var p = s.player;
     expect(s.track(p.track)!.title, 'Song 2 of 2');
     expect(p.from, album);
+    expect(DateTime.now().difference(s.recent(5).single.played!).inMinutes, 0);
+    expect(s.row(s.albums(sort: Sort.name)[3])!.played, isNull);
     final q = s.queue;
     expect((q.tracks.length, q.current, q.entries.length), (5, 1, 5));
     s.seek(const Duration(milliseconds: 1000));

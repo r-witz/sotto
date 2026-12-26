@@ -258,6 +258,7 @@ pub struct sotto_row {
     pub count: u32,
     pub title: *const c_char,
     pub subtitle: *const c_char,
+    pub played: i64,
 }
 #[repr(C)]
 #[derive(Clone, Copy)]

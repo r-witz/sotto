@@ -47,7 +47,10 @@ static void entries(so_library *l, const char *name, sotto_list *x) {
     SAY("%s:", name);
     for (u32 i = 0; x && i < x->count; i++) {
         u32 kind = x->kinds ? x->kinds[i] : x->kind;
-        SAY(" %u %s;", kind, so_library_key(l, kind, x->ids[i]));
+        SAY(" %u %s", kind, so_library_key(l, kind, x->ids[i]));
+        i64 when = so_library_last_from(l, kind, x->ids[i]);
+        if (when) SAY(" at %lld", (long long)when); // kept since v3
+        SAY(";");
     }
     SAY("\n");
     so_free(x);
@@ -209,6 +212,10 @@ static void write_one(const char *folder, bool server) {
     so_library_played(l, track_(l, server, 20), 1766600000, true);
     so_library_played(l, track_(l, server, 20), 1766700000, true);
     so_library_played_from(l, SOTTO_PLAYLIST, p, 1766700000);
+    u32 first = track_(l, server, 0);
+    CHECK(so_library_tracks(l, &first, 1, &t));
+    so_library_played_from(l, SOTTO_ARTIST, t.artist, 1766800000); // the only one that is not pinned
+    so_library_tracks(l, &id, 1, &t);
     so_library_remember_search(l, SOTTO_ARTIST, t.artist);
     so_library_set_home_order(l, (u8[]){ 2, 0, 1, 3 }, (u8[]){ 1, 1, 0, 1 });
     so_library_set_note(l, "volume", "0.75");

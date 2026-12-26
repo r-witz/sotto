@@ -654,7 +654,7 @@ final class Sotto implements Finalizable {
         tracks: t.tracks,
         discs: t.discs,
         length: Duration(milliseconds: t.length),
-        added: DateTime.fromMillisecondsSinceEpoch(t.added * 1000),
+        added: _date(t.added),
         liked: t.liked != 0,
         here: t.here != 0,
         format: _format(t.format),
@@ -696,6 +696,8 @@ final class Sotto implements Finalizable {
     }, growable: false);
   }
 
+  static DateTime _date(int seconds) => DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+
   static List<Row> _readRows(Sotto s, Uint32List ids, Uint8List kinds, int from, int count) {
     final o = s._out<sotto_row>(), asked = s._ask(ids, from, count), of = (asked + count).cast<Uint8>();
     for (var i = 0; i < count; i++) {
@@ -704,7 +706,15 @@ final class Sotto implements Finalizable {
     sotto_get_rows(s._open, of, asked, count, o);
     return List.generate(count, (i) {
       final t = o[i];
-      return Row(Kind.values[t.kind], t.id, cover: t.cover, count: t.count, title: s._text(t.title), subtitle: s._text(t.subtitle));
+      return Row(
+        Kind.values[t.kind],
+        t.id,
+        cover: t.cover,
+        count: t.count,
+        title: s._text(t.title),
+        subtitle: s._text(t.subtitle),
+        played: t.played == 0 ? null : _date(t.played),
+      );
     }, growable: false);
   }
 }

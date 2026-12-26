@@ -88,12 +88,13 @@ void so_splice(so_library *l, u32 list, u32 at, u32 remove, const u32 *ids, cons
     slot = slot_of(x, at);
     if (count) memmove(x->entry + slot + count, x->entry + slot, (x->count - slot) * sizeof *x->entry);
     for (u32 i = 0; i < count; i++) {
-        x->entry[slot + i] = (so_entry){ .id = ids[i], .born = change, .kind = kinds ? kinds[i] : kind };
+        x->entry[slot + i] = (so_entry){ .id = ids[i], .born = change, .when = list == L_RECENT ? l->when : 0, .kind = kinds ? kinds[i] : kind };
         entry_changed(l, list, &x->entry[slot + i], true);
     }
     x->count += count;
     x->live += count;
     x->summed = false;
+    if (list == L_RECENT && !remove) l->when = 0;
 }
 
 void so_move_entry(so_library *l, u32 list, u32 from, u32 to, u32 change) {
@@ -445,15 +446,33 @@ u32 so_library_move_pin(so_library *l, u32 from, u32 to) {
     return move(l, L_PINS, a, b, number) ? changed(l, C_MOVE, L_PINS, 0) : 0;
 }
 
-static void remember(so_library *l, u32 list, u32 kind, u32 id) { // puts it at the end; each thing is in the list once
+static void remember(so_library *l, u32 list, u32 kind, u32 id, u32 when) { // puts it at the end; each thing is in the list once
     if ((kind != SOTTO_ALBUM && kind != SOTTO_ARTIST && kind != SOTTO_PLAYLIST && (kind != SOTTO_TRACK || list != L_SEARCHES))
         || !(id = so_visible(l, kind, id))) return;
     u32 at = find_entry(l, list, kind, id), live = l->lists[list].live;
-    if (at != UINT32_MAX) { if (at + 1 < live) move(l, list, at, live - 1, 0); return; }
+    if (when) {
+        so_record(l, R_WHEN);
+        so_record_number(l, when);
+        if (!so_record_end(l)) return;
+        l->when = when;
+    }
+    if (at != UINT32_MAX) { if (when || at + 1 < live) move(l, list, at, live - 1, 0); return; } // to its own place too, for the date
     if (splice(l, list, live, 0, &id, (u8)kind, 1, 0) && live >= most_of[list]) splice(l, list, 0, 1, NULL, 0, 0, 0);
 }
-void so_library_remember_search(so_library *l, u32 kind, sotto_id id) { so_settle(l); remember(l, L_SEARCHES, kind, id); }
-void so_library_played_from(so_library *l, u32 kind, sotto_id id, i64 when) { (void)when; so_settle(l); remember(l, L_RECENT, kind, id); }
+void so_library_remember_search(so_library *l, u32 kind, sotto_id id) { so_settle(l); remember(l, L_SEARCHES, kind, id, 0); }
+void so_library_played_from(so_library *l, u32 kind, sotto_id id, i64 when) {
+    so_settle(l);
+    remember(l, L_RECENT, kind, id, (u32)SO_MIN(SO_MAX(when, 0), (i64)UINT32_MAX));
+    l->when = 0; // even without memory for the change
+}
+i64 so_library_last_from(const so_library *l, u32 kind, sotto_id id) {
+    u32 when = 0;
+    for (u32 i = 0; i < l->lists[L_RECENT].count; i++) { // two albums that became one may both be there
+        const so_entry *e = &l->lists[L_RECENT].entry[i];
+        if (!e->dead && e->kind == kind && e->when > when && so_visible(l, kind, e->id) == id) when = e->when;
+    }
+    return when;
+}
 u32 so_library_forget_search(so_library *l, u32 kind, sotto_id id) {
     so_settle(l);
     const so_list *x = &l->lists[L_SEARCHES];
@@ -749,7 +768,7 @@ void so_library_on_change(
     l->changed_user = user;
 }
 
-// ---- Lists in a snapshot: their number, then the flags, title, key and entries of each ----
+// ---- Lists in a snapshot: their number, then the flags, title, key and entries of each, then the dates in Recent ----
 void so_write_lists(so_library *l) {
     so_record_number(l, l->list_count);
     for (u32 p = 0; p < l->list_count; p++) {
@@ -760,6 +779,12 @@ void so_write_lists(so_library *l) {
         so_record_text(l, text_of(l, x->key));
         so_record_number(l, for_good ? 0 : x->live);
         for (u32 i = 0; i < x->count && !for_good; i++) if (!x->entry[i].dead) so_record_number(l, (u64)x->entry[i].id << 3 | x->entry[i].kind);
+    }
+    for (u32 i = 0; i < l->lists[L_RECENT].count; i++) {
+        const so_entry *e = &l->lists[L_RECENT].entry[i];
+        if (e->dead || !e->when) continue;
+        so_record_number(l, (u64)e->id << 3 | e->kind);
+        so_record_number(l, e->when);
     }
 }
 void so_read_lists(so_library *l, so_bytes *b) {
@@ -780,5 +805,10 @@ void so_read_lists(so_library *l, so_bytes *b) {
             x->entry[x->count++] = e;
         }
         x->live = x->count;
+    }
+    while (b->at < b->end) {
+        u64 v = so_read_number(b), when = so_read_number(b);
+        so_list *x = &l->lists[L_RECENT];
+        for (u32 i = 0; i < x->count; i++) if (((u64)x->entry[i].id << 3 | x->entry[i].kind) == v) x->entry[i].when = (u32)when;
     }
 }

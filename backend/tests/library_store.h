@@ -295,6 +295,7 @@ static inline void say_made(said *s, so_library *l, u32 what) { // by content; M
         const so_list *x = &l->lists[p];
         if (p == L_LIKED ? !(what & M_LIKES) : p < L_FIRST ? !(what & M_PINS) : !(what & M_LISTS) || x->deleted) continue;
         static char *line[5000];
+        static u32 when[5000];
         u32 n = 0;
         for (u32 i = 0; i < x->count; i++) {
             const so_entry *e = &x->entry[i];
@@ -306,11 +307,12 @@ static inline void say_made(said *s, so_library *l, u32 what) { // by content; M
             if (e->kind == SOTTO_TRACK && (id ? !*KEY(id) : !so_waits(l, e->id))) continue;
             const char *is = !id || unnamed ? "?" : e->kind == SOTTO_TRACK ? KEY(id) : e->kind == SOTTO_ALBUM ? KEY(first_of(l, id)) : e->kind == SOTTO_ARTIST
                 ? text(l, name(l, artist(l, id)->name)->text) : text(l, l->lists[id].title);
-            if (n < SO_LEN(line)) line[n++] = (char *)(uintptr_t)is;
+            if (n < SO_LEN(line)) { when[n] = e->when; line[n++] = (char *)(uintptr_t)is; }
         }
         if (p == L_LIKED && !(what & M_ORDER)) qsort(line, n, sizeof *line, by_text);
         say(s, "list %u %s:", p, text(l, x->title));
         for (u32 i = 0; i < n; i++) say(s, " %s", line[i]);
+        for (u32 i = 0; i < n && p == L_RECENT; i++) say(s, " %u", when[i]);
         say(s, "\n");
     }
     char **line = calloc(so_count(l, TRACKS), sizeof *line);

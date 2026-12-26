@@ -1458,7 +1458,7 @@ static void live(so_library *l, u32 n, u32 from, bool server) { // actions of th
         u32 t = so_track_with_key(l, much[i * 97 % n].key), a = so_track_album(l, t);
         so_library_pin(l, SOTTO_ALBUM, a, true);
         so_library_pin(l, SOTTO_ARTIST, so_track_artist(l, t), true);
-        so_library_played_from(l, i & 1 ? SOTTO_ALBUM : SOTTO_ARTIST, i & 1 ? a : so_track_artist(l, t), 0);
+        so_library_played_from(l, i & 1 ? SOTTO_ALBUM : SOTTO_ARTIST, i & 1 ? a : so_track_artist(l, t), 1720000000 + i);
         so_library_remember_search(l, SOTTO_TRACK, t);
         if (server) so_library_like(l, SOTTO_ALBUM, a, true);
     }

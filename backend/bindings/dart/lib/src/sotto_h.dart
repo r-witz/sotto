@@ -248,6 +248,8 @@ final class sotto_row extends Struct {
   external int count;
   external Pointer<Char> title;
   external Pointer<Char> subtitle;
+  @Int64()
+  external int played;
 }
 
 final class sotto_results extends Struct {

@@ -320,7 +320,7 @@ final class Tile extends Item {
 
 /// A row of any kind, for lists that mix kinds.
 final class Row extends Item {
-  const Row(super.kind, super.id, {required this.cover, required this.count, required this.title, required this.subtitle});
+  const Row(super.kind, super.id, {required this.cover, required this.count, required this.title, required this.subtitle, required this.played});
   final int cover;
 
   /// The number of albums of an artist, genre or decade, or of tracks in an album or playlist. 0 for a track.
@@ -331,6 +331,9 @@ final class Row extends Item {
 
   /// The artist of a track or an album, otherwise ''.
   final String subtitle;
+
+  /// When it was last played from, for what is in [Sotto.recent]. null when that is not known.
+  final DateTime? played;
 }
 
 typedef Source = ({

@@ -397,6 +397,7 @@ typedef struct sotto_row {
     uint32_t count;                      // albums of an artist, genre or decade; tracks of an album or playlist; 0 for a track
     const char *title;                   // "" for liked tracks and for before 1970: the app names them
     const char *subtitle;                // the artist of a track or an album, otherwise ""
+    int64_t played;                      // when it was last played from, for what is in sotto_recent; 0: not known
 } sotto_row;
 SOTTO_API uint32_t sotto_get_rows(sotto *s, const uint8_t *kinds, const sotto_id *ids, uint32_t count, sotto_row *out);
 // The path of a track, to show the user where the file is; "" for a server. These are the bytes of the file system,

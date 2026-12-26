@@ -52,7 +52,8 @@ export interface Playlist { id: Id; title: string; tracks: number; length: numbe
 /** A genre or a decade. */
 export interface Tile { kind: Kind; id: Id; name: string; albums: number; cover: Id }
 /** A row of a list with items of several kinds. */
-export interface Row { kind: Kind; id: Id; cover: Id; count: number; title: string; subtitle: string }
+export interface Row { kind: Kind; id: Id; cover: Id; count: number; title: string; subtitle: string;
+  /** When it was last played from, in seconds since 1970, for what is in recent(). 0: not known. */ played: number }
 export interface RowOf { 1: Track; 2: Album; 3: Artist; 4: Playlist; 5: Tile; 6: Tile; 8: Row }
 
 /** The items of a list never change. Request a new list when an event says that lists have changed. */

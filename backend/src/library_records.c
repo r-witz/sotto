@@ -10,7 +10,8 @@
 
 // ---- Writing records ----
 // The types of records about what the user did.
-#define MINE (1u << R_PLAYED | 1u << R_LIST | 1u << R_PLAYLIST | 1u << R_NOTE | 1u << R_HOME | 1u << R_HERE | 1u << R_TWIN | 1u << R_MOVE)
+#define MINE (1u << R_PLAYED | 1u << R_LIST | 1u << R_PLAYLIST | 1u << R_NOTE | 1u << R_HOME | 1u << R_HERE | 1u << R_TWIN | 1u << R_MOVE \
+    | 1u << R_WHEN)
 static u8 *record_room(so_library *l, u64 more_) {
     if (!so_reserve(&l->record, &l->record_room, (u64)l->record_size + more_)) { l->record_failed = true; return NULL; }
     return l->record + l->record_size;
@@ -301,6 +302,7 @@ static void do_again(so_library *l, u32 type, so_bytes b) {
         if (a) so_add_play(l, a, when, counts);
         break;
     }
+    case R_WHEN: l->when = (u32)so_read_number(&b); break;
     case R_LIST: again_list(l, b); break;
     case R_MOVE: {
         u64 list = so_read_number(&b), from = so_read_number(&b), to = so_read_number(&b);

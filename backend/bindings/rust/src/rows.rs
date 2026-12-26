@@ -115,6 +115,7 @@ rows! {
         count: (u32) "The albums of an artist, genre or decade, or the tracks of an album or playlist. 0 for a track.",
         title: text "The title, or \"\" for the liked tracks and for everything before 1970, which the app names itself.",
         subtitle: text "The artist of a track or album, otherwise \"\".",
+        played: (i64) "When it was last played from, in seconds since 1970, for what is in [`recent`](Library::recent). 0 when not known.",
     }
 }
 impl Playlist<'_> {

@@ -143,6 +143,7 @@ static void daily_use(void) {
     CHECK(rows[0].kind == SOTTO_TRACK && rows[0].id == t[2].id && rows[0].cover == row.cover && !rows[0].count && !strcmp(rows[0].title, "Song 3 of 7") &&
         !strcmp(rows[0].subtitle, "Artist 2"));
     CHECK(rows[1].id == album && rows[1].count == 5 && !strcmp(rows[1].title, "Album 7") && !strcmp(rows[1].subtitle, "Artist 2"));
+    CHECK(rows[1].played <= so_date() && rows[1].played > so_date() - 60 && !rows[0].played && !rows[3].played && !rows[4].played);
     CHECK(rows[2].kind == SOTTO_NOTHING && !rows[2].id && !*rows[2].title && !*rows[2].subtitle && rows[8].kind == SOTTO_NOTHING);
     CHECK(rows[3].count == 3 && !strcmp(rows[3].title, "Artist 2") && !*rows[3].subtitle && rows[4].count == 5 && rows[4].cover == row.cover &&
         !strcmp(rows[4].title, "Mine"));
@@ -1836,8 +1837,8 @@ int main(int argc, char **argv) {
     u32 n = argc > 2 ? (u32)atoi(argv[2]) : 0;
     snprintf(base, sizeof base, "%s", work_make("sotto_test"));
     if (!strcmp(only, "write") && argc > 2) write_version(argv[2]);
-    part(only, "versions", versions, 20);
-    part(only, "daily", daily_use, 85);
+    part(only, "versions", versions, 29);
+    part(only, "daily", daily_use, 86);
     if (!system("ffmpeg -version > /dev/null 2>&1")) part(only, "formats", all_formats, 87); else printf("no ffmpeg here: the formats were not tested\n");
     part(only, "moved", moved_or_deleted, 12);
     part(only, "covers", covers_change, 29);

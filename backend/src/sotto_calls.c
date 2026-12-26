@@ -245,13 +245,14 @@ static bool get_row(so_library *l, u32 kind, sotto_id id, sotto_row *out) {
     sotto_artist r;
     sotto_playlist p;
     sotto_tile e;
+    i64 played = so_library_last_from(l, kind, id);
     *out = (sotto_row){ .title = "", .subtitle = "" };
     switch (kind) {
-    case SOTTO_TRACK: if (so_library_tracks(l, &id, 1, &t)) *out = (sotto_row){ kind, id, t.cover, 0, t.title, t.artist_name }; break;
-    case SOTTO_ALBUM: if (so_library_albums(l, &id, 1, &a)) *out = (sotto_row){ kind, id, a.cover, a.tracks, a.title, a.artist_name }; break;
-    case SOTTO_ARTIST: if (so_library_artists(l, &id, 1, &r)) *out = (sotto_row){ kind, id, r.cover, r.albums, r.name, "" }; break;
-    case SOTTO_PLAYLIST: if (so_library_playlists(l, &id, 1, &p)) *out = (sotto_row){ kind, id, p.covers ? p.cover[0] : 0, p.tracks, p.title, "" }; break;
-    case SOTTO_GENRE: case SOTTO_DECADE: if (so_library_tiles(l, kind, &id, 1, &e)) *out = (sotto_row){ kind, id, e.cover, e.albums, e.name, "" }; break;
+    case SOTTO_TRACK: if (so_library_tracks(l, &id, 1, &t)) *out = (sotto_row){ kind, id, t.cover, 0, t.title, t.artist_name, played }; break;
+    case SOTTO_ALBUM: if (so_library_albums(l, &id, 1, &a)) *out = (sotto_row){ kind, id, a.cover, a.tracks, a.title, a.artist_name, played }; break;
+    case SOTTO_ARTIST: if (so_library_artists(l, &id, 1, &r)) *out = (sotto_row){ kind, id, r.cover, r.albums, r.name, "", played }; break;
+    case SOTTO_PLAYLIST: if (so_library_playlists(l, &id, 1, &p)) *out = (sotto_row){ kind, id, p.covers ? p.cover[0] : 0, p.tracks, p.title, "", played }; break;
+    case SOTTO_GENRE: case SOTTO_DECADE: if (so_library_tiles(l, kind, &id, 1, &e)) *out = (sotto_row){ kind, id, e.cover, e.albums, e.name, "", played }; break;
     default: break;
     }
     return out->kind;

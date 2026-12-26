@@ -146,6 +146,7 @@ u32 so_library_move_pin(so_library *l, u32 from, u32 to);
 u32 so_library_forget_search(so_library *l, u32 kind, sotto_id id);
 void so_library_played(so_library *l, sotto_id track, i64 when, bool counts);        // counts: it was heard long enough to be a play
 void so_library_played_from(so_library *l, u32 kind, sotto_id id, i64 when);         // for so_library_recent
+i64 so_library_last_from(const so_library *l, u32 kind, sotto_id id);                // when that was, for what is in so_library_recent; 0: not known
 // changed hears of everything that must reach a server. It is called with the lock, from the functions above. NULL:
 // nobody asks.
 typedef enum so_change_type { SO_CHANGE_LIKE, SO_CHANGE_PLAYLIST_NEW, SO_CHANGE_PLAYLIST_TITLE, SO_CHANGE_PLAYLIST_TRACKS, SO_CHANGE_PLAYLIST_GONE,
