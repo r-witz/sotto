@@ -78,12 +78,8 @@ impl Start {
 
     fn library(&self, cx: &mut App) -> Result<(), Problem> {
         let options = &self.options;
-        let config = sotto::Config {
-            data_folder: options.data.clone(),
-            cache_folder: options.cache.clone(),
-            silent: options.silent,
-            ..Default::default()
-        };
+        let config =
+            sotto::Config { data_folder: options.data.clone(), cache_folder: options.cache.clone(), silent: options.silent, ..Default::default() };
         if let Err(problem) = Music::open(config, cx) {
             eprintln!("sotto: the library could not be opened: {problem}");
             return Err(problem);

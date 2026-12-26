@@ -18,9 +18,9 @@ mod search;
 #[allow(clippy::manual_is_multiple_of)]
 mod shared;
 mod shell;
-mod system;
 mod sign_in;
 mod sources;
+mod system;
 mod theme;
 mod trouble;
 mod ui;
