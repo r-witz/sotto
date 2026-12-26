@@ -1,0 +1,136 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:sotto/flutter.dart';
+
+import 'beat.dart';
+import 'looks.dart';
+
+/// The library as the interface sees it: the binding, plus what many widgets watch at the same time.
+///
+/// There is no second copy of the state. A widget asks the library while it builds, and [Ask] builds it again when an event says that the answer may
+/// have changed.
+final class Music {
+  Music(this.sotto) {
+    _hearing = sotto.events.listen(_hear);
+    _life = AppLifecycleListener(onHide: () => visible.value = false, onShow: () => visible.value = true);
+    beat = Beat(player, visible);
+  }
+
+  final Sotto sotto;
+  late final StreamSubscription<Event> _hearing;
+  late final AppLifecycleListener _life;
+
+  /// The state of the player, and the track it plays.
+  late final player = ValueNotifier<PlayerState>(sotto.player);
+  late final track = ValueNotifier<Track?>(_track());
+
+  /// Goes up when another source is in use. Every id and list from before is invalid then, so the whole interface starts again.
+  final source = ValueNotifier<int>(0);
+
+  /// Whether the app can be seen. Nothing may tick while it cannot.
+  final visible = ValueNotifier<bool>(true);
+
+  /// The colours of covers.
+  late final looks = Looks(sotto);
+
+  /// The theme that the user chose: 'dark', 'light', or '' for that of the phone.
+  late final theme = ValueNotifier<String>(sotto.note('theme'));
+  void setTheme(String to) {
+    sotto.setNote('theme', to);
+    theme.value = to;
+  }
+
+  /// Moves whatever moves while music plays.
+  late final Beat beat;
+
+  Track? _track() => player.value.track == 0 ? null : sotto.track(player.value.track);
+
+  void _hear(Event e) {
+    switch (e.type) {
+      case EventType.player || EventType.queue:
+        player.value = sotto.player;
+      case EventType.track:
+        player.value = sotto.player;
+        track.value = _track();
+      case EventType.likes || EventType.library:
+        track.value = _track();
+      case EventType.covers:
+        looks.forget(e.id);
+        track.value = _track();
+      case EventType.source:
+        looks.forget(0);
+        player.value = sotto.player;
+        track.value = _track();
+        source.value++;
+      default:
+    }
+  }
+
+  void close() {
+    unawaited(_hearing.cancel());
+    _life.dispose();
+    beat.dispose();
+    sotto.close();
+  }
+
+  static Music of(BuildContext context) => context.getInheritedWidgetOfExactType<MusicScope>()!.music;
+}
+
+/// Hands [Music] to everything below it.
+class MusicScope extends InheritedWidget {
+  const MusicScope({required this.music, required super.child, super.key});
+  final Music music;
+  @override
+  bool updateShouldNotify(MusicScope old) => music != old.music;
+}
+
+/// Reads something from the library, and builds again when one of the events in [when] gives another answer.
+///
+/// With [about], events that name another id are ignored.
+class Ask<T> extends StatefulWidget {
+  const Ask({required this.when, required this.read, required this.builder, this.about, super.key});
+  final Set<EventType> when;
+  final int? about;
+  final T Function(Sotto sotto) read;
+  final Widget Function(BuildContext context, T answer) builder;
+
+  @override
+  State<Ask<T>> createState() => _AskState<T>();
+}
+
+class _AskState<T> extends State<Ask<T>> {
+  late final Sotto _sotto = Music.of(context).sotto;
+  late final StreamSubscription<Event> _events;
+  late T _answer = widget.read(_sotto);
+
+  @override
+  void initState() {
+    super.initState();
+    _events = _sotto.events.listen(_hear);
+  }
+
+  void _hear(Event e) {
+    // After a change of the source this widget goes away in the next frame, and must not read with its old id.
+    if (e.type == EventType.source || !widget.when.contains(e.type)) return;
+    final about = widget.about;
+    if (about != null && !e.isAbout(about)) return;
+    final answer = widget.read(_sotto);
+    if (answer != _answer) setState(() => _answer = answer);
+  }
+
+  @override
+  void didUpdateWidget(Ask<T> old) {
+    super.didUpdateWidget(old);
+    _answer = widget.read(_sotto);
+  }
+
+  @override
+  void dispose() {
+    unawaited(_events.cancel());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _answer);
+}
