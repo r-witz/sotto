@@ -1,7 +1,7 @@
 {
 "about": "Made by tools/gen_layout.py from sotto.h, for wasm32. fields: type, offset, and how many if it is an array",
 "values": {
-  "SOTTO_LAYOUT": 825907373,
+  "SOTTO_LAYOUT": 938503549,
   "SOTTO_OK": 0,
   "SOTTO_BAD_ARGUMENT": -1,
   "SOTTO_NO_MEMORY": -2,
@@ -113,7 +113,7 @@
   "sotto_tile": {"size": 20, "align": 4, "fields": {"kind": ["u32", 0], "id": ["u32", 4], "name": ["text", 8], "albums": ["u32", 12], "cover": ["u32", 16]}},
   "sotto_row": {"size": 40, "align": 8, "fields": {"kind": ["u32", 0], "id": ["u32", 4], "cover": ["u32", 8], "count": ["u32", 12], "several_artists": ["i32", 16], "title": ["text", 20], "subtitle": ["text", 24], "played": ["i64", 32]}},
   "sotto_results": {"size": 104, "align": 4, "fields": {"best_kind": ["u32", 0], "best": ["u32", 4], "tracks": ["sotto_list", 8], "albums": ["sotto_list", 24], "artists": ["sotto_list", 40], "playlists": ["sotto_list", 56], "matches": ["pointer", 72], "lyrics": ["sotto_list", 76], "lines": ["pointer", 92], "texts": ["pointer", 96], "times": ["pointer", 100]}},
-  "sotto_download_state": {"size": 32, "align": 8, "fields": {"tracks": ["u32", 0], "done": ["u32", 4], "bytes": ["u64", 8], "bytes_done": ["u64", 16], "running": ["i32", 24], "problem": ["i32", 28]}},
+  "sotto_download_state": {"size": 40, "align": 8, "fields": {"tracks": ["u32", 0], "done": ["u32", 4], "bytes": ["u64", 8], "bytes_done": ["u64", 16], "running": ["i32", 24], "problem": ["i32", 28], "waiting": ["i32", 32]}},
   "sotto_player": {"size": 72, "align": 8, "fields": {"playing": ["i32", 0], "waiting": ["i32", 4], "track": ["u32", 8], "entry": ["u32", 12], "length": ["u32", 16], "position": ["f64", 24], "at": ["f64", 32], "volume": ["f32", 40], "muted": ["i32", 44], "repeat": ["u32", 48], "shuffle": ["i32", 52], "can_next": ["i32", 56], "can_previous": ["i32", 60], "from_kind": ["u32", 64], "from": ["u32", 68]}},
   "sotto_queue": {"size": 16, "align": 4, "fields": {"count": ["u32", 0], "current": ["u32", 4], "tracks": ["pointer", 8], "entries": ["pointer", 12]}},
   "sotto_output": {"size": 36, "align": 4, "fields": {"id": ["text", 0], "name": ["text", 4], "in_use": ["i32", 8], "present": ["i32", 12], "is_default": ["i32", 16], "can_direct": ["i32", 20], "rate": ["u32", 24], "bits": ["u32", 28], "type": ["u32", 32]}},

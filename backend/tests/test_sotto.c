@@ -1203,11 +1203,22 @@ static void removed(void) {
     u32 files = d.tracks, asked = k.streams;
     CHECK(downloads_in(data) == files, "%u of %u", downloads_in(data), files);
 
-    // Another album, which stays.
+    // A download waits on a metered connection, and says so.
     sotto_list *albums = sotto_get_list(s, SOTTO_ALBUM, SOTTO_EVERYTHING, 0, SOTTO_SORT_OWN, SOTTO_FILTER_NONE, "");
     sotto_id other = albums->ids[1];
     sotto_free_list(albums);
+    sotto_set_metered(s, 1);
     sotto_download(s, SOTTO_ALBUM, other, 1);
+    SOME(40);
+    sotto_get_download(s, SOTTO_ALBUM, other, &d);
+    CHECK(other != album && d.running && d.waiting && !d.done && k.streams == asked, "%d %d %u", d.running, d.waiting, d.done);
+    sotto_get_download(s, SOTTO_ALBUM, album, &d);
+    CHECK(!d.running && !d.waiting);
+    f.count[SOTTO_EVENT_DOWNLOADS] = 0;
+    sotto_set_metered(s, 0);
+    front_read(&f);
+    sotto_get_download(s, SOTTO_EVERYTHING, 0, &d);
+    CHECK(f.count[SOTTO_EVENT_DOWNLOADS] == 1 && d.running && !d.waiting, "%u, %d %d", f.count[SOTTO_EVENT_DOWNLOADS], d.running, d.waiting);
     PUMP_UNTIL_(&f, &k, (sotto_get_download(s, SOTTO_ALBUM, other, &d), d.done == d.tracks && !d.running));
     SOME(40);
     u32 others = d.tracks;

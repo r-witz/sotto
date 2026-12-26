@@ -396,7 +396,15 @@ final class Sotto implements Finalizable {
     final o = _out<sotto_download_state>();
     sotto_get_download(_open, item.kind.index, item.id, o);
     final t = o.ref;
-    return (tracks: t.tracks, done: t.done, bytes: t.bytes, bytesDone: t.bytes_done, running: t.running != 0, problem: Problem.of(t.problem));
+    return (
+      tracks: t.tracks,
+      done: t.done,
+      bytes: t.bytes,
+      bytesDone: t.bytes_done,
+      running: t.running != 0,
+      problem: Problem.of(t.problem),
+      waiting: t.waiting != 0,
+    );
   }
 
   /// A small value that the app has stored under [key], for example 'theme', or '' when there is none.

@@ -385,7 +385,7 @@ typedef ScanState = ({bool running, int done, int total, int added, int changed,
 /// The code to enter, and the link to the page for it. Both are '' when no code is needed.
 typedef SignInState = ({SourceType type, bool running, Problem problem, String code, String link});
 
-typedef DownloadState = ({int tracks, int done, int bytes, int bytesDone, bool running, Problem problem});
+typedef DownloadState = ({int tracks, int done, int bytes, int bytesDone, bool running, Problem problem, bool waiting});
 
 final class PlayerState {
   const PlayerState({

@@ -366,6 +366,9 @@ void so_keep_state(sotto *s, u32 kind, sotto_id id, sotto_download_state *out) {
         if (state.problem && keep) out->problem = state.problem == SOTTO_NOT_FOUND && p->away ? p->away : state.problem;
     }
     sotto_free_list(tracks);
+    so_enter(s);
+    out->waiting = out->running && s->metered;
+    so_leave(s);
     so_drop(p);
 }
 // The server has another file for this track. The old one is removed here, in every quality that may have been played,

@@ -63,9 +63,10 @@ impl Scan {
 /// The progress of a download.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(missing_docs)]
-pub struct Download { pub tracks: u32, pub done: u32, pub bytes: u64, pub bytes_done: u64, pub running: bool, pub problem: Option<Problem> }
+pub struct Download { pub tracks: u32, pub done: u32, pub bytes: u64, pub bytes_done: u64, pub running: bool, pub problem: Option<Problem>,
+    /** It is running, but waits for a connection that is not metered. */ pub waiting: bool }
 impl Download {
-    pub(crate) fn new(d: sys::sotto_download_state) -> Self { Download { tracks: d.tracks, done: d.done, bytes: d.bytes, bytes_done: d.bytes_done, running: d.running != 0, problem: check(d.problem).err() } }
+    pub(crate) fn new(d: sys::sotto_download_state) -> Self { Download { tracks: d.tracks, done: d.done, bytes: d.bytes, bytes_done: d.bytes_done, running: d.running != 0, problem: check(d.problem).err(), waiting: d.waiting != 0 } }
 }
 
 /// Settings that apply to all outputs.

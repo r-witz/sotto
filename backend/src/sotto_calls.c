@@ -513,6 +513,7 @@ SOTTO_API void sotto_set_sound(sotto *s, const sotto_sound *sound) {
 }
 SOTTO_API void sotto_set_metered(sotto *s, int32_t metered) {
     so_enter(s);
+    if (s->metered != (metered != 0)) so_emit(s, SOTTO_EVENT_DOWNLOADS, SOTTO_EVERYTHING, 0, 0);
     s->metered = metered != 0;
     so_place *p = so_hold(s);
     so_leave(s);

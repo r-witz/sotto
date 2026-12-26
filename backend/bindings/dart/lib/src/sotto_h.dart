@@ -6,7 +6,7 @@ library;
 
 import 'dart:ffi';
 
-const SOTTO_LAYOUT = 825907373;
+const SOTTO_LAYOUT = 938503549;
 
 final class sotto extends Opaque {}
 
@@ -296,6 +296,8 @@ final class sotto_download_state extends Struct {
   external int running;
   @Int32()
   external int problem;
+  @Int32()
+  external int waiting;
 }
 
 final class sotto_player extends Struct {

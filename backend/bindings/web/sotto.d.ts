@@ -93,7 +93,8 @@ export interface PlayerState {
 }
 export interface SoundState { sameVolume: boolean; crossfade: number; quality: number; qualityMobile: number; direct: boolean }
 export interface PathState { file: Format; rate: number; bits: number; channels: number; steps: number; exact: boolean }
-export interface DownloadState { tracks: number; done: number; bytes: number; bytesDone: number; running: boolean; problem: Problem }
+export interface DownloadState { tracks: number; done: number; bytes: number; bytesDone: number; running: boolean; problem: Problem;
+  /** It is running, but waits for a connection that is not metered. */ waiting: boolean }
 /** The queue in playing order, with past tracks first. Right after more than 512 tracks were shuffled, it may be incomplete and end 64 or more tracks after
  * the current one. The event 'queue' follows once it is complete: read it again then. */
 export interface Queue { current: number; tracks: Uint32Array; entries: Uint32Array }

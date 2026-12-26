@@ -45,7 +45,7 @@ extern "C" {
 
 // The number of the structs, values and functions below, made by tools/gen_layout.py. An app and a library that were built
 // with different numbers would read wrong memory, so sotto_open refuses that.
-#define SOTTO_LAYOUT 825907373u
+#define SOTTO_LAYOUT 938503549u
 SOTTO_API uint32_t sotto_layout(void); // the number of the library
 
 typedef struct sotto sotto;
@@ -208,7 +208,7 @@ typedef enum sotto_event_type {
     SOTTO_EVENT_HOME,        // the pins, the recent list or a section of the home page
     SOTTO_EVENT_PICTURE,     // a picture that you asked for is ready (id: the cover)
     SOTTO_EVENT_LYRICS,      // the lyrics of a track are ready (id)
-    SOTTO_EVENT_DOWNLOADS,   // see sotto_get_download (kind and id)
+    SOTTO_EVENT_DOWNLOADS,   // see sotto_get_download (kind and id). SOTTO_EVERYTHING: all of them, as they wait now, or go on
     // Something failed: problem says what went wrong, kind and id say with what. If it was a track, playback has gone on
     // with the next one. With kind SOTTO_NOTHING, saving or opening a source failed, and no track was skipped.
     SOTTO_EVENT_PROBLEM,
@@ -505,7 +505,12 @@ SOTTO_API void sotto_set_home_order(sotto *s, const uint8_t section[4], const ui
 // keep 1: downloads all tracks of something, and returns 0. keep 0: removes them from this device. That can be undone for
 // ten minutes, without a connection too, as the files stay until then, or until the app is closed or the disk is full.
 SOTTO_API uint32_t sotto_download(sotto *s, uint32_t kind, sotto_id id, int32_t keep);
-typedef struct sotto_download_state { uint32_t tracks, done; uint64_t bytes, bytes_done; int32_t running, problem; } sotto_download_state;
+typedef struct sotto_download_state {
+    uint32_t tracks, done;
+    uint64_t bytes, bytes_done;
+    int32_t running, problem;
+    int32_t waiting;         // 1: it is running, but waits for a connection that is not metered (see sotto_set_metered)
+} sotto_download_state;
 SOTTO_API void sotto_get_download(sotto *s, uint32_t kind, sotto_id id, sotto_download_state *out); // SOTTO_EVERYTHING: all that are running
 
 // Notes: small values that the app wants to keep, such as "theme". A text that you got stays valid until sotto_close, so

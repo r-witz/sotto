@@ -2,7 +2,7 @@
 #![allow(non_camel_case_types, missing_docs)]
 use core::ffi::{c_char, c_void};
 
-pub const SOTTO_LAYOUT: u32 = 825907373;
+pub const SOTTO_LAYOUT: u32 = 938503549;
 #[repr(C)]
 pub struct sotto {
     _private: [u8; 0],
@@ -302,6 +302,7 @@ pub struct sotto_download_state {
     pub bytes_done: u64,
     pub running: i32,
     pub problem: i32,
+    pub waiting: i32,
 }
 pub const SOTTO_ANY: u32 = 4294967295;
 pub const SOTTO_REPEAT_OFF: u32 = 0;

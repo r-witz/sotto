@@ -7,6 +7,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
@@ -38,18 +40,34 @@ public final class SottoPlugin extends BroadcastReceiver
     private ActivityPluginBinding activity;
     private MethodChannel.Result picking, asking;
     private PowerManager.OnThermalStatusChangedListener warm; // from Android 10
+    private boolean metered;
+    /** A connection can also become metered while it lasts. This is called on a thread of Android. */
+    private final ConnectivityManager.NetworkCallback connection = new ConnectivityManager.NetworkCallback() {
+        @Override public void onCapabilitiesChanged(@NonNull Network network, @NonNull NetworkCapabilities can) {
+            boolean now = !can.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
+            synchronized (this) {
+                if (now == metered) return; // this comes often, for example with the strength of the signal
+                metered = now;
+                tellMetered();
+            }
+        }
+    };
+    private void tellMetered() { synchronized (connection) { Native.command(Native.METERED, metered ? 1 : 0); } }
 
     @Override public void onAttachedToEngine(@NonNull FlutterPluginBinding binding) {
         context = Native.context = binding.getApplicationContext();
         channel = new MethodChannel(binding.getBinaryMessenger(), "app.sotto");
         channel.setMethodCallHandler(this);
-        IntentFilter changes = new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION);
-        changes.addAction(BatteryManager.ACTION_CHARGING); // ACTION_POWER_CONNECTED comes too early: isCharging() is still false then
+        ConnectivityManager connections = context.getSystemService(ConnectivityManager.class);
+        metered = connections.isActiveNetworkMetered();
+        connections.registerDefaultNetworkCallback(connection);
+        IntentFilter changes = new IntentFilter(BatteryManager.ACTION_CHARGING); // ACTION_POWER_CONNECTED comes too early: isCharging() is still false then
         changes.addAction(BatteryManager.ACTION_DISCHARGING);
         context.registerReceiver(this, changes);
         if (Build.VERSION.SDK_INT >= 29) context.getSystemService(PowerManager.class).addThermalStatusListener(warm = status -> charging());
     }
     @Override public void onDetachedFromEngine(@NonNull FlutterPluginBinding binding) {
+        context.getSystemService(ConnectivityManager.class).unregisterNetworkCallback(connection);
         context.unregisterReceiver(this);
         if (Build.VERSION.SDK_INT >= 29) context.getSystemService(PowerManager.class).removeThermalStatusListener(warm);
         channel.setMethodCallHandler(null);
@@ -65,7 +83,7 @@ public final class SottoPlugin extends BroadcastReceiver
                     new Handler(Looper.getMainLooper()).post(() -> result.success(all));
                 }).start();
                 break;
-            case "opened": onReceive(context, null); result.success(null); break;
+            case "opened": tellMetered(); charging(); result.success(null); break;
             case "show": SottoService.show(context, call.arguments()); result.success(null); break;
             case "hide": SottoService.hide(); result.success(null); break;
             case "pickFolder": pick(result); break;
@@ -97,11 +115,8 @@ public final class SottoPlugin extends BroadcastReceiver
         return all.toString();
     }
 
-    /** Called when the network connection or the charger has changed. */
-    @Override public void onReceive(Context any, Intent intent) {
-        Native.command(Native.METERED, context.getSystemService(ConnectivityManager.class).isActiveNetworkMetered() ? 1 : 0);
-        charging();
-    }
+    /** Called when the charger has changed. */
+    @Override public void onReceive(Context any, Intent intent) { charging(); }
     /** The loudness of tracks is measured while the phone charges, but not while it is warm. */
     private void charging() {
         boolean cool = Build.VERSION.SDK_INT < 29 || context.getSystemService(PowerManager.class).getCurrentThermalStatus() < PowerManager.THERMAL_STATUS_MODERATE;
