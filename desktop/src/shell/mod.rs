@@ -17,7 +17,7 @@ use crate::sources;
 use crate::system;
 use crate::theme::{Accent, Theme};
 use crate::ui::motion::{Glide, settle};
-use crate::ui::{ARROWS, FIELD, GRID, LIST, MENU, Overlays, ShowMenu};
+use crate::ui::{ARROWS, DIALOG, FIELD, GRID, LIST, MENU, Overlays, ShowMenu};
 use crate::window_place;
 use gpui::{
     App, Context, Entity, FocusHandle, IntoElement, KeyBinding, Render, Role, StyleRefinement, Task, Window, actions, canvas, div, prelude::*, px,
@@ -70,8 +70,11 @@ fn bindings() -> [KeyBinding; 23] {
     // An open menu has all keys for itself.
     let no_menu = format!("{KEYS} && !{MENU}");
     let here = Some(no_menu.as_str());
+    // What is behind a dialog does not listen.
+    let no_dialog = format!("{no_menu} && !{DIALOG}");
+    let open = Some(no_dialog.as_str());
     // These belong to a text field while the user writes in it.
-    let not_writing = format!("{no_menu} && !{FIELD}");
+    let not_writing = format!("{no_dialog} && !{FIELD}");
     let free = Some(not_writing.as_str());
     // In a grid the arrows go from tile to tile, and a letter leads to the names that begin with it.
     let not_in_grid = format!("{not_writing} && !{GRID}");
@@ -93,13 +96,13 @@ fn bindings() -> [KeyBinding; 23] {
         KeyBinding::new("f", Playing, no_grid),
         KeyBinding::new(if mac { "cmd-z" } else { "ctrl-z" }, Undo, free),
         KeyBinding::new("/", Find, free),
-        KeyBinding::new(if mac { "cmd-k" } else { "ctrl-k" }, Find, here),
-        KeyBinding::new("menu", ShowMenu, here),
-        KeyBinding::new("shift-f10", ShowMenu, here),
+        KeyBinding::new(if mac { "cmd-k" } else { "ctrl-k" }, Find, open),
+        KeyBinding::new("menu", ShowMenu, open),
+        KeyBinding::new("shift-f10", ShowMenu, open),
         KeyBinding::new("tab", FocusNext, here),
         KeyBinding::new("shift-tab", FocusPrevious, here),
-        KeyBinding::new(if mac { "cmd-[" } else { "alt-left" }, PageBack, here),
-        KeyBinding::new(if mac { "cmd-]" } else { "alt-right" }, PageForward, here),
+        KeyBinding::new(if mac { "cmd-[" } else { "alt-left" }, PageBack, open),
+        KeyBinding::new(if mac { "cmd-]" } else { "alt-right" }, PageForward, open),
         KeyBinding::new("escape", Escape, here),
         KeyBinding::new("pageup", ScrollUp, no_list),
         KeyBinding::new("pagedown", ScrollDown, no_list),
@@ -298,6 +301,13 @@ impl Shell {
     }
 }
 
+/// The side buttons of a mouse, which do nothing behind a dialog.
+fn turn_page(step: isize, window: &mut Window, cx: &mut App) {
+    if !Overlays::has_dialog(cx) {
+        Router::step(step, window, cx);
+    }
+}
+
 /// Moves the page, unless it is covered.
 fn scroll(by: f32, cx: &mut App) {
     if !Stage::page(cx) {
@@ -378,8 +388,8 @@ impl Render for Shell {
             .group(folder_drop::WINDOW)
             .on_drop(folder_drop::add)
             // The side buttons of a mouse.
-            .on_mouse_down(gpui::MouseButton::Navigate(gpui::NavigationDirection::Back), |_, window, cx| Router::step(-1, window, cx))
-            .on_mouse_down(gpui::MouseButton::Navigate(gpui::NavigationDirection::Forward), |_, window, cx| Router::step(1, window, cx))
+            .on_mouse_down(gpui::MouseButton::Navigate(gpui::NavigationDirection::Back), |_, window, cx| turn_page(-1, window, cx))
+            .on_mouse_down(gpui::MouseButton::Navigate(gpui::NavigationDirection::Forward), |_, window, cx| turn_page(1, window, cx))
             .size_full()
             .relative()
             .text_color(theme.colours.text)
@@ -471,6 +481,7 @@ mod tests {
     fn menus_and_fields_keep_their_keys() {
         assert_eq!(keys(&[KEYS]), 23);
         assert_eq!(keys(&[KEYS, MENU]), 1, "only quitting");
+        assert_eq!(keys(&[KEYS, DIALOG]), 4, "going from control to control, closing it, quitting");
         assert_eq!(keys(&[KEYS, FIELD]), 9, "none that writes");
         assert_eq!(keys(&[KEYS, ARROWS]), 21, "all but the two that move within the track");
         assert_eq!(keys(&[KEYS, LIST]), 19, "a list moves by itself");

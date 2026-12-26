@@ -23,6 +23,8 @@ const UNDO: usize = 32;
 
 /// The key context of an open menu. GPUI asks key bindings before `on_key_down`, so the bindings of the app must leave it out.
 pub const MENU: &str = "Menu";
+/// The key context of an open dialog. The keys for what is behind it rest.
+pub const DIALOG: &str = "Dialog";
 
 pub struct Overlays {
     dialog: Option<Shown>,
@@ -182,6 +184,10 @@ impl Overlays {
             step(window, cx);
         }
         window.focus(&dialog, cx);
+    }
+
+    pub fn has_dialog(cx: &App) -> bool {
+        cx.global::<Handle>().0.read(cx).dialog.is_some()
     }
 
     /// Closes the dialog. True when one was open.
@@ -409,6 +415,7 @@ impl Overlays {
             }));
         let card = div()
             .id("dialog")
+            .key_context(DIALOG)
             .role(Role::Dialog)
             .aria_label(dialog.title.clone())
             .track_focus(&open.focus)

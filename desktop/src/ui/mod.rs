@@ -59,7 +59,7 @@ pub use item_row::{FOUND_INSET, ItemRow, ROW_INSET};
 pub use link::Link;
 pub use marked::marked;
 pub use mosaic::{large_mosaic, mosaic};
-pub use overlays::{Dialog, MENU, Message, Overlays};
+pub use overlays::{DIALOG, Dialog, MENU, Message, Overlays};
 pub use picture::Picture;
 pub use reorder::{Moved, Reorder};
 pub use scrollbar::{Name, Scrollbar};
