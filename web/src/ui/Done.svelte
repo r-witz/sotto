@@ -4,11 +4,12 @@ import { homeDone } from '$/shared/texts';
 let { onclick }: { onclick(): void } = $props();
 </script>
 
-<button type="button" class="done" {onclick}>{homeDone}</button>
+<div><button type="button" class="done" {onclick}>{homeDone}</button></div>
 
 <style>
+  div { position: sticky; z-index: 8; top: 0; height: 0; }
   .done {
-    position: absolute; z-index: 4; top: calc(var(--done-top) + var(--safe-top)); right: var(--done-right); height: var(--done-height); padding: 0 18px; border-radius: var(--done-radius);
+    position: absolute; top: calc(var(--done-top) + var(--safe-top)); right: var(--done-right); height: var(--done-height); padding: 0 18px; border-radius: var(--done-radius);
     font: var(--type-done); background: var(--a); color: var(--ona); box-shadow: var(--shadow-done); transition: background-color var(--time-accent-button), color var(--time-accent-button), transform var(--time-press);
     --done-top: 38px; --done-right: 32px;
   }

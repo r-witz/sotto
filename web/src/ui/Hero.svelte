@@ -36,7 +36,7 @@ let { title, kind, id, tracks, lines, art, by, round, name, end, onmenu, ondone 
 {#snippet more()}{#if onmenu}<IconButton icon="more" look="glass" label={albumMore} menu onclick={(event) => onmenu(event.currentTarget)} />{/if}{/snippet}
 
 {#if layout.phone}<TopBar {title}>{#if ondone}<Done onclick={ondone} />{:else}{@render more()}{/if}</TopBar>
-{:else if ondone}<div class="done"><Done onclick={ondone} /></div>{/if}
+{:else if ondone}<Done onclick={ondone} />{/if}
 <header>
   <div class={['art', { round }]} data-hero>{@render art()}</div>
   <div class="words">
@@ -64,11 +64,10 @@ let { title, kind, id, tracks, lines, art, by, round, name, end, onmenu, ondone 
   }
   .by { font: var(--type-album-artist); }
   .line { color: var(--text2); margin-top: 5px; }
-  .actions { display: flex; align-items: center; gap: var(--actions-gap); padding: 0 var(--page-margin) 20px; }
+  .actions { display: flex; align-items: center; box-sizing: content-box; min-height: var(--main-button-height); gap: var(--actions-gap); padding: 0 var(--page-margin) 20px; }
   .actions > :global(.main) { margin-right: 2px; }
   .actions > :global(.finder) { margin-left: auto; }
   .off > :global(*) { opacity: var(--off-opacity); }
-  .done { position: sticky; z-index: 8; top: 0; }
   @media (hover: hover) { .by :global(a:hover) { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; } }
   @media (max-width: 760px) {
     header { flex-direction: column; text-align: center; padding-top: calc(var(--top-bar) - 4px + var(--safe-top) + var(--hero-top)); }

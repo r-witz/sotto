@@ -31,5 +31,6 @@ const away = $derived(scroller.top > TITLE);
   .title { flex: 1; text-align: center; font: var(--type-label); opacity: 0; transition: opacity var(--time-top-bar); }
   .away .title { opacity: 1; }
   .end { min-width: var(--header-icon); display: flex; }
+  .end > :global(:has(.done)) { display: contents; }
   .end :global(.done) { position: static; box-shadow: none; }
 </style>

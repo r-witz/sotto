@@ -101,8 +101,12 @@ export function undo(): void {
   run?.();
 }
 
-/** The same for a change that the backend can undo. A change of 0 means that nothing changed. */
+/** The same for a change that the backend can undo. A change of 0 means that nothing changed. Without a text it says nothing: what changed is in sight. */
 export async function sayChange(text: string, change: Promise<Change>): Promise<void> {
   const number = await change;
-  if (number) say(text, () => library.api.undo(number).catch(() => say(messageCannotUndo)));
+  if (!number) return;
+  const back = () => library.api.undo(number).catch(() => say(messageCannotUndo));
+  if (text) return say(text, back);
+  hush();
+  undoLast = back;
 }

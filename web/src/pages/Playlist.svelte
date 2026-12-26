@@ -49,7 +49,7 @@ async function remove(index: number) {
   await router.reload();
 }
 async function move(from: number, to: number) {
-  await library.api.playlistMove(id, from, to);
+  await sayChange('', library.api.playlistMove(id, from, to));
   await router.reload();
 }
 

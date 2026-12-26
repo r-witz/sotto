@@ -130,8 +130,9 @@ const shift = (index: number) => {
   return `translateY(${y}px)`;
 };
 
-/** After the row at this place is gone: those below it close the gap. */
+/** After the row at this place is gone: those below it close the gap, and the focus goes to the one that took its place. */
 export function close(index: number): void {
+  if (document.activeElement === document.body) void go(Math.min(index, count - 1), 0);
   if (layout.reducedMotion) return;
   for (const row of element!.children) {
     if (indexOf(row) >= index) row.animate([{ transform: `translateY(${height}px)` }, { transform: 'none' }], { duration: reorderTime, easing: 'ease-out' });

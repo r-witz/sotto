@@ -20,11 +20,11 @@ interface Props {
 }
 let { tracks, label, onplay, onremove, editing, onmove }: Props = $props();
 let selected = $state.raw(-1);
-let list: VirtualList;
+let list = $state.raw<VirtualList>();
 
 async function remove(index: number) {
   await onremove!(index);
-  list.close(index);
+  list?.close(index); // it is gone with its last track
 }
 
 function key(event: KeyboardEvent) {
