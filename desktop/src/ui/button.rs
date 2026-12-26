@@ -13,8 +13,10 @@ pub enum Ground {
     None,
     /// Frosted, on top of a cover's light: the buttons next to "Play".
     Frosted,
-    /// Like the fields and cards of a page: "Edit" and the tools in a header.
+    /// Like the fields and cards of a page: "Edit" and the tools in a header. One that is on is filled with the accent colour.
     Card,
+    /// The tools when they float above the page.
+    Glass,
     /// On top of a picture.
     Dark,
     /// The play button of the player bar.
@@ -32,13 +34,27 @@ pub struct IconButton {
     ground: Ground,
     on: Option<bool>,
     off: bool,
+    bright: bool,
+    stop: bool,
     action: Option<Action>,
 }
 
 impl IconButton {
     /// `label` is what a screen reader says.
     pub fn new(id: impl Into<ElementId>, icon: Icon, label: impl Into<SharedString>) -> Self {
-        Self { id: id.into(), icon, label: label.into(), size: px(36.), icon_size: px(20.), ground: Ground::None, on: None, off: false, action: None }
+        Self {
+            id: id.into(),
+            icon,
+            label: label.into(),
+            size: px(36.),
+            icon_size: px(20.),
+            ground: Ground::None,
+            on: None,
+            off: false,
+            bright: false,
+            stop: true,
+            action: None,
+        }
     }
     pub fn size(mut self, size: f32, icon: f32) -> Self {
         (self.size, self.icon_size) = (px(size), px(icon));
@@ -51,6 +67,16 @@ impl IconButton {
     /// For a button that switches something on and off. It takes the accent colour while on.
     pub fn on(mut self, on: bool) -> Self {
         self.on = Some(on);
+        self
+    }
+    /// Without a ground, but as bright as if the pointer was over it.
+    pub fn bright(mut self, bright: bool) -> Self {
+        self.bright = bright;
+        self
+    }
+    /// Whether the Tab key stops here, see [`Drawn::stop`](super::control::Drawn::stop).
+    pub fn stop(mut self, stop: bool) -> Self {
+        self.stop = stop;
         self
     }
     /// Dimmed and without effect.
@@ -67,16 +93,19 @@ impl IconButton {
 impl RenderOnce for IconButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = Theme::get(cx);
-        let state = control(self.id.clone(), window, cx);
+        let state = control(self.id.clone(), window, cx).stop(self.stop);
         let icon_scale = 1. - (1. - effects::ICON_PRESS_SCALE) * state.press;
         let (scale, ground, colour) = match self.ground {
+            Ground::None if self.bright => (icon_scale, fade(theme.colours.fill, state.hover), theme.colours.text),
             Ground::None => (icon_scale, fade(theme.colours.fill, state.hover), mix(theme.colours.text2, theme.colours.text, state.hover)),
             Ground::Frosted => (icon_scale, theme.colours.round, theme.colours.text),
+            Ground::Card | Ground::Glass if self.on == Some(true) => (icon_scale, theme.accent.fill, theme.accent.on_fill),
             Ground::Card => {
                 let ground = mix(theme.colours.card, theme.colours.fill2, state.hover);
                 (icon_scale, ground, mix(theme.colours.text2, theme.colours.text, state.hover))
             }
             Ground::Dark => (icon_scale, mix(theme.colours.tile_button, theme.colours.tile_button_hover, state.hover), theme.colours.tile_text),
+            Ground::Glass => (icon_scale, theme.colours.badge, theme.colours.text),
             Ground::Play => {
                 let scale =
                     1. + (effects::PLAY_HOVER_SCALE - 1.) * state.hover - (effects::PLAY_HOVER_SCALE - effects::PLAY_PRESS_SCALE) * state.press;
@@ -85,7 +114,7 @@ impl RenderOnce for IconButton {
             }
         };
         let colour = match self.on {
-            Some(true) => theme.accent.line,
+            Some(true) if !matches!(self.ground, Ground::Card | Ground::Glass) => theme.accent.line,
             _ => colour,
         };
         let size = self.size * scale;
@@ -102,7 +131,8 @@ impl RenderOnce for IconButton {
             .child(icon(self.icon, self.icon_size * scale, colour));
         circle = match self.ground {
             Ground::Frosted => circle.shadow(shadows(theme.colours.shadow_round)),
-            Ground::Card => circle.shadow(shadows(theme.colours.shadow_card)),
+            Ground::Card if self.on != Some(true) => circle.shadow(shadows(theme.colours.shadow_card)),
+            Ground::Glass if self.on != Some(true) => circle.backdrop_blur(px(effects::ROUND_BLUR)).shadow(shadows(theme.colours.shadow_badge)),
             _ => circle,
         };
         let mut root = div().id(self.id).relative().flex_none().size(self.size).role(Role::Button).aria_label(self.label);

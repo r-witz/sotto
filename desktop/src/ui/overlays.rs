@@ -18,6 +18,9 @@ use std::time::Duration;
 const GAP: Pixels = px(6.);
 const EDGE: Pixels = px(12.);
 
+/// As many changes as the library can take back.
+const UNDO: usize = 32;
+
 /// The key context of an open menu. GPUI asks key bindings before `on_key_down`, so the bindings of the app must leave it out.
 pub const MENU: &str = "Menu";
 
@@ -26,8 +29,8 @@ pub struct Overlays {
     menu: Option<Open>,
     message: Option<Message>,
     message_shown: Glide,
-    /// Takes back the last change, also when its message is gone.
-    undo: Option<Press>,
+    /// What takes back the last changes, also when their messages are gone. The last one comes last.
+    undo: Vec<Press>,
 }
 
 /// A window in the window, with a title and a button that closes it. Everything behind it waits.
@@ -108,7 +111,7 @@ impl Global for Handle {}
 
 impl Overlays {
     pub fn init(cx: &mut App) -> Entity<Overlays> {
-        let overlays = cx.new(|_| Overlays { dialog: None, menu: None, message: None, message_shown: Glide::new(0.), undo: None });
+        let overlays = cx.new(|_| Overlays { dialog: None, menu: None, message: None, message_shown: Glide::new(0.), undo: Vec::new() });
         cx.set_global(Handle(overlays.clone()));
         overlays
     }
@@ -203,7 +206,8 @@ impl Overlays {
                 let _ = this.update(cx, Self::hide);
             });
             if message.undo {
-                overlays.undo = message.action.as_ref().map(|(_, press)| press.clone());
+                overlays.undo.extend(message.action.as_ref().map(|(_, press)| press.clone()));
+                overlays.forget_oldest();
             }
             let before = overlays.message.replace(message);
             Self::leave(before, cx);
@@ -212,20 +216,37 @@ impl Overlays {
         });
     }
 
+    /// Remembers how to take back a change that needs no message, for the keys.
+    pub fn can_undo(undo: Press, cx: &mut App) {
+        cx.global::<Handle>().0.clone().update(cx, |overlays, _| {
+            overlays.undo.push(undo);
+            overlays.forget_oldest();
+        });
+    }
+
+    fn forget_oldest(&mut self) {
+        if self.undo.len() > UNDO {
+            self.undo.remove(0);
+        }
+    }
+
     /// Takes back the last change. True when there was one.
     pub fn undo(window: &mut Window, cx: &mut App) -> bool {
-        let overlays = cx.global::<Handle>().0.clone();
-        let Some(undo) = overlays.update(cx, |overlays, cx| {
-            if let Some(message) = overlays.message.as_mut().filter(|message| message.undo) {
+        let last = cx.global::<Handle>().0.read(cx).undo.last().cloned();
+        last.map(|undo| Self::take_back(undo, window, cx)).is_some()
+    }
+
+    fn take_back(undo: Press, window: &mut Window, cx: &mut App) {
+        cx.global::<Handle>().0.clone().update(cx, |overlays, cx| {
+            overlays.undo.retain(|other| !Rc::ptr_eq(other, &undo));
+            // Its message has nothing more to say.
+            let shown = |message: &&mut Message| message.undo && message.action.as_ref().is_some_and(|(_, press)| Rc::ptr_eq(press, &undo));
+            if let Some(message) = overlays.message.as_mut().filter(shown) {
                 message.gone = None;
                 overlays.hide(cx);
             }
-            overlays.undo.take()
-        }) else {
-            return false;
-        };
+        });
         undo(window, cx);
-        true
     }
 
     fn hide(&mut self, cx: &mut Context<Self>) {
@@ -280,13 +301,16 @@ impl Overlays {
         cx.notify();
     }
 
-    fn draw_menu(open: &Open, this: &Entity<Self>, theme: &Theme, window: &mut Window) -> impl IntoElement {
+    fn draw_menu(open: &Open, this: &Entity<Self>, theme: &Theme, window: &mut Window, cx: &App) -> impl IntoElement {
         let view = window.viewport_size();
         let shown = open.shown.draw(window);
         let height = open.height.get();
         let below = open.at.bottom() + GAP;
         let above = open.at.top() - GAP;
-        let left = open.at.left().min(view.width - px(open.menu.width) - EDGE).max(EDGE);
+        // It begins at the left edge of the button, or ends at the right one when there is not enough room.
+        let width = px(open.menu.width);
+        let left = if open.at.left() + width > view.width - EDGE { open.at.right() - width } else { open.at.left() };
+        let left = left.min(view.width - width - EDGE).max(EDGE);
         let top = match height {
             Some(height) if below + height > view.height - EDGE && above > view.height - below => (above - height).max(EDGE),
             Some(height) => below.min(view.height - EDGE - height).max(EDGE),
@@ -302,7 +326,7 @@ impl Overlays {
                 }
             });
         };
-        let parts = open.menu.draw(open.marked, theme, mark, |window, cx| {
+        let parts = open.menu.draw(open.marked, theme, cx, mark, |window, cx| {
             Self::close(window, cx);
         });
         let keys = this.clone();
@@ -409,7 +433,7 @@ impl Overlays {
                 .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
                 .on_click(move |_, window, cx| {
                     if undo {
-                        Self::undo(window, cx);
+                        Self::take_back(press.clone(), window, cx);
                     } else {
                         cx.global::<Handle>().0.clone().update(cx, |overlays, cx| overlays.hide(cx));
                         press(window, cx);
@@ -455,6 +479,6 @@ impl Render for Overlays {
             .size_full()
             .children(self.dialog.as_ref().map(|dialog| Self::draw_dialog(dialog, &theme, window)))
             .children(self.message.as_ref().map(|message| Self::draw_message(message, bottom, shown.min(1.), rise, &theme)))
-            .children(self.menu.as_ref().map(|open| Self::draw_menu(open, &this, &theme, window)))
+            .children(self.menu.as_ref().map(|open| Self::draw_menu(open, &this, &theme, window, cx)))
     }
 }

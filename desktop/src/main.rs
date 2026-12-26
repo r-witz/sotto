@@ -1,6 +1,7 @@
 //! Sotto for the desktop.
 mod app;
 mod assets;
+mod changes;
 #[cfg(target_os = "linux")]
 mod graphics;
 mod media_keys;
@@ -8,6 +9,7 @@ mod menus;
 mod music;
 mod options;
 mod pages;
+mod playlists;
 mod router;
 mod search;
 #[rustfmt::skip] // Written by design/shared/build.mjs.

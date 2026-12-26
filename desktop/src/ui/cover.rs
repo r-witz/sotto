@@ -1,6 +1,9 @@
 //! A cover: rounded, cut to a square, with a fine line around it.
 use crate::music::Music;
-use crate::shared::{icons, tokens::Shadow};
+use crate::shared::{
+    icons,
+    tokens::{Shadow, effects},
+};
 use crate::theme::{Theme, shadows};
 use gpui::{
     App, BorderStyle, Bounds, Corners, IntoElement, Pixels, RenderImage, RenderOnce, Window, canvas, div, outline, point, prelude::*, px, size,
@@ -15,16 +18,23 @@ pub struct Cover {
     radii: Corners<Pixels>,
     line: bool,
     shadow: &'static [Shadow],
+    /// How much of it the note takes that stands for a missing cover.
+    note: f32,
 }
 
 /// A cover with sides of `size`.
 pub fn cover(cover: Option<CoverId>, size: Pixels, radius: f32) -> Cover {
-    Cover { cover, size, radii: Corners::all(px(radius)), line: true, shadow: &[] }
+    Cover { cover, size, radii: Corners::all(px(radius)), line: true, shadow: &[], note: effects::NO_COVER_ICON_SHARE }
 }
 
 impl Cover {
     pub fn shadow(mut self, shadow: &'static [Shadow]) -> Self {
         self.shadow = shadow;
+        self
+    }
+    /// For the one large cover of a page. When it is missing, the note in its place is smaller.
+    pub fn large(mut self) -> Self {
+        self.note = effects::NO_COVER_ICON_SHARE_LARGE;
         self
     }
     /// Rounds only one corner, for a cover that is a quarter of a picture. They are counted from the top left, row by row.
@@ -50,7 +60,7 @@ impl RenderOnce for Cover {
         let frame = div().relative().flex_none().size(self.size).shadow(shadows(self.shadow));
         let frame = frame.rounded_tl(radii.top_left).rounded_tr(radii.top_right).rounded_bl(radii.bottom_left).rounded_br(radii.bottom_right);
         let Some(image) = image else {
-            let empty = self.cover.is_none().then(|| super::icon(icons::ALBUM, self.size * 0.3, theme.colours.text3));
+            let empty = self.cover.is_none().then(|| super::icon(icons::MUSIC, self.size * self.note, theme.colours.text3));
             return frame.bg(theme.colours.fill).flex().items_center().justify_center().children(empty);
         };
         frame.child(

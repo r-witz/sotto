@@ -1,9 +1,8 @@
 //! What a menu contains, and how it looks. [`Overlays`](super::Overlays) opens it and puts it in its place.
-use super::{Icon, cover, icon};
+use super::{Icon, Picture, icon};
 use crate::shared::{icons, texts};
 use crate::theme::{Theme, Typed};
 use gpui::{AnyElement, App, Role, SharedString, Window, div, prelude::*, px};
-use sotto::CoverId;
 use std::rc::Rc;
 
 /// What an entry does. A menu that opens another one passes the place on by itself.
@@ -12,7 +11,9 @@ pub type Choose = Rc<dyn Fn(&mut Window, &mut App)>;
 /// One entry.
 #[derive(Clone)]
 pub struct Entry {
-    pub icon: Icon,
+    pub icon: Option<Icon>,
+    /// In the place of the icon.
+    pub picture: Option<Picture>,
     pub text: SharedString,
     pub detail: Option<SharedString>,
     /// With a check mark at the end.
@@ -23,11 +24,16 @@ pub struct Entry {
 }
 
 impl Entry {
-    pub fn new(icon: Icon, text: impl Into<SharedString>, choose: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        Self { icon, text: text.into(), detail: None, checked: false, on: false, choose: Rc::new(choose) }
+    pub fn new(icon: impl Into<Option<Icon>>, text: impl Into<SharedString>, choose: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        Self { icon: icon.into(), picture: None, text: text.into(), detail: None, checked: false, on: false, choose: Rc::new(choose) }
     }
     pub fn detail(mut self, detail: impl Into<SharedString>) -> Self {
         self.detail = Some(detail.into());
+        self
+    }
+    /// For something with a picture of its own.
+    pub fn picture(mut self, picture: Picture) -> Self {
+        self.picture = Some(picture);
         self
     }
     pub fn checked(mut self, checked: bool) -> Self {
@@ -44,13 +50,15 @@ impl Entry {
 pub enum Part {
     /// The thing that the menu is about.
     Head {
-        cover: Option<CoverId>,
+        picture: Picture,
         title: SharedString,
         detail: SharedString,
     },
     /// Large entries next to each other.
     Big(Vec<Entry>),
     Entry(Entry),
+    /// Between two groups of entries.
+    Line,
     /// The name of the menu.
     Title(SharedString),
     /// A sentence under the title.
@@ -102,6 +110,7 @@ impl Menu {
         &self,
         marked: Option<usize>,
         theme: &Theme,
+        cx: &App,
         mark: impl Fn(Option<usize>, &mut App) + Clone + 'static,
         close: impl Fn(&mut Window, &mut App) + Clone + 'static,
     ) -> Vec<AnyElement> {
@@ -134,7 +143,7 @@ impl Menu {
         self.parts
             .iter()
             .map(|part| match part {
-                Part::Head { cover: picture, title, detail } => {
+                Part::Head { picture, title, detail } => {
                     div()
                         .h(px(60.))
                         .px(px(10.))
@@ -142,7 +151,7 @@ impl Menu {
                         .flex()
                         .items_center()
                         .gap(px(12.))
-                        .child(cover(*picture, px(theme.sizes.menu_cover), 7.).plain())
+                        .child(picture.draw(theme.sizes.menu_cover, 7., cx))
                         .child(div().min_w_0().child(div().truncate().typed(theme.types.label).child(title.clone())).child(
                             div().truncate().typed(theme.types.cover_detail).line_height(px(20.)).text_color(colours.text2).child(detail.clone()),
                         ))
@@ -168,7 +177,11 @@ impl Menu {
                             .justify_center()
                             .gap(px(4.))
                             .typed(theme.types.menu_big)
-                            .child(icon(entry.icon, px(theme.sizes.menu_big_icon), if entry.on { theme.accent.line } else { colours.text }))
+                            .children(
+                                entry
+                                    .icon
+                                    .map(|name| icon(name, px(theme.sizes.menu_big_icon), if entry.on { theme.accent.line } else { colours.text })),
+                            )
                             .child(entry.text.clone())
                     }))
                     .into_any_element(),
@@ -183,7 +196,10 @@ impl Menu {
                         .flex()
                         .items_center()
                         .gap(px(12.))
-                        .child(icon(entry.icon, px(theme.sizes.menu_item_icon), colours.text2))
+                        .children(match &entry.picture {
+                            Some(picture) => Some(picture.draw(theme.sizes.nav_playlist_cover, theme.sizes.nav_playlist_cover_radius, cx)),
+                            None => entry.icon.map(|name| icon(name, px(theme.sizes.menu_item_icon), colours.text2).into_any_element()),
+                        })
                         .child(
                             div().flex_1().min_w_0().child(div().truncate().typed(theme.types.menu_item).child(entry.text.clone())).children(
                                 entry
@@ -195,6 +211,7 @@ impl Menu {
                         .children(entry.checked.then(|| icon(icons::CHECK, px(theme.sizes.menu_item_icon), colours.text)))
                         .into_any_element()
                 }
+                Part::Line => div().h(px(1.)).mx(px(10.)).my(px(6.)).bg(colours.line).into_any_element(),
                 Part::Title(text) => div().px(px(10.)).pt(px(8.)).pb(px(4.)).typed(theme.types.menu_title).child(text.clone()).into_any_element(),
                 Part::Text(text) => {
                     div().px(px(10.)).pb(px(10.)).typed(theme.types.menu_text).text_color(colours.text2).child(text.clone()).into_any_element()

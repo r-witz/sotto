@@ -10,7 +10,7 @@ use crate::router::{Route, Router};
 use crate::search::Search;
 use crate::shared::tokens::effects;
 use crate::theme::{Accent, Theme};
-use crate::ui::{ARROWS, FIELD, MENU, Overlays};
+use crate::ui::{ARROWS, FIELD, GRID, LIST, MENU, Overlays};
 use backdrop::Backdrop;
 use gpui::{
     App, Context, Entity, FocusHandle, IntoElement, KeyBinding, Render, Rgba, Role, StyleRefinement, Window, actions, canvas, div, prelude::*, px,
@@ -24,7 +24,28 @@ use std::task::Poll;
 /// How far an arrow key moves within a track, in seconds.
 pub const SKIP: f64 = 10.;
 
-actions!(sotto, [Toggle, Next, Previous, Forward, Backward, FocusNext, FocusPrevious, PageBack, PageForward, Find, Undo, Escape, Quit]);
+actions!(
+    sotto,
+    [
+        Toggle,
+        Next,
+        Previous,
+        Forward,
+        Backward,
+        FocusNext,
+        FocusPrevious,
+        PageBack,
+        PageForward,
+        Find,
+        Escape,
+        Quit,
+        Undo,
+        ScrollUp,
+        ScrollDown,
+        ScrollToTop,
+        ScrollToEnd
+    ]
+);
 
 const KEYS: &str = "Sotto";
 
@@ -32,20 +53,26 @@ pub fn bind_keys(cx: &mut App) {
     cx.bind_keys(bindings());
 }
 
-fn bindings() -> [KeyBinding; 14] {
+fn bindings() -> [KeyBinding; 18] {
     // An open menu has all keys for itself.
     let no_menu = format!("{KEYS} && !{MENU}");
     let here = Some(no_menu.as_str());
     // These belong to a text field while the user writes in it.
     let not_writing = format!("{no_menu} && !{FIELD}");
     let free = Some(not_writing.as_str());
-    let no_arrows = format!("{not_writing} && !{ARROWS}");
+    // In a grid the arrows go from tile to tile, and a letter leads to the names that begin with it.
+    let not_in_grid = format!("{not_writing} && !{GRID}");
+    let no_grid = Some(not_in_grid.as_str());
+    let no_arrows = format!("{not_in_grid} && !{ARROWS}");
     let skip = Some(no_arrows.as_str());
+    // Lists move the keyboard with these, and then the page follows it.
+    let not_in_list = format!("{not_in_grid} && !{LIST}");
+    let no_list = Some(not_in_list.as_str());
     let mac = cfg!(target_os = "macos");
     [
         KeyBinding::new("space", Toggle, free),
-        KeyBinding::new("n", Next, free),
-        KeyBinding::new("p", Previous, free),
+        KeyBinding::new("n", Next, no_grid),
+        KeyBinding::new("p", Previous, no_grid),
         KeyBinding::new("right", Forward, skip),
         KeyBinding::new("left", Backward, skip),
         KeyBinding::new("/", Find, free),
@@ -54,8 +81,12 @@ fn bindings() -> [KeyBinding; 14] {
         KeyBinding::new("shift-tab", FocusPrevious, here),
         KeyBinding::new(if mac { "cmd-[" } else { "alt-left" }, PageBack, here),
         KeyBinding::new(if mac { "cmd-]" } else { "alt-right" }, PageForward, here),
-        KeyBinding::new(if mac { "cmd-z" } else { "ctrl-z" }, Undo, free),
         KeyBinding::new("escape", Escape, here),
+        KeyBinding::new(if mac { "cmd-z" } else { "ctrl-z" }, Undo, free),
+        KeyBinding::new("pageup", ScrollUp, no_list),
+        KeyBinding::new("pagedown", ScrollDown, no_list),
+        KeyBinding::new("home", ScrollToTop, no_list),
+        KeyBinding::new("end", ScrollToEnd, no_list),
         KeyBinding::new(if mac { "cmd-q" } else { "ctrl-q" }, Quit, None),
     ]
 }
@@ -154,6 +185,7 @@ impl Render for Shell {
         let sizes = theme.sizes;
         let full = || StyleRefinement::default().size_full();
         let layer = || StyleRefinement::default().absolute().top_0().left_0().size_full();
+        let router = self.router.read(cx);
         let bar = StyleRefinement::default()
             .absolute()
             .left(px(sizes.bar_margin))
@@ -174,6 +206,10 @@ impl Render for Shell {
             .on_action(|_: &FocusPrevious, window, cx| Overlays::step(false, window, cx))
             .on_action(|_: &PageBack, window, cx| Router::step(-1, window, cx))
             .on_action(|_: &PageForward, window, cx| Router::step(1, window, cx))
+            .on_action(|_: &ScrollUp, _, cx| Router::scroll(-1., cx))
+            .on_action(|_: &ScrollDown, _, cx| Router::scroll(1., cx))
+            .on_action(|_: &ScrollToTop, _, cx| Router::scroll(f32::MIN, cx))
+            .on_action(|_: &ScrollToEnd, _, cx| Router::scroll(f32::MAX, cx))
             .on_action(|_: &Find, window, cx| Search::show(window, cx))
             .on_action(|_: &Undo, window, cx| {
                 Overlays::undo(window, cx);
@@ -192,10 +228,29 @@ impl Render for Shell {
             .text_color(theme.colours.text)
             .child(canvas(|_, _, _| {}, |_, (), window, cx| Music::covers(cx).send(window)).absolute())
             .child(div().absolute().inset_0().bg(theme.colours.page).child(self.backdrop.clone().cached(layer())))
-            .child(div().size_full().flex().child(div().flex_none().w(px(sizes.sidebar)).h_full().child(self.sidebar.clone().cached(full()))).child(
-                div().relative().flex_1().min_w_0().h_full().child(self.router.read(cx).page().cached(full())).child(self.player.clone().cached(bar)),
-            ))
-            .child(div().absolute().top_0().left_0().size_full().child(self.overlays.clone()))
+            // The Tab key goes through the sidebar, the page and the player bar, one after the other.
+            .child(
+                div()
+                    .size_full()
+                    .flex()
+                    .child(div().tab_group().tab_index(0).flex_none().w(px(sizes.sidebar)).h_full().child(self.sidebar.clone().cached(full())))
+                    .child(
+                        div()
+                            .relative()
+                            .flex_1()
+                            .min_w_0()
+                            .h_full()
+                            .child(
+                                div()
+                                    .tab_group()
+                                    .tab_index(1)
+                                    .size_full()
+                                    .child(div().size_full().track_focus(router.focus()).child(router.page().cached(full()))),
+                            )
+                            .child(div().tab_group().tab_index(2).child(self.player.clone().cached(bar))),
+                    ),
+            )
+            .child(div().tab_group().tab_index(3).absolute().top_0().left_0().size_full().child(self.overlays.clone()))
     }
 }
 
@@ -212,9 +267,11 @@ mod tests {
 
     #[test]
     fn menus_and_fields_keep_their_keys() {
-        assert_eq!(keys(&[KEYS]), 14);
+        assert_eq!(keys(&[KEYS]), 18);
         assert_eq!(keys(&[KEYS, MENU]), 1, "only quitting");
         assert_eq!(keys(&[KEYS, FIELD]), 7, "none that writes");
-        assert_eq!(keys(&[KEYS, ARROWS]), 12, "all but the two that move within the track");
+        assert_eq!(keys(&[KEYS, ARROWS]), 16, "all but the two that move within the track");
+        assert_eq!(keys(&[KEYS, LIST]), 14, "a list moves by itself");
+        assert_eq!(keys(&[KEYS, GRID]), 10, "a grid takes the arrows and the letters");
     }
 }

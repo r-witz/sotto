@@ -29,6 +29,22 @@ impl VirtualRows {
     }
 }
 
+/// Scrolls a page so that the part from `top` to `bottom` is on screen, with room for what lies on the page at its edges.
+pub fn reveal(scroll: &ScrollHandle, top: f32, bottom: f32, above: f32, below: f32) {
+    let page = f32::from(scroll.bounds().size.height);
+    let offset = scroll.offset();
+    let now = f32::from(-offset.y);
+    let to = shown(now, page, top - above, bottom + below).min(f32::from(scroll.max_offset().y)).max(0.);
+    if to != now {
+        scroll.set_offset(gpui::point(offset.x, px(-to)));
+    }
+}
+
+/// The offset at which the part from `top` to `bottom` is visible, as near as possible to `now`.
+fn shown(now: f32, page: f32, top: f32, bottom: f32) -> f32 {
+    if top < now { top } else { now.max(bottom - page) }
+}
+
 fn range(above: f32, page: f32, height: f32, count: usize, more: usize) -> Range<usize> {
     let first = (above / height).floor().max(0.) as usize;
     let last = ((above + page) / height).ceil().max(0.) as usize;
@@ -37,7 +53,14 @@ fn range(above: f32, page: f32, height: f32, count: usize, more: usize) -> Range
 
 #[cfg(test)]
 mod tests {
-    use super::range;
+    use super::{range, shown};
+
+    #[test]
+    fn scrolls_only_as_far_as_needed() {
+        assert_eq!(shown(100., 500., 200., 300.), 100., "it is visible already");
+        assert_eq!(shown(100., 500., 50., 150.), 50.);
+        assert_eq!(shown(100., 500., 700., 800.), 300.);
+    }
 
     #[test]
     fn covers_the_page_and_nothing_outside_the_list() {

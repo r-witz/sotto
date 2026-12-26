@@ -1,5 +1,6 @@
 //! A field for one line of text, with selection, clipboard and input methods. GPUI brings only the parts for it.
 use super::{Icon, icon};
+use crate::shared::tokens::TypeStyle;
 use crate::theme::{Theme, Typed, shadows};
 use gpui::{
     App, Bounds, ClipboardItem, ClipboardKind, Context, CursorStyle, ElementInputHandler, EntityInputHandler, EventEmitter, FocusHandle,
@@ -12,6 +13,7 @@ use unicode_segmentation::UnicodeSegmentation;
 /// The name of a focused field for the key bindings: letters belong to the field then.
 pub const FIELD: &str = "Field";
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum FieldEvent {
     Changed,
     /// The Enter key.
@@ -30,6 +32,8 @@ pub struct Field {
     bare: bool,
     /// Shows its text, but cannot be changed.
     off: bool,
+    /// Fills the place it is in, with text of this style.
+    inline: Option<TypeStyle>,
     /// Dots instead of the text.
     secret: bool,
     text: String,
@@ -58,6 +62,7 @@ impl Field {
             example: None,
             bare: false,
             off: false,
+            inline: None,
             secret: false,
             text: String::new(),
             selected: 0..0,
@@ -75,6 +80,11 @@ impl Field {
     }
     pub fn key(mut self, key: &'static str) -> Self {
         self.key = Some(key);
+        self
+    }
+    /// Without a ground of its own, as high as the place it is in, with text of this style.
+    pub fn inline(mut self, style: TypeStyle) -> Self {
+        self.inline = Some(style);
         self
     }
     pub fn secret(mut self) -> Self {
@@ -434,6 +444,7 @@ impl Render for Field {
             .flex()
             .items_center()
             .map(|field| match self.bare {
+                _ if self.inline.is_some() => field.h_full().typed(self.inline.unwrap_or(theme.types.field)),
                 true => field.h(px(sizes.field_row - 2.)).typed(theme.types.field_row_text),
                 false => field
                     .h(px(sizes.field))

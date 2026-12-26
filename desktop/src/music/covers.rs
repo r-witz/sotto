@@ -55,6 +55,8 @@ pub struct Covers {
     views: RefCell<HashMap<EntityId, (Instant, u64)>>,
     /// Covers that were new in this frame.
     fresh: Cell<usize>,
+    /// Until then the page flies past, so nothing new is asked for.
+    rests: Cell<Option<Instant>>,
     /// Pictures on their way to the graphics card.
     sending: RefCell<Vec<Arc<RenderImage>>>,
 }
@@ -90,6 +92,7 @@ impl Covers {
             clock: Cell::new(0),
             views: RefCell::default(),
             fresh: Cell::new(0),
+            rests: Cell::new(None),
             sending: RefCell::default(),
         }
     }
@@ -104,6 +107,9 @@ impl Covers {
             found.mark(view, now);
             return found.image.clone();
         }
+        if self.rests() {
+            return Self::other_size(&mut held, cover, view, now);
+        }
         let asked = side <= SMALL && self.waiting.borrow().get(&cover).is_some_and(|views| views.contains(&(view, side)));
         match if asked { Poll::Pending } else { self.sotto.cover(cover, side) } {
             // A page opens with all its covers. Later, when it scrolls, only a few new ones fit into a frame, and the next frame goes on.
@@ -117,14 +123,7 @@ impl Covers {
             }
             Poll::Pending => {
                 self.wait(cover, side, view);
-                let others = held.iter_mut().filter_map(|(key, held)| match key {
-                    Key::Cover(id, side) if *id == cover && held.image.is_some() => Some((*side, held)),
-                    _ => None,
-                });
-                others.max_by_key(|(side, _)| *side).and_then(|(_, other)| {
-                    other.mark(view, now);
-                    other.image.clone()
-                })
+                Self::other_size(&mut held, cover, view, now)
             }
         }
     }
@@ -191,9 +190,29 @@ impl Covers {
         }
     }
 
+    /// The largest picture of a cover that is there already.
+    fn other_size(held: &mut HashMap<Key, Held>, cover: CoverId, view: EntityId, now: u64) -> Option<Arc<RenderImage>> {
+        let sizes = held.iter_mut().filter_map(|(key, held)| match key {
+            Key::Cover(id, side) if *id == cover && held.image.is_some() => Some((*side, held)),
+            _ => None,
+        });
+        let (_, other) = sizes.max_by_key(|(side, _)| *side)?;
+        other.mark(view, now);
+        other.image.clone()
+    }
+
+    /// For so long, nothing is asked for that is not here, because the user drags a page past. Whoever calls this draws the page again afterwards.
+    pub fn rest(&self, time: Duration) {
+        self.rests.set(Some(Instant::now() + time));
+    }
+
+    fn rests(&self) -> bool {
+        self.rests.get().is_some_and(|until| Instant::now() < until)
+    }
+
     /// Asks for a cover that may be needed later. The answer waits in the cache of the library.
     pub fn ask(&self, cover: CoverId, side: u32) {
-        if !self.held.borrow().contains_key(&Key::Cover(cover, side)) {
+        if !self.rests() && !self.held.borrow().contains_key(&Key::Cover(cover, side)) {
             let _ = self.sotto.cover(cover, side);
         }
     }
@@ -208,7 +227,7 @@ impl Covers {
             return;
         }
         drop(held);
-        if self.fresh.get() < SEND {
+        if self.fresh.get() < SEND && !self.rests() {
             self.sending.borrow_mut().extend(self.get_ready(cover, side, view));
         }
     }

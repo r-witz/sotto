@@ -31,6 +31,7 @@ pub struct Drawn {
     pub press: f32,
     bounds: Rc<Cell<Bounds<Pixels>>>,
     stop: bool,
+    marked: bool,
 }
 
 /// The state of the control `id` in the view that is being drawn.
@@ -42,13 +43,27 @@ pub fn control(id: impl Into<ElementId>, window: &mut Window, cx: &mut App) -> D
         bounds: Rc::default(),
     });
     let now = state.read(cx);
-    Drawn { focus: now.focus.clone(), hover: now.hover.draw(window), press: now.press.draw(window), bounds: now.bounds.clone(), stop: true, state }
+    Drawn {
+        focus: now.focus.clone(),
+        hover: now.hover.draw(window),
+        press: now.press.draw(window),
+        bounds: now.bounds.clone(),
+        stop: true,
+        marked: false,
+        state,
+    }
 }
 
 impl Drawn {
-    /// Whether the Tab key stops here. In a group it stops only at one of the controls, see [`super::group()`].
+    /// Whether the Tab key stops here. In a grid or a [group](super::group()) it stops only at one of the controls.
     pub fn stop(mut self, stop: bool) -> Self {
         self.stop = stop;
+        self
+    }
+
+    /// Draws the ring although the focus is on the grid or list around it.
+    pub fn marked(mut self, marked: bool) -> Self {
+        self.marked = marked;
         self
     }
 
@@ -92,10 +107,11 @@ impl Drawn {
     /// Remembers where the control is, and draws the ring around it while the keyboard is on it. `radius` is that of the control.
     pub fn ring(&self, radius: Pixels, cx: &App) -> AnyElement {
         let (focus, bounds, colour) = (self.focus.clone(), self.bounds.clone(), Theme::get(cx).colours.text);
+        let marked = self.marked;
         canvas(
             move |place, _, _| bounds.set(place),
             move |place, (), window, _| {
-                if focus.is_focused(window) && window.last_input_was_keyboard() {
+                if (marked || focus.is_focused(window)) && window.last_input_was_keyboard() {
                     let ring = outline(place.dilate(px(4.)), colour, BorderStyle::Solid);
                     window.paint_quad(ring.border_widths(px(2.)).corner_radii(radius + px(4.)));
                 }

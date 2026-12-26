@@ -1,5 +1,5 @@
 //! A row of albums under a title.
-use super::album_tile;
+use super::tiles::{self, Second};
 use crate::shared::tokens::columns;
 use crate::theme::{Theme, Typed};
 use gpui::{App, IntoElement, Role, Window, div, prelude::*, px};
@@ -12,7 +12,7 @@ pub fn shelf(title: &'static str, albums: &[AlbumId], page: f32, window: &mut Wi
     let count = columns::home_section(page);
     let gap = sizes.grid_column_gap;
     let side = (page - 2. * sizes.page_margin - (count - 1) as f32 * gap) / count as f32;
-    let tiles: Vec<_> = albums.iter().take(count).filter_map(|&album| album_tile(album, px(side), window, cx)).collect();
+    let tiles: Vec<_> = albums.iter().take(count).filter_map(|&album| tiles::album(album, px(side), Second::Artist, None, cx)).collect();
     div()
         .px(px(sizes.page_margin))
         .mt(px(sizes.section_gap))

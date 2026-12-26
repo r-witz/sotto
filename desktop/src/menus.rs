@@ -1,61 +1,114 @@
 //! The menus of the things in the library, and that of the outputs.
+use crate::changes;
+pub use crate::changes::say;
 use crate::music::{self, Music};
+use crate::playlists;
 use crate::router::{Route, Router};
 use crate::shared::{icons, texts};
 use crate::ui::menu::{Entry, Menu, Part};
-use crate::ui::{Icon, Overlays};
+use crate::ui::{Icon, Overlays, Picture};
 use gpui::{App, Bounds, Pixels, SharedString, Window};
-use sotto::{AlbumId, Change, Item, PlaylistId, TrackId};
-use std::rc::Rc;
-
-/// Says what happened, and lets the user take it back.
-pub fn say(text: impl Into<SharedString>, change: Option<Change>, cx: &mut App) {
-    let undo = change.map(|change| {
-        let undo = move |_: &mut Window, cx: &mut App| {
-            if Music::library(cx).undo(change).is_err() {
-                Overlays::say(texts::message_cannot_undo(), None, cx);
-            }
-        };
-        Rc::new(undo) as Rc<dyn Fn(&mut Window, &mut App)>
-    });
-    Overlays::say(text, undo, cx);
-}
+use sotto::{AlbumId, ArtistId, Item, PlaylistId, TrackId};
 
 pub fn open_album(album: AlbumId, at: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
-    let library = Music::library(cx);
-    let Some(row) = library.row(album) else { return };
+    let Some(row) = Music::library(cx).row(album) else { return };
     let title = SharedString::from(row.title().to_owned());
-    let pinned = library.pins().iter().any(|item| item == Item::Album(album));
-    let head = Part::Head { cover: row.cover(), title: title.clone(), detail: artist_or_various(row.artist_name()) };
-    let menu = Menu::new(texts::player_more_for(&title))
-        .part(head)
-        .part(Part::Big(vec![pin(album.into(), title.clone(), pinned), playlist(album.into(), at)]));
-    Overlays::open(queue_entries(menu, album.into(), title), at, window, cx);
+    let (picture, detail) = (Picture::Cover(row.cover()), artist_or_various(row.artist_name()));
+    let menu = thing(album.into(), picture, title, detail, at, cx);
+    Overlays::open(menu, at, window, cx);
+}
+
+pub fn open_artist(artist: ArtistId, at: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
+    let Some(row) = Music::library(cx).row(artist) else { return };
+    let menu = thing(artist.into(), Picture::Artist(row.cover()), artist_name(row.name()), texts::kind_artist().into(), at, cx);
+    Overlays::open(menu, at, window, cx);
+}
+
+pub fn open_playlist(playlist: PlaylistId, at: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
+    let Some(row) = Music::library(cx).row(playlist) else { return };
+    let liked = playlist == PlaylistId::LIKED;
+    let picture = Picture::Playlist((!liked).then(|| row.covers().collect()));
+    let can_edit = row.can_edit();
+    let mut menu = thing(playlist.into(), picture, playlists::title(playlist, cx), texts::kind_playlist().into(), at, cx);
+    if can_edit || liked {
+        menu = menu.part(Part::Line).entry(Entry::new(icons::PENCIL, texts::menu_edit(), move |window, cx| playlists::edit(playlist, window, cx)));
+    }
+    if can_edit && !liked {
+        menu = menu.entry(Entry::new(icons::TRASH, texts::menu_delete(), move |window, cx| playlists::delete(playlist, window, cx)));
+    }
+    Overlays::open(menu, at, window, cx);
+}
+
+/// The page or list that shows a track. Its menu does not lead to where the user is already.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Shown {
+    Album,
+    Artist,
+    /// A playlist, and the place of the track in it when it may be removed.
+    Playlist(PlaylistId, Option<u32>),
+    Elsewhere,
 }
 
 pub fn open_track(track: TrackId, on_album: bool, at: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
+    open_track_on(track, if on_album { Shown::Album } else { Shown::Elsewhere }, at, window, cx);
+}
+
+pub fn open_track_on(track: TrackId, shown: Shown, at: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
     let Some(row) = Music::library(cx).row(track) else { return };
     let title = SharedString::from(row.title().to_owned());
-    let (liked, album) = (row.liked(), row.album());
-    let head = Part::Head { cover: row.cover(), title: title.clone(), detail: row.artist_name().to_owned().into() };
+    let (liked, album, artist) = (row.liked(), row.album(), row.artist());
+    let head = Part::Head { picture: Picture::Cover(row.cover()), title: title.clone(), detail: artist_name(row.artist_name()) };
     let like = Entry::new(
         if liked { icons::HEART_FILL } else { icons::HEART },
         if liked { texts::menu_liked() } else { texts::menu_like() },
-        move |_, cx| {
-            Music::library(cx).like(track, !liked);
-        },
+        move |_, cx| like(track, !liked, cx),
     );
-    let menu = Menu::new(texts::player_more_for(&title)).part(head).part(Part::Big(vec![like.on(liked), playlist(track.into(), at)]));
-    let mut menu = queue_entries(menu, track.into(), title);
-    if let Some(album) = album.filter(|_| !on_album) {
+    let mut big = vec![like.on(liked), playlists::add_entry(track.into(), at)];
+    big.extend(download(track.into(), cx));
+    let menu = Menu::new(texts::player_more_for(&title)).part(head).part(Part::Big(big));
+    let mut menu = queue_entries(menu, track.into(), title.clone());
+    if let Some(album) = album.filter(|_| shown != Shown::Album) {
         menu = menu.entry(Entry::new(icons::ALBUM, texts::menu_go_to_album(), move |window, cx| Router::go(Route::Album(album), window, cx)));
     }
+    if let Some(artist) = artist.filter(|_| shown != Shown::Artist) {
+        menu = menu.entry(Entry::new(icons::ARTIST, texts::menu_go_to_artist(), move |window, cx| Router::go(Route::Artist(artist), window, cx)));
+    }
+    if let Shown::Playlist(playlist, Some(index)) = shown {
+        let entry = Entry::new(icons::CLOSE, texts::menu_remove_from_playlist(), move |_, cx| remove_from_playlist(playlist, index, &title, cx));
+        menu = menu.part(Part::Line).entry(entry);
+    }
     Overlays::open(menu, at, window, cx);
+}
+
+pub fn like(track: TrackId, liked: bool, cx: &mut App) {
+    let change = Music::library(cx).like(track, liked);
+    changes::keep(change, cx);
+}
+
+pub fn remove_from_playlist(playlist: PlaylistId, index: u32, title: &str, cx: &mut App) {
+    let change = Music::library(cx).playlist_remove(playlist, index..index + 1);
+    if change.is_some() {
+        say(texts::message_removed_from_playlist(title), change, cx);
+    }
 }
 
 /// The artist of an album as it is written under the title.
 pub fn artist_or_various(name: &str) -> SharedString {
     if name.is_empty() { texts::unknown_various_artists().into() } else { name.to_owned().into() }
+}
+
+/// An artist, or the words for a missing one.
+pub fn artist_name(name: &str) -> SharedString {
+    if name.is_empty() { texts::unknown_artist().into() } else { name.to_owned().into() }
+}
+
+/// What the menus of albums, artists and playlists have in common.
+fn thing(item: Item, picture: Picture, title: SharedString, detail: SharedString, at: Bounds<Pixels>, cx: &App) -> Menu {
+    let pinned = Music::library(cx).pins().iter().any(|pin| pin == item);
+    let mut big = vec![pin(item, title.clone(), pinned), playlists::add_entry(item, at)];
+    big.extend(download(item, cx));
+    let menu = Menu::new(texts::player_more_for(&title)).part(Part::Head { picture, title: title.clone(), detail }).part(Part::Big(big));
+    queue_entries(menu, item, title)
 }
 
 fn queue_entries(menu: Menu, item: Item, title: SharedString) -> Menu {
@@ -84,33 +137,22 @@ fn pin(item: Item, title: SharedString, pinned: bool) -> Entry {
     entry.on(pinned)
 }
 
-/// Opens the list of playlists in the same place.
-fn playlist(item: Item, at: Bounds<Pixels>) -> Entry {
-    Entry::new(icons::LIST, texts::menu_playlist(), move |window, cx| {
-        let library = Music::library(cx);
-        let playlists = library.list::<PlaylistId>(Item::Everything, sotto::Sort::OWN, sotto::Filter::NONE, "");
-        let mut menu = Menu::new(texts::playlist_add_to()).part(Part::Title(texts::playlist_add_to().into())).entry(Entry::new(
-            icons::PLUS,
-            texts::menu_new_playlist(),
-            move |_, cx| {
-                let library = Music::library(cx);
-                if let Some(playlist) = library.new_playlist(texts::playlist_new_name()) {
-                    let change = library.playlist_add(playlist, item);
-                    say(texts::message_added_to_playlist(texts::playlist_new_name()), change, cx);
-                }
-            },
-        ));
-        for (id, row) in playlists.iter().copied().zip(library.rows(&playlists).iter()) {
-            let Some(row) = row.filter(|row| row.can_edit()) else { continue };
-            let title = row.title().to_owned();
-            let entry = Entry::new(icons::LIST, title.clone(), move |_, cx| {
-                let change = Music::library(cx).playlist_add(id, item);
-                say(texts::message_added_to_playlist(&title), change, cx);
-            });
-            menu = menu.entry(entry.detail(texts::count_tracks(row.tracks().into())));
+/// Keeps something on this device, or removes it. Only servers need that.
+fn download(item: Item, cx: &App) -> Option<Entry> {
+    let library = Music::library(cx);
+    if !library.source().can_download {
+        return None;
+    }
+    let state = library.download_state(item);
+    let here = state.tracks > 0 && state.done == state.tracks;
+    let text = if here { texts::menu_downloaded() } else { texts::menu_download() };
+    let entry = Entry::new(if here { icons::DOWNLOADED } else { icons::DOWNLOAD }, text, move |_, cx| {
+        let change = Music::library(cx).download(item, !here);
+        if here {
+            say(texts::message_removed_from_device(), change, cx);
         }
-        Overlays::open(menu, at, window, cx);
-    })
+    });
+    Some(entry.on(here))
 }
 
 /// What happens to the sound on its way, and the other outputs.
