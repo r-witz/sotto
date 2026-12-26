@@ -1,24 +1,41 @@
 <script lang="ts">
-// The large button of a page, such as Play. There is one on a page at most.
+// A button with a word on it.
+//   main   the large one of a page, such as Play. There is one on a page at most
+//   wide   as wide as the dialog it is in: what the dialog is for
+//   quiet  the same, for the other way out
+//   plain  the same, without a ground
+//   small  in a row
 import type { Snippet } from 'svelte';
 import type { IconName } from '$/shared/icons';
 import Icon from './Icon.svelte';
 
-interface Props { icon?: IconName; disabled?: boolean; onclick(): void; children: Snippet }
-let { icon, disabled, onclick, children }: Props = $props();
+interface Props { icon?: IconName; look?: 'main' | 'wide' | 'quiet' | 'plain' | 'small'; disabled?: boolean; onclick(): void; children: Snippet }
+let { icon, look = 'main', disabled, onclick, children }: Props = $props();
 </script>
 
-<button type="button" class={['main', { bare: !icon }]} {disabled} {onclick}>{#if icon}<Icon name={icon} />{/if}{@render children()}</button>
+<button type="button" class={[look, { bare: !icon }]} {disabled} {onclick}>{#if icon}<Icon name={icon} />{/if}{@render children()}</button>
 
 <style>
+  button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; flex: none; white-space: nowrap; transition: background-color var(--time-hover), transform var(--time-press); }
+  button:active { transform: scale(var(--button-press-scale)); }
+  button:disabled { opacity: var(--off-opacity); cursor: default; pointer-events: none; }
   .main {
-    height: var(--main-button-height); padding: 0 28px 0 24px; border-radius: var(--main-button-radius); display: inline-flex; align-items: center; justify-content: center; gap: 9px;
-    flex: none; white-space: nowrap; font: var(--type-main-button); letter-spacing: var(--tracking-main-button); background: var(--a); color: var(--ona);
-    box-shadow: var(--shadow-main-button); transition: background-color var(--time-accent-button), color var(--time-accent-button), transform var(--time-press);
+    height: var(--main-button-height); padding: 0 28px 0 24px; border-radius: var(--main-button-radius); font: var(--type-main-button); letter-spacing: var(--tracking-main-button);
+    background: var(--a); color: var(--ona); box-shadow: var(--shadow-main-button);
+    transition: background-color var(--time-accent-button), color var(--time-accent-button), transform var(--time-press);
   }
-  .bare { padding: 0 28px; }
-  .main:active { transform: scale(var(--button-press-scale)); }
-  .main:disabled { opacity: var(--off-opacity); cursor: default; pointer-events: none; }
+  .main.bare { padding: 0 28px; }
   .main:focus-visible { border-radius: var(--main-button-radius); }
-  @media (hover: hover) { .main:hover { filter: brightness(var(--main-hover-brightness)); } }
+  .wide, .quiet { width: 100%; height: var(--button-height); border-radius: var(--button-radius); font: var(--type-button); }
+  .wide { background: var(--text); color: var(--page); }
+  .wide:focus-visible, .quiet:focus-visible { border-radius: var(--button-radius); }
+  .quiet, .small { background: var(--fill); }
+  .plain { width: 100%; height: 44px; margin-top: 4px; font: var(--type-text-button); color: var(--text2); }
+  .small { height: var(--button-small); padding: 0 14px; border-radius: calc(var(--button-small) / 2); font: var(--type-segment-small); }
+  .small:focus-visible { border-radius: calc(var(--button-small) / 2); }
+  @media (hover: hover) {
+    .main:hover { filter: brightness(var(--main-hover-brightness)); }
+    .quiet:hover, .small:hover { background: var(--fill2); }
+    .plain:hover { color: var(--text); }
+  }
 </style>

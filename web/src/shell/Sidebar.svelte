@@ -52,6 +52,7 @@ $effect(() => library.onChange(['source', 'library', 'playlists', 'likes'], read
     {/each}
   </ul>
   <span class="space"></span>
+  {#if library.offline}{@render link('/settings', 'cloud-off', text.problemNoConnection, false)}{/if}
   {@render link('/settings', 'settings', text.navSettings)}
 </nav>
 

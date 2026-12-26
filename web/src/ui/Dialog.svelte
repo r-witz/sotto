@@ -8,22 +8,25 @@ import { closeOverlay, type overlay } from './overlay.svelte';
 let { dialog }: { dialog: NonNullable<typeof overlay.dialog> } = $props();
 const { component: Content, label, small, data } = $derived(dialog);
 
-function open(element: HTMLElement) {
+let element: HTMLElement;
+function open(dialog: HTMLElement) {
+  element = dialog;
   const first = layout.phone ? null : element.querySelector<HTMLElement>('input');
   (first ?? element).focus({ preventScroll: true });
 }
 function key(event: KeyboardEvent) {
-  event.stopPropagation();
   if (event.key === 'Escape') { event.preventDefault(); return closeOverlay(); }
   if (event.key !== 'Tab') return;
   // The focus stays inside.
-  const all = [...(event.currentTarget as Element).querySelectorAll<HTMLElement>('button:not(:disabled), input, a[href], [tabindex="0"]')];
+  const all = [...element.querySelectorAll<HTMLElement>('button:not(:disabled), input, a[href], [tabindex="0"]')];
   const at = all.indexOf(document.activeElement as HTMLElement);
-  if (event.shiftKey ? at <= 0 : at === all.length - 1) { event.preventDefault(); all.at(event.shiftKey ? -1 : 0)?.focus(); }
+  if (event.shiftKey ? at <= 0 : at < 0 || at === all.length - 1) { event.preventDefault(); all.at(event.shiftKey ? -1 : 0)?.focus(); }
 }
 </script>
 
-<div class={['dialog', { small }]} role="dialog" aria-modal="true" aria-label={label} tabindex="-1" {@attach open} onkeydown={key}>
+<!-- On the window, because what had the focus may be gone. -->
+<svelte:window onkeydown={key} />
+<div class={['dialog', { small }]} role="dialog" aria-modal="true" aria-label={label} tabindex="-1" {@attach open}>
   <header><h2>{label}</h2><IconButton icon="close" label={dialogClose} onclick={closeOverlay} /></header>
   <Content {data} />
 </div>

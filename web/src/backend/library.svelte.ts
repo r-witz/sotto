@@ -1,5 +1,5 @@
 // The library of the backend: opens it, and tells what state it is in. Everything else in the app goes through here.
-import { Problem, Sotto, SottoError, showPlaying, type Events, type FolderState, type ScanState, type SignInState, type SourceState } from 'sotto';
+import { Kind, Problem, Sotto, Source, SottoError, showPlaying, type Events, type FolderState, type ScanState, type SignInState, type SourceState } from 'sotto';
 
 export type Status =
   | 'opening'
@@ -15,6 +15,10 @@ type Listener = { types: ReadonlySet<keyof Events>; run: () => void };
 
 /** Changes that arrive within this time count as one. During a scan there are many. */
 const TOGETHER = 60;
+/** So long may a server be silent before anything says so, in ms. */
+const SILENCE = 5000;
+/** The first scan has the page for itself until there are so many albums. */
+const ENOUGH = 12;
 
 class Library {
   status = $state.raw<Status>('opening');
@@ -24,6 +28,10 @@ class Library {
   folders = $state.raw<readonly FolderState[]>([]);
   /** The browser has promised not to delete the library when the disk is nearly full. */
   persisted = $state.raw(false);
+  /** The server has not answered for a while. What is on this device still plays. */
+  offline = $state.raw(false);
+  /** Music is being read for the first time, and there is next to nothing yet. */
+  firstScan = $state.raw(false);
   /** The browser plays no sound before a click or a key. */
   blocked = $state.raw(false);
 
@@ -102,10 +110,30 @@ class Library {
   #follow(api: Sotto): void {
     const read = () => { this.source = api.source; this.scan = api.scanState; this.signIn = api.signInState; };
     read();
+    for (const type of ['source', 'scan', 'sign_in'] as const) api.on(type, read);
+    let silent = 0;
+    const listen = () => {
+      const { type, connected } = this.source, reaches = type <= Source.LOCAL || connected;
+      if (!reaches) { silent ||= window.setTimeout(() => { this.offline = true; }, SILENCE); return; }
+      clearTimeout(silent);
+      silent = 0;
+      this.offline = false;
+    };
+    let empty = false, before = false;
+    const count = async () => {
+      const { running } = this.scan, begins = running && !before;
+      before = running;
+      if (!running) this.firstScan = false;
+      if (!begins && !this.firstScan) return;
+      const { count: albums } = await api.list(Kind.ALBUM, { first: 0 });
+      if (begins) empty = !albums;
+      this.firstScan = this.scan.running && empty && albums < ENOUGH;
+    };
+    for (const type of ['source', 'scan'] as const) api.on(type, listen);
+    this.onChange(['source', 'scan', 'library'], () => void count());
     this.folders = [...api.folders];
     this.persisted = api.persisted;
     this.blocked = api.output === 'blocked';
-    for (const type of ['source', 'scan', 'sign_in'] as const) api.on(type, read);
     api.on('folders', (folders) => { this.folders = [...folders]; });
     api.on('persisted', (yes) => { this.persisted = yes; });
     api.on('output', (state) => { this.blocked = state === 'blocked'; });

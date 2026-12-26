@@ -2,6 +2,7 @@
 import album from '$/pages/album';
 import { albums, artists, playlists } from '$/pages/overview';
 import playlist from '$/pages/playlist';
+import { sources } from '$/sources/part';
 import type { Page } from './page';
 
 /** A page, or how to get it when it is in a part of the app that is loaded on demand. */
@@ -13,6 +14,7 @@ const routes: [path: RegExp, page: Entry][] = [
   [/^\/playlists$/, playlists],
   [/^\/album\/(\d+)$/, album],
   [/^\/playlist\/(\d+)$/, playlist],
+  [/^\/settings$/, () => sources.load().then(({ settings }) => settings)],
 ];
 
 /** An address that does not exist leads to the albums. */

@@ -1,5 +1,5 @@
 // What things are called, where the backend leaves it to the app: sound formats, albums without an artist, the liked tracks.
-import { Codec, LIKED, type Album, type Format, type Playlist } from 'sotto';
+import { Codec, LIKED, Source, type Album, type Format, type Playlist } from 'sotto';
 import { quality, qualityLong, type Quality } from '$/shared/format';
 import * as text from '$/shared/texts';
 
@@ -14,6 +14,9 @@ const known = ({ codec, bits, rate, kbps, lossless }: Format): Quality => ({ cod
 export const shortFormat = (format: Format): string => quality(known(format));
 /** Such as FLAC, 24-bit, 96 kHz. */
 export const longFormat = (format: Format): string => qualityLong(known(format));
+
+const sources = { [Source.NONE]: text.sourceLocal, [Source.LOCAL]: text.sourceLocal, [Source.NAVIDROME]: text.sourceNavidrome, [Source.JELLYFIN]: text.sourceJellyfin, [Source.PLEX]: text.sourcePlex };
+export const sourceName = (type: Source): string => sources[type];
 
 export const albumArtist = ({ artist, artistName }: Pick<Album, 'artist' | 'artistName'>): string => artistName || (artist ? text.unknownArtist : text.unknownVariousArtists);
 export const albumTitle = ({ title }: Pick<Album, 'title'>): string => title || text.unknownAlbum;

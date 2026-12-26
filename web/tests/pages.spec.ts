@@ -69,7 +69,7 @@ test('the library is there after a reload', async ({ page }) => {
   await page.reload();
   await expect(heading).toHaveText(title!);
   // The browser has forgotten the folder, because it was chosen in an ordinary field.
-  await expect(page.getByRole('button', { name: 'Choose folders' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Choose again' })).toBeVisible();
 });
 
 test('a folder that the browser remembers plays again after a reload', async ({ page, browserName }) => {
@@ -90,13 +90,14 @@ test('a folder that the browser remembers plays again after a reload', async ({ 
     }
   }, files);
   await page.getByRole('button', { name: 'Choose a folder' }).click();
+  await page.getByRole('link', { name: 'Albums' }).click();
   await expect(albums(page)).toHaveCount(1);
   await page.reload();
   await albums(page).first().getByRole('link').first().click();
   await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Albums');
   await page.getByRole('button', { name: 'Play', exact: true }).first().click();
   await expect(player(page).getByRole('slider', { name: 'Position' })).not.toHaveAttribute('aria-valuenow', '0');
-  await expect(page.getByRole('button', { name: 'Choose folders' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Choose again' })).toHaveCount(0);
 });
 
 test.describe('in a narrow window', () => {

@@ -1,5 +1,8 @@
 <script lang="ts">
-import { Problem, Source } from 'sotto';
+import { Source } from 'sotto';
+import '$/app/install.svelte';
+import { keepApp } from '$/app/offline';
+import { watchProblems } from '$/app/problems';
 import { fetchParts } from '$/app/part.svelte';
 import { shortcuts } from '$/app/shortcuts';
 import { router } from '$/app/router.svelte';
@@ -12,14 +15,14 @@ import Backdrop from '$/shell/Backdrop.svelte';
 import Notice from '$/shell/Notice.svelte';
 import Shell from '$/shell/Shell.svelte';
 import { sources } from '$/sources/part';
-import { say } from '$/ui/overlay.svelte';
 import Overlays from '$/ui/Overlays.svelte';
 
 void library.open();
 library.onOpen(() => {
   router.start();
   fetchParts();
-  library.api.on('problem', ({ problem }) => { if (problem === Problem.NO_SPACE) say(text.problemDiskFull); });
+  watchProblems();
+  void keepApp();
 });
 
 const ready = $derived(library.status === 'ready');
@@ -28,7 +31,16 @@ const chosen = $derived(ready && (library.source.type !== Source.NONE || library
 const cover = $derived(ready ? router.cover || (player.track?.cover ?? 0) : 0);
 
 $effect(() => { if (ready && !chosen) void sources.load(); });
-$effect(() => { document.documentElement.dataset.theme = theme.light ? 'light' : 'dark'; });
+$effect(() => {
+  const root = document.documentElement;
+  root.dataset.theme = theme.light ? 'light' : 'dark';
+  // The bar around an installed app, or that of a phone's browser.
+  document.querySelector<HTMLMetaElement>('[name="theme-color"]')!.content = getComputedStyle(root).getPropertyValue('--page');
+});
+$effect(() => {
+  const track = ready && player.playing ? player.track : null;
+  document.title = track ? text.windowTitle(track.title, track.artistName) : router.title;
+});
 $effect(() => {
   const { light } = theme, id = cover;
   void looks.version;
@@ -51,4 +63,5 @@ $effect(() => {
 {:else if library.status === 'in-use'}<Notice title={text.webOpenElsewhere} action={text.webUseHere} onaction={() => library.takeOver()} />
 {:else if library.status === 'no-storage'}<Notice title={text.webNoStorage} detail={text.webNoStorageDetail} />
 {:else if library.status === 'broken'}<Notice title={text.webStopped} detail={text.webStoppedDetail} action={text.webStartAgain} onaction={() => location.reload()} />{/if}
+{#if sources.now}<sources.now.Drop />{/if}
 <Overlays />

@@ -41,6 +41,8 @@ export async function openLibrary(page: Page): Promise<void> {
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Choose a folder' }).click();
   await (await chooser).setFiles(music);
+  // The app shows Home then.
+  await page.getByRole('link', { name: /^(Albums|Library)$/ }).click();
   await expect(page.getByRole('list', { name: 'Albums' }).getByRole('listitem').first()).toHaveAttribute('aria-setsize', String(ALBUMS), { timeout: 45_000 });
 }
 

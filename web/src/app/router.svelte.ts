@@ -4,7 +4,7 @@ import type { Id } from 'sotto';
 import { library } from '$/backend/library.svelte';
 import type { Page } from './page';
 import { looks } from '$/backend/looks.svelte';
-import { problemNoConnection } from '$/shared/texts';
+import { appName, problemNoConnection } from '$/shared/texts';
 import { say } from '$/ui/overlay.svelte';
 import { morph } from './morph';
 import { find } from './routes';
@@ -79,7 +79,6 @@ class Router {
       scroller.to(top);
       flushSync();
     });
-    document.title = page.title(data);
     if (!from?.matches(':focus-visible')) scroller.focus();
     this.#stop = library.onChange(page.refresh, () => this.reload());
   }
@@ -110,6 +109,7 @@ class Router {
     this.go(decodeURI(link.pathname).slice(BASE.length), { from: link, replace: link.dataset.replace !== undefined });
   }
 
+  get title(): string { return this.shown?.page.title(this.shown.data) ?? appName; }
   get cover(): Id { return this.shown?.page.cover?.(this.shown.data) ?? 0; }
 }
 

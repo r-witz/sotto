@@ -1,7 +1,7 @@
 // What happens to the sound between the file and the speakers, in words.
-import { Path, Source, type PathState } from 'sotto';
+import { Path, type PathState } from 'sotto';
 import { layout } from '$/app/layout.svelte';
-import { longFormat } from '$/app/names';
+import { longFormat, sourceName } from '$/app/names';
 import { library } from '$/backend/library.svelte';
 import { player } from '$/backend/player.svelte';
 import { bitsAndRate, kilohertz } from '$/shared/format';
@@ -12,7 +12,6 @@ export interface Step { title: string; detail: string }
 /** A browser does not say what it plays on. */
 export const outputName = (): string => (layout.phone ? text.outputThisPhone : text.outputThisComputer);
 
-const sources = { [Source.NONE]: text.sourceLocal, [Source.LOCAL]: text.sourceLocal, [Source.NAVIDROME]: text.sourceNavidrome, [Source.JELLYFIN]: text.sourceJellyfin, [Source.PLEX]: text.sourcePlex };
 const channels = (n: number) => (n === 1 ? text.pathMono : n === 2 ? text.pathStereo : text.pathChannelCount(n));
 const hertz = (rate: number) => text.formatKilohertz(kilohertz(rate));
 
@@ -48,7 +47,7 @@ export function describe(path: PathState): Step & { steps: Step[] } {
   return {
     title, detail,
     steps: [
-      { title: text.pathFrom(sources[library.source.type]), detail: longFormat(file) },
+      { title: text.pathFrom(sourceName(library.source.type)), detail: longFormat(file) },
       ...possible.filter(([step]) => steps & step).map(([, title, detail]) => ({ title, detail })),
       { title: text.pathTo(outputName()), detail: bitsAndRate(bits, rate) },
     ],

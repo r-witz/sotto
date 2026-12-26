@@ -1,1 +1,4 @@
+export { default as Drop } from './Drop.svelte';
+export { default as settings } from './settings';
 export { default as Welcome } from './Welcome.svelte';
+export { openSignIn } from './places';
