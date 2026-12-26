@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/widgets.dart';
 
 import '../design/motion.dart';
@@ -15,6 +16,8 @@ class Press extends StatefulWidget {
     this.hint,
     this.selected,
     this.toggled,
+    this.checked,
+    this.actions = const {},
     this.shrink = 1,
     this.highlight,
     this.radius = BorderRadius.zero,
@@ -30,7 +33,10 @@ class Press extends StatefulWidget {
   /// What a screen reader says instead of the texts inside.
   final String? label;
   final String? hint;
-  final bool? selected, toggled;
+  final bool? selected, toggled, checked;
+
+  /// What else a screen reader offers here, for what others do by dragging.
+  final Map<CustomSemanticsAction, VoidCallback> actions;
 
   /// Its size while it is held down.
   final double shrink;
@@ -80,6 +86,8 @@ class _PressState extends State<Press> {
       hint: widget.hint,
       selected: widget.selected,
       toggled: widget.toggled,
+      checked: widget.checked,
+      customSemanticsActions: widget.actions,
       onTap: widget.onTap,
       onLongPress: widget.onLongPress,
       child: ExcludeSemantics(

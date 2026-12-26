@@ -149,7 +149,7 @@ class _CoverState extends State<Cover> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, room) {
       final side = room.biggest.shortestSide;
-      _fit(side);
+      _fit(room.biggest.longestSide);
       final box = _CoverBox(
         image: _image?.image ?? _standIn,
         corners: widget.corners ?? BorderRadius.circular(widget.round ? side / 2 : widget.radius),
@@ -228,9 +228,11 @@ class _RenderCover extends RenderBox {
     if (image == null || shown < 1) canvas.drawRRect(box, Paint()..color = _look.empty);
     if (image != null) {
       paint.color = Color.from(alpha: shown, red: 0, green: 0, blue: 0);
+      // In a box that is not square, the middle of the cover is seen.
+      final scale = size.longestSide / image.width;
       final at = Matrix4.identity()
-        ..translateByDouble(place.left, place.top, 0, 1)
-        ..scaleByDouble(size.width / image.width, size.height / image.height, 1, 1);
+        ..translateByDouble(place.center.dx - image.width * scale / 2, place.center.dy - image.height * scale / 2, 0, 1)
+        ..scaleByDouble(scale, scale, 1, 1);
       paint.shader = ImageShader(image, TileMode.clamp, TileMode.clamp, at.storage, filterQuality: FilterQuality.medium);
       canvas.drawRRect(box, paint);
     }
