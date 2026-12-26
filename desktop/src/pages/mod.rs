@@ -4,6 +4,7 @@ mod albums;
 mod blocks;
 mod frame;
 mod playlist;
+mod search;
 mod shelf;
 mod title;
 mod track_list;
@@ -22,12 +23,13 @@ pub fn open(route: Route, scroll: ScrollHandle, window: &mut Window, cx: &mut Ap
         Route::Home => cx.new(|_| title::TitlePage(texts::home_title().into())).into(),
         Route::Albums => cx.new(|cx| albums::AlbumsPage::new(scroll, window, cx)).into(),
         Route::Artists => cx.new(|_| title::TitlePage(texts::nav_artists().into())).into(),
-        Route::Search => cx.new(|_| title::TitlePage(texts::nav_search().into())).into(),
+        Route::Search => cx.new(|_| search::SearchPage).into(),
         Route::Album(album) => cx.new(|cx| album::AlbumPage::new(album, scroll, window, cx)).into(),
         Route::Artist(artist) => {
             let name = Music::library(cx).row(artist).map_or(texts::artist_gone().into(), |row| SharedString::from(row.name().to_owned()));
             cx.new(|_| title::TitlePage(name)).into()
         }
+        Route::Playlists => cx.new(|_| title::TitlePage(texts::nav_playlists().into())).into(),
         Route::Playlist(playlist) => cx.new(|cx| playlist::PlaylistPage::new(playlist, scroll, window, cx)).into(),
         Route::Blocks => cx.new(|cx| blocks::BlocksPage::new(scroll, window, cx)).into(),
         Route::Settings => cx.new(|_| title::TitlePage(texts::settings_title().into())).into(),

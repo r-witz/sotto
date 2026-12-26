@@ -222,6 +222,9 @@ impl Render for PlayerBar {
     }
 }
 
+/// The line does not grow more often than this, in ms.
+const STEP: f64 = 250.;
+
 /// The line on the upper edge that shows and changes the position in the track.
 ///
 /// It wakes up only when the line has grown by a pixel of the screen or a second has passed, and not at all while nothing
@@ -292,8 +295,9 @@ impl Position {
         let second = 1000. - now % 1000.;
         let pixel = if self.width > 0. && player.length > 0 { f64::from(player.length) / f64::from(self.width) } else { 1000. };
         let pixel = pixel - now % pixel;
-        // A little later than the exact time, so that the new value is certain to be there.
-        Duration::from_secs_f64((second.min(pixel).max(1000. / 60.) + 1.) / 1000.)
+        // The line grows by a pixel or two at a time: smaller steps cost battery, and nobody sees them. A little later than the exact time,
+        // so that the new second is certain to be there.
+        Duration::from_secs_f64((second.min(pixel.max(STEP)) + 1.) / 1000.)
     }
 
     /// The position in ms, or where the user holds the line.

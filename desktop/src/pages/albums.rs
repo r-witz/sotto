@@ -9,8 +9,9 @@ use crate::ui::{MainButton, TILE_TEXT, VirtualRows, device_pixels};
 use gpui::{Context, IntoElement, PathPromptOptions, Pixels, Render, ScrollHandle, Window, div, prelude::*, px};
 use sotto::{AlbumId, Event, Filter, Item, List, Sort};
 
-/// Rows of covers above and below the window that are asked for early.
-const AHEAD: usize = 6;
+/// Rows of covers that go to the graphics card before they come into view, and rows whose covers are decoded early.
+const NEAR: usize = 2;
+const FAR: usize = 6;
 
 pub struct AlbumsPage {
     scroll: ScrollHandle,
@@ -76,14 +77,21 @@ impl Render for AlbumsPage {
 
         // Covers further along in the direction of the movement are decoded before they come into view.
         let now = self.scroll.offset().y;
-        let ahead = if now <= self.before { range.end..range.end + AHEAD } else { range.start.saturating_sub(AHEAD)..range.start };
+        let down = now <= self.before;
         self.before = now;
-        let albums = &self.albums[(ahead.start * columns).min(self.albums.len())..(ahead.end * columns).min(self.albums.len())];
         let library = Music::library(cx);
         let covers = Music::covers(cx);
-        for row in library.rows(albums).iter().flatten() {
-            if let Some(cover) = row.cover() {
-                covers.prepare(cover, device_pixels(side, window));
+        let (side_in_pixels, view) = (device_pixels(side, window), window.current_view());
+        for step in 0..FAR {
+            let row = if down { Some(range.end + step) } else { range.start.checked_sub(step + 1) };
+            let Some(row) = row.filter(|row| row * columns < self.albums.len()) else { break };
+            let albums = &self.albums[row * columns..((row + 1) * columns).min(self.albums.len())];
+            for cover in library.rows(albums).iter().flatten().filter_map(|row| row.cover()) {
+                if step < NEAR {
+                    covers.prepare(cover, side_in_pixels, view);
+                } else {
+                    covers.ask(cover, side_in_pixels);
+                }
             }
         }
 

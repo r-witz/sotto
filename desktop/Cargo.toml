@@ -25,6 +25,8 @@ unicode-segmentation = "1"
 # Media keys on Linux. souvlaki, which knows all three systems, wakes up a hundred times a second there.
 [target.'cfg(target_os = "linux")'.dependencies]
 mpris-server = "0.11"
+# Settings of the memory allocator.
+libc = "0.2"
 
 [dev-dependencies]
 gpui = { git = "https://github.com/zed-industries/gpui", rev = "8e37b98bb35a9961fbf341323298d80291c0b84b", default-features = false, features = ["test-support"] }

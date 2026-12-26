@@ -2,8 +2,8 @@
 //!
 //! A cover is asked for in device pixels. The library decodes and scales it on its own threads and sends
 //! [`Event::Picture`](sotto::Event::Picture) when it is ready; then exactly the views that wait for it are drawn again.
-use gpui::{App, EntityId, ImageFrame, RenderImage};
-use sotto::{CoverId, Sotto};
+use gpui::{App, Bounds, Corners, EntityId, ImageFrame, Point, RenderImage, Window, px, size};
+use sotto::{CoverId, Picture, Sotto};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -12,6 +12,9 @@ use std::time::Duration;
 
 /// How much memory the pictures may take that are not on screen, in bytes. About three screens full of covers.
 const KEEP: usize = 24 << 20;
+
+/// How many covers go to the graphics card in one frame before they are needed.
+const SEND: usize = 2;
 
 pub struct Covers {
     sotto: Sotto,
@@ -22,6 +25,8 @@ pub struct Covers {
     clock: Cell<u64>,
     /// The frame in which each view was drawn for the last time.
     views: RefCell<HashMap<EntityId, u64>>,
+    /// Pictures on their way to the graphics card.
+    sending: RefCell<Vec<Arc<RenderImage>>>,
 }
 
 struct Held {
@@ -46,7 +51,7 @@ impl Held {
 
 impl Covers {
     pub fn new(sotto: Sotto) -> Self {
-        Self { sotto, held: RefCell::default(), waiting: RefCell::default(), bytes: Cell::new(0), clock: Cell::new(0), views: RefCell::default() }
+        Self { sotto, held: RefCell::default(), waiting: RefCell::default(), bytes: Cell::new(0), clock: Cell::new(0), views: RefCell::default(), sending: RefCell::default() }
     }
 
     /// The cover with sides of at most `side` device pixels. Until it is ready the same cover in another size, if there is one.
@@ -61,11 +66,8 @@ impl Covers {
         }
         match self.sotto.cover(cover, side) {
             Poll::Ready(picture) => {
-                let image = picture.ok().and_then(|p| image(p.width(), p.height(), p.rgba()));
-                let bytes = image.as_ref().map_or(0, |image| image.as_bytes(0).map_or(0, <[u8]>::len));
-                self.bytes.set(self.bytes.get() + bytes);
-                held.insert((cover, side), Held { image: image.clone(), bytes, used: vec![(view, now)] });
-                image
+                drop(held);
+                self.keep(cover, side, view, picture.ok())
             }
             Poll::Pending => {
                 let mut waiting = self.waiting.borrow_mut();
@@ -82,12 +84,48 @@ impl Covers {
         }
     }
 
-    /// Asks for a cover that will be needed soon, so that it is there when it scrolls into view.
-    pub fn prepare(&self, cover: CoverId, side: u32) {
+    /// Asks for a cover that may be needed later. The answer waits in the cache of the library.
+    pub fn ask(&self, cover: CoverId, side: u32) {
         if !self.held.borrow().contains_key(&(cover, side)) {
-            // The answer waits in the cache of the library.
             let _ = self.sotto.cover(cover, side);
         }
+    }
+
+    /// Brings a cover to the graphics card that will be needed in the next frames. `view` calls this whenever it is drawn.
+    ///
+    /// A new row of covers has some megabytes. Sent in the frame in which it appears, it would make that frame late.
+    pub fn prepare(&self, cover: CoverId, side: u32, view: EntityId) {
+        let mut held = self.held.borrow_mut();
+        if let Some(found) = held.get_mut(&(cover, side)) {
+            found.mark(view, self.clock.get());
+            return;
+        }
+        drop(held);
+        if self.sending.borrow().len() < SEND {
+            self.sending.borrow_mut().extend(self.get_ready(cover, side, view));
+        }
+    }
+
+    /// Draws the covers that `prepare` found, one pixel large. It belongs behind everything else: GPUI sends a picture when it is drawn first.
+    pub fn send(&self, window: &mut Window) {
+        for image in self.sending.borrow_mut().drain(..) {
+            let pixel = Bounds::new(Point::default(), size(px(1.), px(1.)));
+            // A picture that cannot be sent now is sent when it is on screen.
+            let _ = window.paint_image(pixel, pixel, Corners::default(), image, 0, false);
+        }
+    }
+
+    fn get_ready(&self, cover: CoverId, side: u32, view: EntityId) -> Option<Arc<RenderImage>> {
+        let Poll::Ready(picture) = self.sotto.cover(cover, side) else { return None };
+        self.keep(cover, side, view, picture.ok())
+    }
+
+    fn keep(&self, cover: CoverId, side: u32, view: EntityId, picture: Option<Picture>) -> Option<Arc<RenderImage>> {
+        let image = picture.and_then(|p| image(p.width(), p.height(), p.rgba()));
+        let bytes = image.as_ref().map_or(0, |image| image.as_bytes(0).map_or(0, <[u8]>::len));
+        self.bytes.set(self.bytes.get() + bytes);
+        self.held.borrow_mut().insert((cover, side), Held { image: image.clone(), bytes, used: vec![(view, self.clock.get())] });
+        image
     }
 
     /// A picture is ready: draws the views that wait for it. `None` stands for all of them.

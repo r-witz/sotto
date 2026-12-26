@@ -1,0 +1,64 @@
+# Decisions
+
+What was chosen for the desktop app, why, and what was measured. Checked on 26 December 2026.
+
+## GPUI
+
+**One pinned revision: `8e37b98b`, the head of pull request 999** of [zed-industries/gpui](https://github.com/zed-industries/gpui), based on its main branch
+of the same week. The release on crates.io (0.3.0) has no blur behind elements, which the frosted player bar needs.
+
+- Pull request 999 is a real Gaussian blur with the radius that CSS has, for Metal, Direct3D 11 and wgpu, with tests. Pull request 1020 also has
+  saturation, but only approximates the blur. Both are open and nobody has reviewed them. The blur is used in one place, `shell/player_bar.rs`, so
+  another version can take over. When one of them is in a release, use that release.
+- The saturation of 1.5 of the design is missing. On the ground of the bar, which is nearly opaque, it is hard to see.
+
+What GPUI cannot do, and what the app does instead:
+
+| Missing | Instead |
+|---|---|
+| Letter spacing, axes of variable fonts | The shared design has a font for each type style with the spacing built in |
+| Blending modes (the grain is `overlay`) | The grain is baked as black and white with opacity, see below |
+| CSS transitions | `ui/motion.rs`: a value that glides to where it should be, with the curves of the design |
+| Opacity of a group | Only whole layers fade, and nothing in them overlaps |
+| Scaling elements, for a pressed button | Icons shrink, since pictures can be transformed. The ground keeps its size |
+| Text fields | `ui/field.rs`, on the parts that GPUI has for input methods |
+| A tab key that stays in a dialog | `Overlays::step` |
+| Sending a picture to the graphics card before it is visible | `Covers::send` draws it one pixel large behind the backdrop |
+
+It does have: text features (digits of one width), several shadows also inside, rounded pictures, SVG icons in one colour, screen readers through
+AccessKit, input methods, reduced motion, and transformations that the renderer animates by itself.
+
+**gpui-kit 1.1** (formerly gpui-component) has fields, menus and lists, but wants GPUI from crates.io, brings a design of its own and
+much that is not needed here. It is not used.
+
+## Media keys
+
+**Linux: mpris-server 0.11.** souvlaki 0.9.3 knows all three systems, but on Linux it wakes up a hundred times a second, stops the app with a panic when there is
+no session bus, and always says that there is a next track. For Windows and macOS souvlaki is the plan. That part is not written yet.
+
+## The backdrop
+
+The design blurs the cover, fades it out towards the bottom and lays grain over it. Doing that in every frame costs too much, so it is baked into two
+pictures for each cover and theme:
+
+- the light, 320 pixels wide. It is smooth, so nobody sees that it is stretched
+- the grain, one tile wide and as high as the window, repeated sideways. It is as black or white as `overlay` would make the ground at that height
+
+One picture for all would take 20 MB on a window of 1440 x 900 at 200%. These take 2 MB. A new cover fades in over 0.9 s.
+
+## Drawing only what changes
+
+- The library sends events, and only the views that show something of them are drawn again. There is no timer except the one for the position.
+- While music plays, the line of the position moves at most four times a second. The times are drawn again when their text changes.
+- The three moving bars are moved by the renderer, at 30 frames a second. That happens only while they are on screen.
+- A window that nobody can see draws nothing.
+
+## Widths
+
+Above 1040 px the sidebar is wide. Below it shows only icons, and the player bar leaves out first the name of the output, then the times, shuffle and repeat. The
+smallest window is 560 x 480. The layout for phones is not used on the desktop.
+
+## Text is a little narrower than in the mockup
+
+Chrome on Linux rounds the width of each letter to whole pixels, GPUI does not. "Low Red Country" in the player bar is 116 px wide instead of 119. That is
+what the font says, so nothing was done about it.

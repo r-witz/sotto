@@ -83,7 +83,10 @@ fn item(
     let row = div().id(gpui::ElementId::Name(id)).relative().flex_none().h(px(height)).role(Role::Button).aria_label(title.clone()).aria_selected(on);
     let row = if wide { row.w_full().px(px(10.)) } else { row.w(px(44.)).justify_center() };
     state
-        .listen(row, Some(Rc::new(move |_: Bounds<Pixels>, window: &mut Window, cx: &mut gpui::App| Router::go(route, window, cx))))
+        .listen(row, Some(Rc::new(move |_: Bounds<Pixels>, window: &mut Window, cx: &mut gpui::App| match route {
+            Route::Search => Search::show(window, cx),
+            route => Router::go(route, window, cx),
+        })))
         .flex()
         .items_center()
         .gap(px(11.))
@@ -99,7 +102,9 @@ fn item(
 
 fn page(name: &'static str, title: &'static str, picture: Icon, route: Route, window: &mut Window, cx: &mut Context<Sidebar>) -> AnyElement {
     let theme = Theme::get(cx);
-    let on = Router::route(cx) == route;
+    let here = Router::route(cx);
+    // Every playlist belongs to the page with all of them.
+    let on = here == route || (route == Route::Playlists && matches!(here, Route::Playlist(_)));
     let picture = move |theme: &Theme, on: bool, _: &gpui::App| {
         icon(picture, px(theme.sizes.nav_icon), if on { theme.accent.line } else { theme.colours.text2 }).into_any_element()
     };
@@ -127,6 +132,9 @@ impl Render for Sidebar {
             column.child(page("nav-search", texts::nav_search(), icons::SEARCH, Route::Search, window, cx)).child(div().flex_none().h(px(14.)))
         };
         column = column.child(home).child(albums).child(artists);
+        if !wide {
+            column = column.child(page("nav-playlists", texts::nav_playlists(), icons::LIST, Route::Playlists, window, cx));
+        }
         if wide && !self.playlists.is_empty() {
             let here = Router::route(cx);
             let rows: Vec<_> = self

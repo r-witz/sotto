@@ -7,11 +7,11 @@ mod volume;
 use crate::music::Music;
 use crate::router::{Route, Router};
 use crate::search::Search;
-use crate::theme::{Accent, Layout, Theme};
+use crate::theme::{Accent, Theme};
 use crate::ui::{FIELD, Overlays};
 use backdrop::Backdrop;
 use gpui::{
-    App, Context, Entity, FocusHandle, IntoElement, KeyBinding, Render, Rgba, Role, StyleRefinement, Window, actions, div, prelude::*, px, rgb,
+    App, Context, Entity, FocusHandle, IntoElement, KeyBinding, Render, Rgba, Role, StyleRefinement, Window, actions, canvas, div, prelude::*, px, rgb,
 };
 use player_bar::PlayerBar;
 use sidebar::Sidebar;
@@ -159,13 +159,7 @@ impl Render for Shell {
             .on_action(|_: &FocusPrevious, window, cx| Overlays::step(false, window, cx))
             .on_action(|_: &PageBack, window, cx| Router::step(-1, window, cx))
             .on_action(|_: &PageForward, window, cx| Router::step(1, window, cx))
-            .on_action(|_: &Find, window, cx| {
-                // The narrow sidebar has no room for the field. It is on the page then.
-                if Theme::get(cx).layout == Layout::Narrow {
-                    Router::go(Route::Search, window, cx);
-                }
-                Search::focus(window, cx);
-            })
+            .on_action(|_: &Find, window, cx| Search::show(window, cx))
             .on_action(cx.listener(|this, _: &Escape, window, cx| {
                 if !Overlays::dismiss(window, cx) {
                     window.focus(&this.focus, cx);
@@ -177,9 +171,9 @@ impl Render for Shell {
             .on_mouse_down(gpui::MouseButton::Navigate(gpui::NavigationDirection::Forward), |_, window, cx| Router::step(1, window, cx))
             .size_full()
             .relative()
-            .bg(theme.colours.page)
             .text_color(theme.colours.text)
-            .child(self.backdrop.clone().cached(layer()))
+            .child(canvas(|_, _, _| {}, |_, (), window, cx| Music::covers(cx).send(window)).absolute())
+            .child(div().absolute().inset_0().bg(theme.colours.page).child(self.backdrop.clone().cached(layer())))
             .child(div().size_full().flex().child(div().flex_none().w(px(sizes.sidebar)).h_full().child(self.sidebar.clone().cached(full()))).child(
                 div().relative().flex_1().min_w_0().h_full().child(self.router.read(cx).page().cached(full())).child(self.player.clone().cached(bar)),
             ))

@@ -12,6 +12,8 @@ pub enum Route {
     Search,
     Album(AlbumId),
     Artist(ArtistId),
+    /// The list of playlists, which only the narrow layout needs.
+    Playlists,
     Playlist(PlaylistId),
     Settings,
     /// All building blocks, for tests.

@@ -15,5 +15,18 @@ mod theme;
 mod ui;
 
 fn main() {
+    #[cfg(target_os = "linux")]
+    save_memory();
     app::run(options::Options::read());
+}
+
+/// glibc keeps freed memory for each thread and gives little of it back. The covers go through many threads, so the app would grow by a third.
+#[cfg(target_os = "linux")]
+fn save_memory() {
+    // SAFETY: these calls only set numbers of the allocator, and no other thread runs yet.
+    unsafe {
+        libc::mallopt(libc::M_ARENA_MAX, 2);
+        libc::mallopt(libc::M_TRIM_THRESHOLD, 128 * 1024);
+        libc::mallopt(libc::M_MMAP_THRESHOLD, 128 * 1024);
+    }
 }
