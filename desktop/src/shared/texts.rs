@@ -2229,6 +2229,11 @@ pub fn web_new_version() -> &'static str {
     "A new version is ready"
 }
 
+/// web.installNow
+pub fn web_install_now() -> &'static str {
+    "Install"
+}
+
 /// web.installDetail
 pub fn web_install_detail() -> &'static str {
     "Its own window, and it starts without a network"
