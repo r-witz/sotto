@@ -14,11 +14,12 @@ mod options;
 mod pages;
 mod playing;
 mod playlists;
+mod report;
 mod router;
 mod search;
+mod secrets;
 #[rustfmt::skip] // Written by design/shared/build.mjs.
 #[allow(clippy::manual_is_multiple_of)]
-mod secrets;
 mod shared;
 mod shell;
 mod sign_in;
@@ -37,7 +38,9 @@ fn main() {
         graphics::let_second_card_sleep();
         save_memory();
     }
-    app::run(options::Options::read());
+    let options = options::Options::read();
+    report::start(&options.data);
+    app::run(options);
 }
 
 /// glibc keeps freed memory for each thread and gives little of it back. The covers go through many threads, so the app would grow by a third.

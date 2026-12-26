@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.95"
 description = "The desktop app of the Sotto music player"
+license = "GPL-3.0-only"
+repository = "https://github.com/r-witz/sotto"
 publish = false
 default-run = "sotto"
 
@@ -45,6 +47,8 @@ keyring = { version = "3.6", default-features = false, features = ["apple-native
 
 # Less motion and more contrast, and the cover that souvlaki leaves behind. GPUI uses these versions too.
 [target.'cfg(windows)'.dependencies]
+# What GPUI has to say goes into log.txt.
+log = "0.4"
 windows = { version = "0.62", features = ["Media", "Storage_Streams", "Win32_Foundation", "Win32_System_WinRT", "Win32_UI_Accessibility", "Win32_UI_WindowsAndMessaging"] }
 raw-window-handle = "0.6"
 [target.'cfg(target_os = "macos")'.dependencies]

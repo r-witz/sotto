@@ -5123,6 +5123,7 @@ dependencies = [
  "jiff",
  "keyring",
  "libc",
+ "log",
  "mpris-server",
  "objc2-app-kit 0.3.2",
  "oo7",

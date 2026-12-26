@@ -157,7 +157,7 @@ impl Start {
         cx.spawn(async move |cx| match opened.await {
             Ok(window) => cx.update(|cx| then(window.into(), cx)),
             Err(problem) => {
-                eprintln!("sotto: the window could not be opened: {problem}");
+                crate::report::fail(&format!("The window could not be opened: {problem:#}"));
                 cx.update(|cx| cx.quit());
             }
         })
