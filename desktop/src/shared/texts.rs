@@ -2294,6 +2294,66 @@ pub fn genre_soundtracks() -> &'static str {
     "Soundtracks"
 }
 
+/// when.thisMorning
+pub fn when_this_morning() -> &'static str {
+    "This morning"
+}
+
+/// when.thisAfternoon
+pub fn when_this_afternoon() -> &'static str {
+    "This afternoon"
+}
+
+/// when.thisEvening
+pub fn when_this_evening() -> &'static str {
+    "This evening"
+}
+
+/// when.yesterday
+pub fn when_yesterday() -> &'static str {
+    "Yesterday"
+}
+
+/// when.lastWeek
+pub fn when_last_week() -> &'static str {
+    "Last week"
+}
+
+/// weekday.monday
+pub fn weekday_monday() -> &'static str {
+    "Monday"
+}
+
+/// weekday.tuesday
+pub fn weekday_tuesday() -> &'static str {
+    "Tuesday"
+}
+
+/// weekday.wednesday
+pub fn weekday_wednesday() -> &'static str {
+    "Wednesday"
+}
+
+/// weekday.thursday
+pub fn weekday_thursday() -> &'static str {
+    "Thursday"
+}
+
+/// weekday.friday
+pub fn weekday_friday() -> &'static str {
+    "Friday"
+}
+
+/// weekday.saturday
+pub fn weekday_saturday() -> &'static str {
+    "Saturday"
+}
+
+/// weekday.sunday
+pub fn weekday_sunday() -> &'static str {
+    "Sunday"
+}
+
 /// month.january
 pub fn month_january() -> &'static str {
     "January"
