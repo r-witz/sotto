@@ -8,7 +8,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::task::Poll;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// How much memory the pictures may take that are not on screen, in bytes. About three screens full of covers.
 const KEEP: usize = 24 << 20;
@@ -17,17 +17,22 @@ const KEEP: usize = 24 << 20;
 const SEND: usize = 2;
 const FRESH: usize = 3;
 
+/// A view that is not older than this takes all covers that are ready: a page that opens should be complete soon.
+const OPENING: Duration = Duration::from_secs(1);
+
+/// Covers up to this size, those of the playlists in the sidebar, are asked for once. The library makes first what was asked for last, so
+/// asking again would put them before the page.
+const SMALL: u32 = 64;
+
 pub struct Covers {
     sotto: Sotto,
     held: RefCell<HashMap<(CoverId, u32), Held>>,
-    waiting: RefCell<HashMap<CoverId, Vec<EntityId>>>,
+    waiting: RefCell<HashMap<CoverId, Vec<(EntityId, u32)>>>,
     bytes: Cell<usize>,
     /// Counts the drawn frames, to know what was not used for the longest time.
     clock: Cell<u64>,
-    /// The frame in which each view was drawn for the last time.
-    views: RefCell<HashMap<EntityId, u64>>,
-    /// The view that is drawn for the first time in this frame.
-    opening: Cell<Option<EntityId>>,
+    /// When each view was drawn for the first time, and in which frame for the last time.
+    views: RefCell<HashMap<EntityId, (Instant, u64)>>,
     /// Covers that were new in this frame.
     fresh: Cell<usize>,
     /// Pictures on their way to the graphics card.
@@ -63,7 +68,6 @@ impl Covers {
             bytes: Cell::new(0),
             clock: Cell::new(0),
             views: RefCell::default(),
-            opening: Cell::new(None),
             fresh: Cell::new(0),
             sending: RefCell::default(),
         }
@@ -75,17 +79,20 @@ impl Covers {
         let view = window.current_view();
         let mut held = self.held.borrow_mut();
         let now = self.clock.get();
-        let first_frame = self.views.borrow_mut().insert(view, now).is_none_or(|before| before == now && self.opening.get() == Some(view));
-        if first_frame {
-            self.opening.set(Some(view));
-        }
+        let opening = {
+            let mut views = self.views.borrow_mut();
+            let drawn = views.entry(view).or_insert_with(|| (Instant::now(), now));
+            drawn.1 = now;
+            drawn.0.elapsed() < OPENING
+        };
         if let Some(found) = held.get_mut(&(cover, side)) {
             found.mark(view, now);
             return found.image.clone();
         }
-        match self.sotto.cover(cover, side) {
+        let asked = side <= SMALL && self.waiting.borrow().get(&cover).is_some_and(|views| views.contains(&(view, side)));
+        match if asked { Poll::Pending } else { self.sotto.cover(cover, side) } {
             // A page opens with all its covers. Later, when it scrolls, only a few new ones fit into a frame, and the next frame goes on.
-            Poll::Ready(_) if !first_frame && self.fresh.get() >= FRESH => {
+            Poll::Ready(_) if !opening && self.fresh.get() >= FRESH => {
                 window.request_animation_frame();
                 None
             }
@@ -96,8 +103,8 @@ impl Covers {
             Poll::Pending => {
                 let mut waiting = self.waiting.borrow_mut();
                 let views = waiting.entry(cover).or_default();
-                if !views.contains(&view) {
-                    views.push(view);
+                if !views.contains(&(view, side)) {
+                    views.push((view, side));
                 }
                 let other = held.iter_mut().filter(|((id, _), held)| *id == cover && held.image.is_some()).max_by_key(|((_, side), _)| *side);
                 other.and_then(|(_, other)| {
@@ -156,12 +163,12 @@ impl Covers {
     /// A picture is ready: draws the views that wait for it. `None` stands for all of them.
     pub fn arrived(&self, cover: Option<CoverId>, cx: &mut App) {
         let mut waiting = self.waiting.borrow_mut();
-        let views: Vec<EntityId> = match cover {
+        let views: Vec<_> = match cover {
             Some(cover) => waiting.remove(&cover).unwrap_or_default(),
             None => waiting.drain().flat_map(|(_, views)| views).collect(),
         };
         drop(waiting);
-        for view in views {
+        for (view, _) in views {
             cx.notify(view);
         }
     }
@@ -178,14 +185,13 @@ impl Covers {
         let now = self.clock.get() + 1;
         self.clock.set(now);
         self.fresh.set(0);
-        self.opening.set(None);
         if self.bytes.get() <= KEEP {
             return;
         }
         let mut held = self.held.borrow_mut();
         let views = self.views.borrow();
         // A view that is not drawn again still shows the pictures of its last frame. They stay, even above the limit.
-        let shown = |held: &Held| held.used.iter().any(|(view, frame)| views.get(view) == Some(frame));
+        let shown = |held: &Held| held.used.iter().any(|(view, frame)| views.get(view).is_some_and(|(_, last)| last == frame));
         let mut old: Vec<_> = held.iter().filter(|(_, held)| !shown(held)).map(|(key, held)| (held.last_used(), *key)).collect();
         old.sort_unstable();
         let mut bytes = self.bytes.get();
