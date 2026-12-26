@@ -44,7 +44,7 @@ impl RenderOnce for Cover {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = Theme::get(cx);
         let side = device_pixels(self.size, window);
-        let image = self.cover.and_then(|cover| Music::covers(cx).get(cover, side, window.current_view()));
+        let image = self.cover.and_then(|cover| Music::covers(cx).get(cover, side, window));
         let edge = theme.colours.cover_edge;
         let (radii, line) = (self.radii, self.line);
         let frame = div().relative().flex_none().size(self.size).shadow(shadows(self.shadow));

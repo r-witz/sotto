@@ -83,10 +83,13 @@ fn item(
     let row = div().id(gpui::ElementId::Name(id)).relative().flex_none().h(px(height)).role(Role::Button).aria_label(title.clone()).aria_selected(on);
     let row = if wide { row.w_full().px(px(10.)) } else { row.w(px(44.)).justify_center() };
     state
-        .listen(row, Some(Rc::new(move |_: Bounds<Pixels>, window: &mut Window, cx: &mut gpui::App| match route {
-            Route::Search => Search::show(window, cx),
-            route => Router::go(route, window, cx),
-        })))
+        .listen(
+            row,
+            Some(Rc::new(move |_: Bounds<Pixels>, window: &mut Window, cx: &mut gpui::App| match route {
+                Route::Search => Search::show(window, cx),
+                route => Router::go(route, window, cx),
+            })),
+        )
         .flex()
         .items_center()
         .gap(px(11.))

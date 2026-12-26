@@ -5,7 +5,8 @@ use crate::shared::texts;
 use gpui::{AnyWindowHandle, App, AppContext, AsyncApp, Context, Entity, Global, Task};
 use mpris_server::zbus::{self, fdo};
 use mpris_server::{
-    LocalPlayerInterface, LocalRootInterface, LocalServer, LoopStatus, Metadata, PlaybackRate, PlaybackStatus, Property, Signal, Time, TrackId, Volume,
+    LocalPlayerInterface, LocalRootInterface, LocalServer, LoopStatus, Metadata, PlaybackRate, PlaybackStatus, Property, Signal, Time, TrackId,
+    Volume,
 };
 use sotto::{CoverId, Event, Repeat};
 use std::path::Path;

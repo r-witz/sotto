@@ -13,8 +13,9 @@ use std::time::Duration;
 /// How much memory the pictures may take that are not on screen, in bytes. About three screens full of covers.
 const KEEP: usize = 24 << 20;
 
-/// How many covers go to the graphics card in one frame before they are needed.
+/// How many covers go to the graphics card in one frame before they are needed, and how many at most while a page scrolls.
 const SEND: usize = 2;
+const FRESH: usize = 3;
 
 pub struct Covers {
     sotto: Sotto,
@@ -25,6 +26,10 @@ pub struct Covers {
     clock: Cell<u64>,
     /// The frame in which each view was drawn for the last time.
     views: RefCell<HashMap<EntityId, u64>>,
+    /// The view that is drawn for the first time in this frame.
+    opening: Cell<Option<EntityId>>,
+    /// Covers that were new in this frame.
+    fresh: Cell<usize>,
     /// Pictures on their way to the graphics card.
     sending: RefCell<Vec<Arc<RenderImage>>>,
 }
@@ -51,20 +56,39 @@ impl Held {
 
 impl Covers {
     pub fn new(sotto: Sotto) -> Self {
-        Self { sotto, held: RefCell::default(), waiting: RefCell::default(), bytes: Cell::new(0), clock: Cell::new(0), views: RefCell::default(), sending: RefCell::default() }
+        Self {
+            sotto,
+            held: RefCell::default(),
+            waiting: RefCell::default(),
+            bytes: Cell::new(0),
+            clock: Cell::new(0),
+            views: RefCell::default(),
+            opening: Cell::new(None),
+            fresh: Cell::new(0),
+            sending: RefCell::default(),
+        }
     }
 
     /// The cover with sides of at most `side` device pixels. Until it is ready the same cover in another size, if there is one.
-    /// `view` is drawn again when it is.
-    pub fn get(&self, cover: CoverId, side: u32, view: EntityId) -> Option<Arc<RenderImage>> {
+    /// The view that is being drawn is drawn again when it is.
+    pub fn get(&self, cover: CoverId, side: u32, window: &Window) -> Option<Arc<RenderImage>> {
+        let view = window.current_view();
         let mut held = self.held.borrow_mut();
         let now = self.clock.get();
-        self.views.borrow_mut().insert(view, now);
+        let first_frame = self.views.borrow_mut().insert(view, now).is_none_or(|before| before == now && self.opening.get() == Some(view));
+        if first_frame {
+            self.opening.set(Some(view));
+        }
         if let Some(found) = held.get_mut(&(cover, side)) {
             found.mark(view, now);
             return found.image.clone();
         }
         match self.sotto.cover(cover, side) {
+            // A page opens with all its covers. Later, when it scrolls, only a few new ones fit into a frame, and the next frame goes on.
+            Poll::Ready(_) if !first_frame && self.fresh.get() >= FRESH => {
+                window.request_animation_frame();
+                None
+            }
             Poll::Ready(picture) => {
                 drop(held);
                 self.keep(cover, side, view, picture.ok())
@@ -101,7 +125,7 @@ impl Covers {
             return;
         }
         drop(held);
-        if self.sending.borrow().len() < SEND {
+        if self.fresh.get() < SEND {
             self.sending.borrow_mut().extend(self.get_ready(cover, side, view));
         }
     }
@@ -121,6 +145,7 @@ impl Covers {
     }
 
     fn keep(&self, cover: CoverId, side: u32, view: EntityId, picture: Option<Picture>) -> Option<Arc<RenderImage>> {
+        self.fresh.set(self.fresh.get() + 1);
         let image = picture.and_then(|p| image(p.width(), p.height(), p.rgba()));
         let bytes = image.as_ref().map_or(0, |image| image.as_bytes(0).map_or(0, <[u8]>::len));
         self.bytes.set(self.bytes.get() + bytes);
@@ -152,6 +177,8 @@ impl Covers {
     pub fn next_frame(&self, cx: &mut App) {
         let now = self.clock.get() + 1;
         self.clock.set(now);
+        self.fresh.set(0);
+        self.opening.set(None);
         if self.bytes.get() <= KEEP {
             return;
         }

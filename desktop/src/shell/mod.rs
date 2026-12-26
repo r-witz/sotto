@@ -11,7 +11,8 @@ use crate::theme::{Accent, Theme};
 use crate::ui::{FIELD, Overlays};
 use backdrop::Backdrop;
 use gpui::{
-    App, Context, Entity, FocusHandle, IntoElement, KeyBinding, Render, Rgba, Role, StyleRefinement, Window, actions, canvas, div, prelude::*, px, rgb,
+    App, Context, Entity, FocusHandle, IntoElement, KeyBinding, Render, Rgba, Role, StyleRefinement, Window, actions, canvas, div, prelude::*, px,
+    rgb,
 };
 use player_bar::PlayerBar;
 use sidebar::Sidebar;
