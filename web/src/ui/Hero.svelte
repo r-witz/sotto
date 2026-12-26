@@ -45,7 +45,7 @@ let { title, kind, id, tracks, lines, art, by, round, name, end, onmenu, ondone 
     {#each lines as line, i (i)}{#if line}<p class="line">{line}</p>{/if}{/each}
   </div>
 </header>
-<div class="actions" inert={ondone !== undefined}>
+<div class={['actions', { off: ondone }]} inert={ondone !== undefined}>
   <Button icon="play" disabled={!tracks} onclick={() => player.play(kind, id)}>{albumPlay}</Button>
   <IconButton icon="shuffle" look="glass" label={albumShuffle} disabled={!tracks} onclick={() => player.shuffle(kind, id)} />
   {#if !layout.phone}{@render more()}{/if}
@@ -67,7 +67,7 @@ let { title, kind, id, tracks, lines, art, by, round, name, end, onmenu, ondone 
   .actions { display: flex; align-items: center; gap: var(--actions-gap); padding: 0 var(--page-margin) 20px; }
   .actions > :global(.main) { margin-right: 2px; }
   .actions > :global(.finder) { margin-left: auto; }
-  .actions:inert > :global(*) { opacity: var(--off-opacity); }
+  .off > :global(*) { opacity: var(--off-opacity); }
   .done { position: sticky; z-index: 8; top: 0; }
   @media (hover: hover) { .by :global(a:hover) { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; } }
   @media (max-width: 760px) {

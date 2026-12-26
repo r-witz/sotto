@@ -14,7 +14,7 @@ const behind = $derived([playlist.cover[4] || playlist.cover[1], playlist.cover[
 {:else}
   <span class={['mosaic', { four }]} data-cover>{#each { length: four ? 4 : 1 }, i}<Cover cover={playlist.cover[i]!} size={four ? size / 2 : size} />{/each}</span>
 {/if}
-{#if stack}{#each behind as cover, i (i)}<span class={['plate', { far: i }]}><Cover {cover} {size} /></span>{/each}{/if}
+{#if stack && playlist.covers}{#each behind as cover, i (i)}<span class={['plate', { far: i }]}><Cover {cover} {size} /></span>{/each}{/if}
 
 <style>
   .mosaic, .none { display: grid; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; background: var(--fill); }

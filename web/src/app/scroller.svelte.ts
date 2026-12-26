@@ -54,7 +54,8 @@ class Scroller {
     else if (top + height + below > this.top + this.height) this.to(top + height + below - this.height);
   }
 
-  focus(): void { this.#element?.focus({ preventScroll: true }); }
+  /** Unless something on the page has the focus already. */
+  focus(): void { if (!this.#element?.contains(document.activeElement)) this.#element?.focus({ preventScroll: true }); }
 
   /** Where an element is in the whole page. */
   offsetOf(element: Element): number {
