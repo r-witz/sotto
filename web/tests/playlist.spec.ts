@@ -1,5 +1,9 @@
-import { expect, openLibrary, test } from './app.ts';
+import { cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import type { Page } from '@playwright/test';
+import { choose, expect, openLibrary, test } from './app.ts';
+import { music } from './music.ts';
 
 const rows = (page: Page) => page.locator('[data-row]');
 const title = (page: Page, index: number) => page.locator(`[data-row="${index}"] b`);
@@ -86,6 +90,29 @@ test('a deleted playlist comes back', async ({ page }) => {
   await expect(tile).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(tile).toBeVisible();
+});
+
+test('a track whose file is gone stays in the playlist, and says so when it is played', async ({ page }) => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'sotto-music-')), album = 'River Autumn 0/River Stone 0';
+  cpSync(path.join(music, album), path.join(folder, album), { recursive: true });
+  await page.goto('/albums');
+  await choose(page, 'Choose a folder', folder);
+  await page.goto('/albums');
+  await page.locator('[data-index="0"] a').first().click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Playlist' }).click();
+  await page.getByRole('menuitem', { name: 'New playlist' }).click();
+  await expect(page.getByText('Added to New playlist')).toBeVisible();
+  rmSync(path.join(folder, album, readdirSync(path.join(folder, album)).sort()[0]!));
+  await page.goto('/playlists');
+  await choose(page, 'Choose again', folder);
+  await page.getByRole('list', { name: 'Playlists' }).getByRole('link', { name: 'New playlist' }).click();
+  await expect(rows(page)).toHaveCount(10);
+  await expect(page.locator('[data-row="0"] .track')).not.toHaveCSS('opacity', '1');
+  await expect(page.locator('[data-row="1"] .track')).toHaveCSS('opacity', '1');
+  await page.locator('[data-row="0"] .number').click();
+  await expect(page.getByText(`“${await title(page, 0).innerText()}” can’t be found`)).toBeVisible();
+  rmSync(folder, { recursive: true });
 });
 
 test('the page of an artist leads to albums and similar artists', async ({ page }) => {

@@ -35,12 +35,17 @@ export const test = base.extend<{ size: { width: number; height: number }; error
   page: async ({ context }, use) => use(context.pages()[0] ?? (await context.newPage())),
 });
 
+/** Presses a button that asks for a folder, and gives it one. */
+export async function choose(page: Page, button: string, folder: string): Promise<void> {
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: button }).click();
+  await (await chooser).setFiles(folder);
+}
+
 /** Opens the app, chooses the folder and waits for all albums. */
 export async function openLibrary(page: Page): Promise<void> {
   await page.goto('/albums');
-  const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Choose a folder' }).click();
-  await (await chooser).setFiles(music);
+  await choose(page, 'Choose a folder', music);
   // The app shows Home then.
   await page.getByRole('link', { name: /^(Albums|Library)$/ }).click();
   await expect(page.getByRole('list', { name: 'Albums' }).getByRole('listitem').first()).toHaveAttribute('aria-setsize', String(ALBUMS), { timeout: 45_000 });
