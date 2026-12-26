@@ -28,7 +28,7 @@ pub struct TypeStyle {
     pub tabular: bool,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Copy, Debug)]
 pub struct Theme {
     pub page: Rgba,
     pub sheet: Rgba,
