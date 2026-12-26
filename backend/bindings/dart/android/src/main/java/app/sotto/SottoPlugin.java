@@ -12,6 +12,7 @@ import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.Base64;
 import androidx.annotation.NonNull;
@@ -29,24 +30,28 @@ import java.util.Map;
 
 /** The Android side of lib/flutter.dart: the folders of the app, the folder picker, and the state that SottoService shows. */
 public final class SottoPlugin extends BroadcastReceiver
-    implements FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandler, PluginRegistry.ActivityResultListener {
-    private static final int PICK = 0x5077;
+    implements FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandler, PluginRegistry.ActivityResultListener,
+    PluginRegistry.RequestPermissionsResultListener {
+    private static final int PICK = 0x5077, ASK = 0x5078;
     private MethodChannel channel;
     private Context context;
     private ActivityPluginBinding activity;
-    private MethodChannel.Result picking;
+    private MethodChannel.Result picking, asking;
+    private PowerManager.OnThermalStatusChangedListener warm; // from Android 10
 
     @Override public void onAttachedToEngine(@NonNull FlutterPluginBinding binding) {
         context = Native.context = binding.getApplicationContext();
         channel = new MethodChannel(binding.getBinaryMessenger(), "app.sotto");
         channel.setMethodCallHandler(this);
         IntentFilter changes = new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION);
-        changes.addAction(Intent.ACTION_POWER_CONNECTED);
-        changes.addAction(Intent.ACTION_POWER_DISCONNECTED);
+        changes.addAction(BatteryManager.ACTION_CHARGING); // ACTION_POWER_CONNECTED comes too early: isCharging() is still false then
+        changes.addAction(BatteryManager.ACTION_DISCHARGING);
         context.registerReceiver(this, changes);
+        if (Build.VERSION.SDK_INT >= 29) context.getSystemService(PowerManager.class).addThermalStatusListener(warm = status -> charging());
     }
     @Override public void onDetachedFromEngine(@NonNull FlutterPluginBinding binding) {
         context.unregisterReceiver(this);
+        if (Build.VERSION.SDK_INT >= 29) context.getSystemService(PowerManager.class).removeThermalStatusListener(warm);
         channel.setMethodCallHandler(null);
         SottoService.hide();
     }
@@ -64,6 +69,8 @@ public final class SottoPlugin extends BroadcastReceiver
             case "show": SottoService.show(context, call.arguments()); result.success(null); break;
             case "hide": SottoService.hide(); result.success(null); break;
             case "pickFolder": pick(result); break;
+            case "askForMusic": ask(result); break;
+            case "openLink": result.success(open(call.arguments())); break;
             default: result.notImplemented();
         }
     }
@@ -93,7 +100,40 @@ public final class SottoPlugin extends BroadcastReceiver
     /** Called when the network connection or the charger has changed. */
     @Override public void onReceive(Context any, Intent intent) {
         Native.command(Native.METERED, context.getSystemService(ConnectivityManager.class).isActiveNetworkMetered() ? 1 : 0);
-        Native.command(Native.CHARGING, context.getSystemService(BatteryManager.class).isCharging() ? 1 : 0);
+        charging();
+    }
+    /** The loudness of tracks is measured while the phone charges, but not while it is warm. */
+    private void charging() {
+        boolean cool = Build.VERSION.SDK_INT < 29 || context.getSystemService(PowerManager.class).getCurrentThermalStatus() < PowerManager.THERMAL_STATUS_MODERATE;
+        Native.command(Native.CHARGING, cool && context.getSystemService(BatteryManager.class).isCharging() ? 1 : 0);
+    }
+
+    private boolean open(String link) {
+        try {
+            context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return true;
+        } catch (ActivityNotFoundException e) {
+            return false;
+        }
+    }
+
+    // ---- All music of the device ----
+
+    private void ask(MethodChannel.Result result) {
+        if (Native.mayReadMusic()) { result.success("/storage"); return; }
+        if (activity == null || asking != null) { result.success(null); return; }
+        asking = result;
+        activity.getActivity().requestPermissions(new String[] { Native.MUSIC }, ASK);
+    }
+    private void answered() {
+        MethodChannel.Result to = asking;
+        asking = null;
+        if (to != null) to.success(Native.mayReadMusic() ? "/storage" : null);
+    }
+    @Override public boolean onRequestPermissionsResult(int request, @NonNull String[] permissions, @NonNull int[] results) {
+        if (request != ASK) return false;
+        answered();
+        return true;
     }
 
     // ---- Choosing a folder ----
@@ -123,15 +163,17 @@ public final class SottoPlugin extends BroadcastReceiver
     @Override public void onAttachedToActivity(@NonNull ActivityPluginBinding binding) {
         activity = binding;
         binding.addActivityResultListener(this);
+        binding.addRequestPermissionsResultListener(this);
     }
     @Override public void onDetachedFromActivity() {
-        activity.removeActivityResultListener(this);
-        activity = null;
+        onDetachedFromActivityForConfigChanges();
         picked(null);
+        answered();
     }
     @Override public void onReattachedToActivityForConfigChanges(@NonNull ActivityPluginBinding binding) { onAttachedToActivity(binding); }
     @Override public void onDetachedFromActivityForConfigChanges() {
         activity.removeActivityResultListener(this);
+        activity.removeRequestPermissionsResultListener(this);
         activity = null;
     }
 }

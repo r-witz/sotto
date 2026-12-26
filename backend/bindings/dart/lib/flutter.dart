@@ -153,6 +153,15 @@ abstract final class Phone {
 
   /// Lets the user choose a folder of music, for [Sotto.addFolder]. It stays readable after a restart. Returns null when none was chosen.
   static Future<String?> pickFolder() => _channel.invokeMethod<String>('pickFolder');
+
+  /// Asks whether the app may read all music of the device, and returns the folder that stands for it, for [Sotto.addFolder]. It contains the memory of the
+  /// phone and its cards, without podcasts, recordings and ringtones. Returns null when the user refused, and always on iOS, which has no such folder.
+  ///
+  /// Android then shows the app only sound files: covers and lyrics have to be inside them. A folder from [pickFolder] has everything.
+  static Future<String?> askForMusic() => _channel.invokeMethod<String>('askForMusic');
+
+  /// Opens a link in the browser of the phone. Returns false when nothing can open it.
+  static Future<bool> openLink(String link) async => (await _channel.invokeMethod<bool>('openLink', link))!;
 }
 
 /// Tells the phone what is playing whenever it changes.

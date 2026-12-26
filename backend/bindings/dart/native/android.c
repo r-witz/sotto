@@ -1,7 +1,7 @@
 // Files and secrets on Android, which are only accessible through Java (app.sotto.Native).
 //
 // Paths that begin with content:// are folders that the user chose (DocumentsContract). Java lists them and opens their files; reading then uses the file
-// descriptor directly. All other paths are plain files. Text is passed as bytes, because the strings of JNI are not UTF-8 for characters such as emoji.
+// descriptor directly. /storage stands for all music of the device: Java lists the memory and the cards. All other paths are plain files. Text is passed as bytes, because the strings of JNI are not UTF-8 for characters such as emoji.
 #include "sotto_dart.h"
 #include <dirent.h>
 #include <errno.h>
@@ -72,14 +72,27 @@ JNIEXPORT void JNICALL Java_app_sotto_Native_add(JNIEnv *e, jclass c, jlong add,
     text[n] = 0;
     if (strlen(text) == (size_t)n) ((sotto_file_add)(intptr_t)add)((void *)(intptr_t)to, text, is_folder, size > 0 ? (uint64_t)size : 0, modified);
 }
+// The top folder of the memory of the device or of a card: /storage/emulated/0, /storage/1A2B-3C4D.
+static int is_volume(const char *path) {
+    if (strncmp(path, "/storage/", 9)) return 0;
+    path += strncmp(path + 9, "emulated/", 9) ? 9 : 18;
+    return *path && !strchr(path, '/');
+}
+// Sounds that are not music, in the folders that Android has for them, and the files of other apps.
+static int is_no_music(const char *name) {
+    static const char *const names[] = { "Android", "Alarms", "Audiobooks", "Notifications", "Podcasts", "Recordings", "Ringtones" };
+    for (size_t i = 0; i < sizeof names / sizeof *names; i++) if (!strcmp(name, names[i])) return 1;
+    return 0;
+}
 static int32_t list_folder(const char *folder, sotto_file_add add, void *to) {
     DIR *d = opendir(folder);
-    if (!d) return errno == ENOENT || errno == ENOTDIR ? SOTTO_NOT_FOUND : SOTTO_NOT_ALLOWED;
+    int volume = is_volume(folder);
+    if (!d) return !volume && (errno == ENOENT || errno == ENOTDIR) ? SOTTO_NOT_FOUND : SOTTO_NOT_ALLOWED; // the tracks of a card that is not there stay
     char path[4096];
     struct stat t;
     errno = 0;
     for (struct dirent *f; (f = readdir(d)); errno = 0) {
-        if (!strcmp(f->d_name, ".") || !strcmp(f->d_name, "..") || fstatat(dirfd(d), f->d_name, &t, 0)) continue;
+        if (!strcmp(f->d_name, ".") || !strcmp(f->d_name, "..") || (volume && is_no_music(f->d_name)) || fstatat(dirfd(d), f->d_name, &t, 0)) continue;
         if (snprintf(path, sizeof path, "%s/%s", folder, f->d_name) < (int)sizeof path) add(to, path, S_ISDIR(t.st_mode), (uint64_t)t.st_size, t.st_mtime);
     }
     int32_t problem = errno ? SOTTO_NOT_ALLOWED : SOTTO_OK;
@@ -88,7 +101,7 @@ static int32_t list_folder(const char *folder, sotto_file_add add, void *to) {
 }
 static int32_t file_list(void *user, const char *folder, sotto_file_add add, void *to) {
     (void)user;
-    if (!is_document(folder)) return list_folder(folder, add, to);
+    if (!is_document(folder) && strcmp(folder, "/storage")) return list_folder(folder, add, to);
     JNIEnv *e = begin();
     if (!e) return SOTTO_NOT_SUPPORTED;
     jbyteArray b = bytes(e, folder);

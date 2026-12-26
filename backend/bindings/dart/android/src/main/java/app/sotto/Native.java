@@ -3,22 +3,29 @@ package app.sotto;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
 import android.os.ParcelFileDescriptor;
+import android.Manifest;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
 import android.util.Log;
+import java.io.File;
 import java.io.FileNotFoundException;
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.security.KeyStore;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.spec.GCMParameterSpec;
@@ -94,9 +101,31 @@ final class Native {
         }
     }
 
+    // ---- All music of the device ----
+
+    static final String MUSIC = Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_AUDIO : Manifest.permission.READ_EXTERNAL_STORAGE;
+
+    static boolean mayReadMusic() { return context.checkSelfPermission(MUSIC) == PackageManager.PERMISSION_GRANTED; }
+
+    // Passes the memory of the device and every card to add. A card that is not there now is passed too: then its tracks stay.
+    private static int volumes(long add, long to) {
+        if (!mayReadMusic()) return NOT_ALLOWED; // Android would show folders without files, and all tracks would seem to be deleted
+        SharedPreferences kept = context.getSharedPreferences("sotto_volumes", Context.MODE_PRIVATE);
+        Set<String> all = new HashSet<>(kept.getStringSet("cards", new HashSet<>()));
+        for (File own : context.getExternalFilesDirs(null)) { // /storage/1A2B-3C4D/Android/data/...
+            String path = own == null ? "" : own.getPath();
+            if (path.startsWith("/storage/") && !path.startsWith("/storage/emulated/")) all.add(path.substring(0, path.indexOf('/', 9)));
+        }
+        kept.edit().putStringSet("cards", all).apply();
+        all.add(Environment.getExternalStorageDirectory().getPath());
+        for (String volume : all) add(add, to, bytes(volume), true, 0, 0);
+        return 0;
+    }
+
     static int list(byte[] folder, long add, long to) {
         try {
-            return list(text(folder), add, to);
+            String path = text(folder);
+            return path.equals("/storage") ? volumes(add, to) : list(path, add, to);
         } catch (FileNotFoundException e) {
             return NOT_FOUND;
         } catch (Exception e) {

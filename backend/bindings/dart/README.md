@@ -33,6 +33,9 @@ A program without Flutter imports `package:sotto/sotto.dart`, which has everythi
   `StateError`. Rows that you already have stay valid.
 - **A cover keeps its id when its picture changes.** Rebuild at `EventType.covers`, and `CoverImage` shows the new picture.
 - **A failed call throws a `SottoException`** with a `Problem`.
+- **On Android there are two ways to local music.** `Phone.askForMusic` gives all music of the device after one question, and
+  reads fast, but Android hides pictures and lyrics beside the tracks and files it has not indexed yet. `Phone.pickFolder`
+  gives one folder with everything in it.
 - **A `Picture` is memory of the C library.** `free` returns it at once, otherwise the garbage collector does.
   `CoverImage` handles this for you.
 

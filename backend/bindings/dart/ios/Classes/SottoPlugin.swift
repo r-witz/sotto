@@ -36,6 +36,10 @@ public final class SottoPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegat
         case "show": show(call.arguments as? [String: Any] ?? [:]); result(nil)
         case "hide": hide(); result(nil)
         case "pickFolder": pick(result)
+        case "askForMusic": result(nil) // iOS gives no app the files of its music
+        case "openLink":
+            guard let link = call.arguments as? String, let url = URL(string: link) else { result(false); return }
+            UIApplication.shared.open(url) { result($0) }
         default: result(FlutterMethodNotImplemented)
         }
     }
@@ -136,6 +140,7 @@ public final class SottoPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegat
         center.addObserver(self, selector: #selector(interrupted), name: AVAudioSession.interruptionNotification, object: nil)
         center.addObserver(self, selector: #selector(rerouted), name: AVAudioSession.routeChangeNotification, object: nil)
         center.addObserver(self, selector: #selector(charging), name: UIDevice.batteryStateDidChangeNotification, object: nil)
+        center.addObserver(self, selector: #selector(charging), name: ProcessInfo.thermalStateDidChangeNotification, object: nil)
     }
     @objc private func interrupted(_ note: Notification) { // called on a system thread
         guard let kind = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt else { return }
@@ -154,5 +159,11 @@ public final class SottoPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegat
         let gone = AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue
         if note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt == gone { Self.command(.playing, 0) } // a headset was pulled out
     }
-    @objc private func charging() { Self.command(.charging, UIDevice.current.batteryState == .unplugged ? 0 : 1) }
+    /// The loudness of tracks is measured while the phone charges, but not while it is warm.
+    @objc private func charging() { // may be called on a system thread
+        DispatchQueue.main.async {
+            let cool = ProcessInfo.processInfo.thermalState.rawValue < ProcessInfo.ThermalState.serious.rawValue
+            Self.command(.charging, cool && UIDevice.current.batteryState != .unplugged ? 1 : 0)
+        }
+    }
 }
