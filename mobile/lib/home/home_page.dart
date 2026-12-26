@@ -13,8 +13,10 @@ import '../pages/page_frame.dart';
 import '../shared/texts.dart';
 import '../widgets/buttons.dart';
 import '../widgets/glyph.dart';
+import '../widgets/no_music.dart';
 import '../widgets/press.dart';
 import '../widgets/scale.dart';
+import '../widgets/status_buttons.dart';
 import '../widgets/words.dart';
 import 'pins.dart';
 import 'recent.dart';
@@ -86,7 +88,13 @@ class _HomePageState extends State<HomePage> {
             slivers: [
               SliverToBoxAdapter(
                 child: PageHead(
-                  actions: [if (!editing && !shown.firstDay) RoundButton.quiet(SottoIcons.pencil, label: Texts.homeEdit, onTap: () => _edit(true))],
+                  actions: [
+                    if (!editing) ...[
+                      const AwayButton(),
+                      if (!shown.firstDay) RoundButton.quiet(SottoIcons.pencil, label: Texts.homeEdit, onTap: () => _edit(true)),
+                      const SettingsButton(),
+                    ],
+                  ],
                   child: Semantics(
                     label: Texts.appName,
                     image: true,
@@ -96,18 +104,20 @@ class _HomePageState extends State<HomePage> {
               ),
               SliverToBoxAdapter(child: _Find(onTap: () => _nav.choose(Tab.search))),
               SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (shown.pins.isNotEmpty) ...[
-                      Pins(shown.pins, editing: editing),
-                      if (shown.recent.isNotEmpty) Recent(shown.recent),
-                    ] else
-                      RecentTiles(shown.recent, firstDay: shown.firstDay),
-                  ],
+                child: OnceMusic(
+                  page: (context) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (shown.pins.isNotEmpty) ...[
+                        Pins(shown.pins, editing: editing),
+                        if (shown.recent.isNotEmpty) Recent(shown.recent),
+                      ] else
+                        RecentTiles(shown.recent, firstDay: shown.firstDay),
+                      Sections(shown.sections, editing: editing),
+                    ],
+                  ),
                 ),
               ),
-              SliverToBoxAdapter(child: Sections(shown.sections, editing: editing)),
             ],
           ),
         );

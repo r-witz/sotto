@@ -91,6 +91,7 @@ class NowPlaying extends StatelessWidget {
                         IconPress(SottoIcons.previous, label: Texts.playerPrevious, size: 48, iconSize: 30, color: context.palette.text, onTap: sotto.previous),
                         PlayButton(
                           icon: player.playing ? SottoIcons.pause : SottoIcons.play,
+                          waiting: player.waiting,
                           label: player.playing ? Texts.playerPause : Texts.playerPlay,
                           onTap: () => sotto.setPlaying(!player.playing),
                         ),

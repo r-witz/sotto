@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:sotto/sotto.dart' show Item;
+import 'package:sotto/sotto.dart' show DownloadState, Item;
 
 import '../music/music.dart';
 import '../music/words.dart';
@@ -18,14 +18,21 @@ List<MenuItem> sharedItems(BuildContext context, Item item, String title) {
   return [
     MenuItem.big(SottoIcons.plus, Texts.menuPlaylist, () => add(context, item)),
     if (download != null)
-      MenuItem.big(kept ? SottoIcons.downloaded : SottoIcons.download, kept ? Texts.menuDownloaded : Texts.menuDownload, () {
-        final change = sotto.download(item, !kept);
-        toast.show(kept ? Texts.messageRemovedFromDevice : Texts.messageDownloading(title), undo: change);
+      MenuItem.big(kept ? SottoIcons.downloaded : SottoIcons.download, _downloadText(download, kept: kept), () {
+        final had = kept || download.running, change = sotto.download(item, !had);
+        toast.show(had ? Texts.messageRemovedFromDevice : Texts.messageDownloading(title), undo: change);
       }, on: kept),
     MenuItem(SottoIcons.next, Texts.menuPlayNext, () => toast.show(Texts.messageWillPlayNext(title), undo: sotto.playNext(item))),
     MenuItem(SottoIcons.queue, Texts.menuAddToQueue, () => toast.show(Texts.messageAddedToQueue(title), undo: sotto.playLast(item))),
   ];
 }
+
+/// What the button says: what it does, or how far it is.
+String _downloadText(DownloadState state, {required bool kept}) => kept
+    ? Texts.menuDownloaded
+    : state.running
+    ? Texts.downloadProgress(state.done, state.tracks)
+    : Texts.menuDownload;
 
 /// Lets the user choose a playlist for [item], or begin a new one with it.
 Future<void> showAddToPlaylist(BuildContext context, Item item) {

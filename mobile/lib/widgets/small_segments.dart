@@ -58,6 +58,7 @@ class SmallSegments extends StatelessWidget {
       selected: on,
       radius: radius,
       child: Stack(
+        fit: even ? StackFit.passthrough : StackFit.loose,
         children: [
           Positioned.fill(
             child: AnimatedOpacity(
@@ -69,7 +70,7 @@ class SmallSegments extends StatelessWidget {
           Padding(
             padding: EdgeInsets.symmetric(horizontal: even ? 4 : 12, vertical: even ? 6 : 5),
             child: Center(
-              widthFactor: 1,
+              widthFactor: even ? null : 1,
               heightFactor: 1,
               child: Words.line(name, type ?? types.segmentSmall, color: on ? palette.text : palette.text2, largest: even ? 1.4 : double.infinity),
             ),

@@ -10,9 +10,11 @@ import '../design/shadow.dart';
 import '../design/styles.dart';
 import '../music/music.dart';
 import '../shared/texts.dart';
+import '../widgets/bars.dart';
 import '../widgets/buttons.dart';
 import '../widgets/cover.dart';
 import '../widgets/glyph.dart';
+import '../widgets/late.dart';
 import '../widgets/press.dart';
 import '../widgets/progress.dart';
 import '../widgets/scale.dart';
@@ -79,7 +81,7 @@ class MiniPlayer extends StatelessWidget {
                     ),
                     const SizedBox(width: 12),
                     Center(
-                      child: _PlayPause(playing: player.playing, onTap: () => sotto.setPlaying(!player.playing)),
+                      child: _PlayPause(playing: player.playing, waiting: player.waiting, onTap: () => sotto.setPlaying(!player.playing)),
                     ),
                     const SizedBox(width: 12),
                     Center(
@@ -103,13 +105,13 @@ class MiniPlayer extends StatelessWidget {
 }
 
 class _PlayPause extends StatelessWidget {
-  const _PlayPause({required this.playing, required this.onTap});
-  final bool playing;
+  const _PlayPause({required this.playing, required this.waiting, required this.onTap});
+  final bool playing, waiting;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette, accent = context.accent;
+    final palette = context.palette, accent = context.accent, colour = palette.isLight ? accent.onFill : palette.text;
     return Press(
       onTap: onTap,
       label: playing ? Texts.playerPause : Texts.playerPlay,
@@ -120,7 +122,13 @@ class _PlayPause extends StatelessWidget {
         radius: Panel.round,
         child: SizedBox.square(
           dimension: 40,
-          child: Center(child: Glyph(playing ? SottoIcons.pause : SottoIcons.play, size: 21, color: palette.isLight ? accent.onFill : palette.text)),
+          child: Center(
+            child: Late(
+              waiting: waiting,
+              builder: (context, late) =>
+                  late ? Bars.waiting(size: 16, color: colour) : Glyph(playing ? SottoIcons.pause : SottoIcons.play, size: 21, color: colour),
+            ),
+          ),
         ),
       ),
     );

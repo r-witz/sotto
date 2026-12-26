@@ -39,10 +39,9 @@ class AlbumTrackRow extends StatelessWidget {
       return _Row(
         label: '${track.title}, ${track.artistName}, ${timeOf(track.length)}${track.liked ? ', ${Texts.playerLiked}' : ''}',
         current: current,
-        gone: track.gone,
+        track: track,
         onTap: onTap,
         onMenu: onMenu,
-        title: track.title,
         children: [
           const SizedBox(width: 12),
           SizedBox(
@@ -78,10 +77,9 @@ class CoverTrackRow extends StatelessWidget {
     builder: (context, current) => _Row(
       label: '${track.title}, ${track.artistName}, ${timeOf(track.length)}${track.liked ? ', ${Texts.playerLiked}' : ''}',
       current: current,
-      gone: track.gone,
+      track: track,
       onTap: onTap,
       onMenu: onMenu,
-      title: track.title,
       children: [
         const SizedBox(width: 12),
         SizedBox.square(
@@ -167,25 +165,20 @@ class _Titles extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({
-    required this.label,
-    required this.title,
-    required this.current,
-    required this.gone,
-    required this.onTap,
-    required this.onMenu,
-    required this.children,
-  });
-  final String label, title;
-  final bool current, gone;
+  const _Row({required this.label, required this.track, required this.current, required this.onTap, required this.onMenu, required this.children});
+  final String label;
+  final Track track;
+  final bool current;
   final VoidCallback onTap, onMenu;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 12),
-    child: Opacity(
-      opacity: gone ? Effects.offOpacity : 1,
+    // Pale when it cannot be played: its file is gone, or it is only on a server that is out of reach.
+    child: ValueListenableBuilder(
+      valueListenable: Music.of(context).away,
+      builder: (context, away, row) => Opacity(opacity: track.gone || (away && !track.here) ? Effects.offOpacity : 1, child: row),
       child: Row(
         children: [
           Expanded(
@@ -199,7 +192,7 @@ class _Row extends StatelessWidget {
               child: Row(children: children),
             ),
           ),
-          IconPress(SottoIcons.more, label: Texts.playerMoreFor(title), iconSize: 20, onTap: onMenu),
+          IconPress(SottoIcons.more, label: Texts.playerMoreFor(track.title), iconSize: 20, onTap: onMenu),
         ],
       ),
     ),

@@ -27,24 +27,25 @@ class _ProblemsState extends State<Problems> {
   /// Servers that have asked to sign in again. The user is told once per start.
   final _asked = <SourceType>{};
 
-  /// Whether the user knows that the server is gone. Once per loss is enough.
-  bool _toldGone = false;
+  /// When the user was last told that the server is gone. A queue that finds nothing it can play says so once, and a finger always gets an answer.
+  final _sinceGone = Stopwatch();
+  static const _once = Duration(seconds: 8);
+
+  /// Whether the user was told that downloads do not fit.
+  bool _toldFull = false;
 
   @override
   void initState() {
     super.initState();
     _events = _sotto.events.listen(_hear);
-    _music.away.addListener(_away);
-  }
-
-  void _away() {
-    if (!_music.away.value) _toldGone = false;
   }
 
   void _hear(Event e) {
     switch (e.type) {
       case EventType.scan || EventType.source when _sotto.scanState.problem == Problem.signIn:
         _signIn();
+      case EventType.downloads:
+        _download();
       case EventType.problem when e.kind == Kind.track:
         _track(e.problem, _sotto.track(e.id)?.title ?? '');
       case EventType.problem:
@@ -93,16 +94,24 @@ class _ProblemsState extends State<Problems> {
     }
   }
 
+  void _download() {
+    final full = _sotto.downloadState(Item.everything).problem == Problem.noSpace;
+    if (full && !_toldFull) _toasts.problem(Texts.downloadNoSpace);
+    _toldFull = full;
+  }
+
   String get _outputName => _sotto.output?.name ?? '';
 
   void _serverGone() {
-    if (_toldGone) return;
-    _toldGone = true;
+    if (_sinceGone.isRunning && _sinceGone.elapsed < _once) return;
+    _sinceGone
+      ..reset()
+      ..start();
     _toasts.problem(Texts.problemServerGone(_sotto.source.type.title), action: Texts.problemTryAgain, onAction: _tryAgain);
   }
 
   void _tryAgain() {
-    _toldGone = false;
+    _sinceGone.stop();
     _sotto
       ..scan()
       ..setPlaying(true);
@@ -120,7 +129,6 @@ class _ProblemsState extends State<Problems> {
 
   @override
   void dispose() {
-    _music.away.removeListener(_away);
     unawaited(_events.cancel());
     super.dispose();
   }

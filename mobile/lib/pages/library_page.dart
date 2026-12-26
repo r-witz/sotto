@@ -17,8 +17,10 @@ import '../widgets/fast_scroll.dart';
 import '../widgets/glyph.dart';
 import '../widgets/grids.dart';
 import '../widgets/menu.dart';
+import '../widgets/no_music.dart';
 import '../widgets/search_field.dart';
 import '../widgets/segments.dart';
+import '../widgets/status_buttons.dart';
 import 'order.dart';
 import 'page_frame.dart';
 
@@ -144,7 +146,7 @@ class _LibraryPageState extends State<LibraryPage> {
           builder: (context, answer) => PageFrame(
             title: Texts.navLibrary,
             head: [
-              SliverToBoxAdapter(child: PageHead.text(context, Texts.navLibrary)),
+              SliverToBoxAdapter(child: PageHead.text(context, Texts.navLibrary, actions: const [AwayButton(), SettingsButton()])),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(sizes.pageMargin, 16, sizes.pageMargin, 0),
@@ -161,8 +163,10 @@ class _LibraryPageState extends State<LibraryPage> {
             places: shelf == Shelf.playlists || answer.rows.isEmpty ? null : _places(context, answer.rows, order.sort),
             slivers: [
               switch (answer.rows) {
-                _ when answer.empty && shelf != Shelf.playlists => const SliverToBoxAdapter(
-                  child: Empty(title: Texts.scanEmptyLibrary, detail: Texts.scanEmptyLibraryDetail),
+                _ when answer.empty && shelf != Shelf.playlists => SliverToBoxAdapter(
+                  child: OnceMusic(
+                    page: (_) => const Empty(title: Texts.scanEmptyLibrary, detail: Texts.scanEmptyLibraryDetail),
+                  ),
                 ),
                 Rows(isEmpty: true) => SliverToBoxAdapter(
                   child: Empty(

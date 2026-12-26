@@ -81,6 +81,8 @@ class _SottoAppState extends State<SottoApp> {
                 valueListenable: music.source,
                 builder: (context, source, _) => AnimatedSwitcher(
                   duration: Motion.fadeOf(context, Times.pageFade),
+                  // The old one stays below until the new one covers it, so that nothing gets dark in between.
+                  switchOutCurve: const Threshold(0),
                   child: music.sotto.source.type == SourceType.none ? const WelcomePage() : const Shell(),
                 ),
               ),

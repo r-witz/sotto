@@ -11,7 +11,9 @@ import '../design/styles.dart';
 import '../music/beat.dart';
 import '../music/music.dart';
 import '../shared/texts.dart';
+import '../widgets/bars.dart';
 import '../widgets/fade_edges.dart';
+import '../widgets/late.dart';
 import '../widgets/press.dart';
 import '../widgets/words.dart';
 
@@ -34,7 +36,15 @@ class LyricsView extends StatelessWidget {
     builder: (context, answer) {
       final (lyrics, some) = answer;
       if (lyrics != null) return _Lines(key: ValueKey(track), lyrics: lyrics);
-      if (some) return const SizedBox.expand(); // it takes a moment
+      if (some) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(24, 46, 24, 0),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: Late(waiting: true, builder: (context, late) => late ? Bars.waiting(size: 20, color: context.palette.text2) : const SizedBox()),
+          ),
+        );
+      }
       return Padding(
         padding: const EdgeInsets.fromLTRB(24, 46, 24, 0),
         child: Align(

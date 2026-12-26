@@ -44,7 +44,7 @@ class SoundPart extends StatelessWidget {
             // Every output has an equaliser of its own.
             child: SettingsSection(
               title: Texts.settingsEqualiser,
-              detail: choice ? output?.title ?? '' : '',
+              detail: choice ? output?.name ?? '' : '',
               gap: 0,
               child: Equaliser(key: ValueKey(output?.id)),
             ),

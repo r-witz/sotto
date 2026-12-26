@@ -136,7 +136,8 @@ class _ThemePainter extends CustomPainter {
       ..drawRRect(bar, Paint()..color = dark ? const Color(0xff29292e) : const Color(0xffffffff))
       ..drawRRect(
         RRect.fromRectAndRadius(Rect.fromLTWH(bar.left + bar.width * .06, bar.top - 1, bar.width * .42, 3), const Radius.circular(2)),
-        Paint()..color = accent,
+        // Without a cover the accent is black or white, whichever the theme of the app does not have as its page.
+        Paint()..color = HSVColor.fromColor(accent).saturation == 0 ? Color(dark ? 0xffffffff : 0xff0a0a0c) : accent,
       );
   }
 

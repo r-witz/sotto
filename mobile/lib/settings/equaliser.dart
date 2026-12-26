@@ -230,7 +230,7 @@ class _KnobState extends State<_Knob> {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: palette.text, width: sizes.focusWidth),
+                    border: Border.all(color: context.accent.line, width: sizes.focusWidth),
                   ),
                 ),
               ),

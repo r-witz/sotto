@@ -6,6 +6,7 @@ import '../design/styles.dart';
 import '../shared/texts.dart';
 import 'bars.dart';
 import 'glyph.dart';
+import 'late.dart';
 import 'press.dart';
 import 'words.dart';
 
@@ -173,9 +174,12 @@ class MainButton extends StatelessWidget {
 
 /// The large round play button of the full player.
 class PlayButton extends StatelessWidget {
-  const PlayButton({required this.icon, required this.label, required this.onTap, super.key});
+  const PlayButton({required this.icon, required this.label, required this.onTap, this.waiting = false, super.key});
   final IconShape icon;
   final String label;
+
+  /// Moving bars take the place of the icon when this takes long. The button still works.
+  final bool waiting;
   final VoidCallback? onTap;
 
   @override
@@ -191,7 +195,11 @@ class PlayButton extends StatelessWidget {
       child: SizedBox.square(
         dimension: sizes.nowPlay,
         child: Center(
-          child: Glyph(icon, size: sizes.nowPlayIcon, color: context.accent.onFill),
+          child: Late(
+            waiting: waiting,
+            builder: (context, late) =>
+                late ? Bars.waiting(size: 24, color: context.accent.onFill) : Glyph(icon, size: sizes.nowPlayIcon, color: context.accent.onFill),
+          ),
         ),
       ),
     ),

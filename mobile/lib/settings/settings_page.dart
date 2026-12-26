@@ -29,7 +29,7 @@ class _SettingsPageState extends State<SettingsPage> {
     slivers: [
       SliverToBoxAdapter(
         child: Padding(
-          padding: EdgeInsets.fromLTRB(sizes.pageMargin, sizes.pageTop + 1, sizes.pageMargin, 15),
+          padding: EdgeInsets.fromLTRB(sizes.pageMargin, PageFrame.bar + 15, sizes.pageMargin, 15),
           child: Semantics(header: true, child: Words(Texts.settingsTitle, types.pageTitle, color: context.palette.text)),
         ),
       ),

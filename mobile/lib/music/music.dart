@@ -6,7 +6,9 @@ import 'package:sotto/flutter.dart';
 import 'beat.dart';
 import 'connection.dart';
 import 'device.dart';
+import 'first_scan.dart';
 import 'looks.dart';
+import 'sources.dart';
 
 /// The library as the interface sees it: the binding, plus what many widgets watch at the same time.
 ///
@@ -33,6 +35,9 @@ final class Music {
 
   /// Whether the server has been out of reach for some time.
   late final away = Connection(sotto);
+
+  /// Whether there is music to show yet.
+  late final stock = FirstScan(sotto);
 
   /// Whether the app can be seen. Nothing may tick while it cannot.
   final visible = ValueNotifier<bool>(true);
@@ -62,15 +67,22 @@ final class Music {
       case EventType.track:
         player.value = sotto.player;
         track.value = _track();
-      case EventType.likes || EventType.library:
+      case EventType.likes:
+        track.value = _track();
+      case EventType.library:
+        stock.look();
         track.value = _track();
       case EventType.covers:
         looks.forget(e.id);
         track.value = _track();
       case EventType.scan:
         away.look();
+        stock.look();
       case EventType.source:
+        // A source that was signed out leaves the others.
+        if (sotto.source.type == SourceType.none) sotto.useKnown();
         away.look();
+        stock.startAgain();
         looks.forget(0);
         player.value = sotto.player;
         track.value = _track();
@@ -83,6 +95,7 @@ final class Music {
     unawaited(_hearing.cancel());
     _life.dispose();
     away.dispose();
+    stock.dispose();
     beat.dispose();
     waiting.dispose();
     sotto.close();
@@ -114,9 +127,14 @@ class Ask<T> extends StatefulWidget {
 }
 
 class _AskState<T> extends State<Ask<T>> {
-  late final Sotto _sotto = Music.of(context).sotto;
+  late final Music _music = Music.of(context);
+  late final Sotto _sotto = _music.sotto;
   late final StreamSubscription<Event> _events;
   late T _answer = widget.read(_sotto);
+  bool _late = false;
+
+  /// What the library could show when it was read last.
+  late Stock _stock = _music.stock.value;
 
   @override
   void initState() {
@@ -126,9 +144,18 @@ class _AskState<T> extends State<Ask<T>> {
 
   void _hear(Event e) {
     // After a change of the source this widget goes away in the next frame, and must not read with its old id.
-    if (e.type == EventType.source || !widget.when.contains(e.type)) return;
+    if (e.type == EventType.source) return;
+    // What the first scan finds joins the lists when it has ended.
+    final found = e.type == EventType.scan && _late && !_music.stock.running;
+    if (!found && !widget.when.contains(e.type)) return;
+    if (e.type == EventType.library && _music.stock.running && _stock == Stock.music) {
+      _late = true;
+      return;
+    }
+    if (found) _late = false;
+    _stock = _music.stock.value;
     final about = widget.about;
-    if (about != null && !e.isAbout(about)) return;
+    if (!found && about != null && !e.isAbout(about)) return;
     final answer = widget.read(_sotto);
     if (answer != _answer) setState(() => _answer = answer);
   }

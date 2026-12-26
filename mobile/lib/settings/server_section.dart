@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:sotto/sotto.dart' show EventType, Problem, Source, SourceType;
+import 'package:sotto/sotto.dart' show EventType, Item, Problem, Source, SourceType;
 
 import '../design/palette.dart';
 import '../design/styles.dart';
@@ -24,8 +24,13 @@ class ServerSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Ask(
-    when: const {EventType.scan, EventType.signIn},
-    read: (sotto) => (source: sotto.source, signedOut: sotto.scanState.problem == Problem.signIn, unreadable: sotto.scanState.unreadable),
+    when: const {EventType.scan, EventType.signIn, EventType.downloads},
+    read: (sotto) => (
+      source: sotto.source,
+      signedOut: sotto.scanState.problem == Problem.signIn,
+      unreadable: sotto.scanState.unreadable,
+      downloads: sotto.downloadState(Item.everything),
+    ),
     builder: (context, now) => now.source.type == SourceType.none
         ? const SizedBox()
         : SettingsSection(
@@ -53,6 +58,18 @@ class ServerSection extends StatelessWidget {
                           )
                         : SmallButton(Texts.signInSignOut, onTap: () => _signOut(context, now.source)),
                   ),
+                  if (now.downloads.tracks > 0)
+                    CardRow(
+                      icon: const IconTile(SottoIcons.download),
+                      title: Texts.downloadTitle,
+                      detail: switch (now.downloads.problem) {
+                        Problem.noSpace => Texts.downloadNoSpace,
+                        _ when now.downloads.running => Texts.downloadProgress(now.downloads.done, now.downloads.tracks),
+                        Problem.ok => Texts.downloadWaiting,
+                        _ => Texts.downloadFailed,
+                      },
+                      danger: now.downloads.problem != Problem.ok,
+                    ),
                   if (now.unreadable > 0) UnreadableRow(now.unreadable),
                 ],
               ),
