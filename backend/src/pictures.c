@@ -21,6 +21,9 @@
 // Milliseconds after a token was refused. After a few refusals, Navidrome lets nobody in for a while, not even someone who signs in again.
 #define TRY_LATER 300000
 #define NONE UINT16_MAX
+// Milliseconds that a picture stays after it was made or asked for, whatever keep_bytes says. An app that asks ahead while it scrolls asks again in
+// every frame: without this, the pictures would push each other out and be made again and again.
+#define HOLD 250
 
 // Fetches at once. More would queue in front of the music, and could not be taken back once their covers have scrolled past.
 #define FETCHES 4
@@ -40,10 +43,11 @@ typedef struct so_wish {
     u32 what;
     so_state state;
     i32 problem;
-    double failed_at;
+    double failed_at, seen;     // seen: when it was last asked for or made
     so_block *block;
     so_original *original;
     bool quiet;             // the source has changed: ready is not called
+    bool taken;             // the picture was given to somebody
     u32 renewed;            // so_pictures.renewed when the fetch was decided
     u16 before, after;      // in the list of all entries
     u16 next;               // the next entry with the same hash
@@ -63,7 +67,7 @@ struct so_pictures {
     u32 wanted, later, fetches, cleared;
     // Counts the calls of so_pictures_again. When a fetch was decided before the last one, a refusal of it does not count.
     u32 renewed;
-    size_t bytes, most_bytes;
+    size_t bytes, keep_bytes, most_bytes;
 };
 
 static char *copy_text(const char *text) {
@@ -131,8 +135,22 @@ static u16 oldest(so_pictures *p, so_state state) {
     while (i != NONE && (state == FREE ? p->wishes[i].state == MAKING || p->wishes[i].state == FETCHING : p->wishes[i].state != state)) i = p->wishes[i].before;
     return i;
 }
-// Frees the ready pictures used longest ago until the rest fit in most_bytes. The first entry of the list always stays.
-static void trim(so_pictures *p) { for (u16 i; p->bytes > p->most_bytes && (i = oldest(p, READY)) != NONE && i != p->first;) give_up(p, i); }
+// Frees the ready pictures used longest ago until the rest fit in keep_bytes. Those of the last moment stay as long as all fit in most_bytes, and the
+// first entry of the list always does. Without threads, whoever asks takes the picture in the same step, so only those that nobody has taken stay. Returns
+// after how many milliseconds there is more to free; -1: nothing.
+static i32 trim(so_pictures *p) {
+    i32 wait = -1;
+    double now = so_now();
+    for (u16 i = p->last, before; p->bytes > p->keep_bytes && i != p->first; i = before) {
+        so_wish *w = &p->wishes[i];
+        before = w->before;
+        if (w->state != READY) continue;
+        double left = w->seen + HOLD - now;
+        if (left <= 0 || p->bytes > p->most_bytes || (w->taken && !p->threads_wanted)) give_up(p, i);
+        else if (wait < 0) wait = (i32)left + 1;
+    }
+    return wait;
+}
 
 // ---- Making pictures. Called without the lock ----
 typedef struct so_open { const so_pictures_env *env; void *file; } so_open;
@@ -272,7 +290,8 @@ bool so_pictures_step(so_pictures *p) {
         w->renewed = p->renewed;
     } else {
         w->problem = r;
-        w->failed_at = r ? so_now() : 0;
+        w->seen = so_now();
+        w->failed_at = r ? w->seen : 0;
         change(p, w, r ? FAILED : READY);
         if (!r) { w->block = b; p->bytes += b->bytes; b = NULL; }
     }
@@ -299,7 +318,7 @@ static void run(void *user) {
     for (;;) {
         while (so_pictures_step(p)) {}
         so_lock(&p->lock);
-        while (!p->stop && !p->wanted && !(p->later && p->fetches < FETCHES)) so_cond_wait(&p->more, &p->lock, -1);
+        while (!p->stop && !p->wanted && !(p->later && p->fetches < FETCHES)) so_cond_wait(&p->more, &p->lock, trim(p));
         bool stop = p->stop;
         so_unlock(&p->lock);
         if (stop) return;
@@ -315,6 +334,7 @@ static so_wish *wish(so_pictures *p, const so_picture_ask *ask, u32 what, bool *
         so_wish *w = &p->wishes[i];
         take_out(p, i);
         put_first(p, i);
+        w->seen = so_now();
         w->quiet = false;
         // Two albums share this picture. If it is not finished yet, both have to be told: cover 0.
         if (w->ask.cover != ask->cover) w->ask.cover = w->state == READY || w->state == FAILED ? ask->cover : 0;
@@ -354,6 +374,7 @@ static i32 ask_for(so_pictures *p, const so_picture_ask *ask, u32 what, so_wish 
     so_lock(&p->lock);
     so_wish *w = *out = wish(p, ask, what, &dropped);
     i32 r = !w ? SOTTO_NO_MEMORY : w->state == READY ? 1 : w->state == FAILED ? w->problem : 0;
+    if (r == 1) w->taken = true;
     p->missed |= dropped;
     if (r != 1) so_unlock(&p->lock);
     return r;
@@ -486,11 +507,12 @@ void so_pictures_clear(so_pictures *p) {
     if (p->env.cache) so_cache_clear(p->env.cache); // what cannot be deleted now is not given out, and is deleted by a later call
 }
 
-so_pictures *so_pictures_new(const so_pictures_env *env, u32 threads, size_t most_bytes) {
+so_pictures *so_pictures_new(const so_pictures_env *env, u32 threads, size_t keep_bytes, size_t most_bytes) {
     so_pictures *p = so_alloc(1, sizeof *p);
     if (!p) return NULL;
     p->env = *env;
-    p->most_bytes = most_bytes;
+    p->keep_bytes = keep_bytes;
+    p->most_bytes = SO_MAX(keep_bytes, most_bytes);
     p->threads_wanted = SO_MIN(threads, (u32)SO_LEN(p->threads));
     p->first = p->last = NONE;
     for (u32 i = 0; i < ENTRIES; i++) { p->bucket[i] = NONE; p->wishes[i].next = i + 1 < ENTRIES ? (u16)(i + 1) : NONE; }

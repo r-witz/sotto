@@ -799,7 +799,7 @@ static i32 open_all(sotto *s) {
     so_free(folder);
     so_pictures_env pictures = { s, s->files, s->host.user, s->cache, picture_ready, picture_fetch };
     u32 threads = s->manual ? 0 : s->threads ? s->threads : SO_MIN(so_cpu_count(), SO_PICTURE_THREADS);
-    if (!(s->pictures = so_pictures_new(&pictures, threads, SO_PICTURE_MEMORY))) return SOTTO_NO_MEMORY;
+    if (!(s->pictures = so_pictures_new(&pictures, threads, (size_t)s->picture_memory, SO_PICTURE_MEMORY))) return SOTTO_NO_MEMORY;
 
     so_forget_rest(s);
     const char *source = so_get_setting(s, 's', "source", NULL);
@@ -857,6 +857,7 @@ SOTTO_API int32_t sotto_open(const sotto_config *config, sotto **out) {
     s->silent = c.silent != 0;
     s->threads = c.threads > 0 ? (u32)c.threads : 0;
     s->cache_bytes = c.cache_bytes ? c.cache_bytes : 1u << 30;
+    s->picture_memory = c.picture_memory ? SO_MIN(c.picture_memory, (u64)(SIZE_MAX / 2)) : SO_PICTURE_MEMORY;
     s->sign_in_state.code = s->sign_in_state.link = "";
     s->data_folder = so_file_absolute(c.data_folder);
     s->cache_folder = c.cache_folder && *c.cache_folder ? so_file_absolute(c.cache_folder) : s->data_folder ? so_join(s->data_folder, "cache") : NULL;

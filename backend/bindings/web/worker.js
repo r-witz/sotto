@@ -46,7 +46,7 @@ function hostOf(memory) { // the JavaScript functions that src/sotto_web.c impor
     secret_set: (key, value) => secret((all) => all.set(native.peek(key), native.peek(value))),
   } };
 }
-async function open({ program, ffmpeg, layout, folder, device, cacheBytes }) {
+async function open({ program, ffmpeg, layout, folder, device, cacheBytes, pictureMemory }) {
   const [module, table, opened] = await Promise.all([load({ program, ffmpeg, imports: hostOf }), fetch(layout).then((r) => r.json()), openDisk(folder)]);
   disk = opened;
   files.use(disk);
@@ -56,7 +56,7 @@ async function open({ program, ffmpeg, layout, folder, device, cacheBytes }) {
   V = table.values;
   if (!(out = x.malloc(ROOM))) throw new Problem(NO_MEMORY);
   // Called directly, because it is not part of sotto.h and so not in the table.
-  check(x.sotto_web_open(native.put('/data/keep'), native.put('/data/cache'), native.put(device), BigInt(cacheBytes), out));
+  check(x.sotto_web_open(native.put('/data/keep'), native.put('/data/cache'), native.put(device), BigInt(cacheBytes), BigInt(pictureMemory), out));
   s = native.view.getUint32(out, true);
   native.done();
   output = new Output(await sound, module, 'sotto_web_render', s, soon);

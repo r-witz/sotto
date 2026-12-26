@@ -221,12 +221,12 @@ static void play(void *user) {
     for (u32 i = 0; i < 8; i++) { if (held[i].held) CHECK(so_l32(held[i].rgba) == so_l32(held[i].rgba + 4)); sotto_free_picture(&held[i]); }
 }
 
-static void with_threads(u32 rounds) {
+static void with_threads(u32 rounds, size_t keep_bytes) {
     static world w;
     memset(&w, 0, sizeof w);
     so_mutex_init(&w.lock); so_cond_init(&w.more);
     so_pictures_env env = { &w, &files, NULL, &cache, ready, fetch };
-    w.p = so_pictures_new(&env, 3, 32 << 20);
+    w.p = so_pictures_new(&env, 3, keep_bytes, 32 << 20);
     so_thread t[4], s;
     player me[4];
     CHECK(so_thread_start(&s, server, &w, "server", SO_PRIORITY_NORMAL));
@@ -254,12 +254,19 @@ static void by_hand(void) {
     memset(cache.at, 0, sizeof cache.at);
     so_mutex_init(&w.lock); so_cond_init(&w.more);
     so_pictures_env env = { &w, &files, NULL, &cache, ready, fetch };
-    w.p = so_pictures_new(&env, 0, 1 << 20);
+    w.p = so_pictures_new(&env, 0, 1 << 20, 16 << 20);
     // The last picture asked for is decoded first.
     ask_one(w.p, 1, 1, NULL); ask_one(w.p, 3, 1, NULL); ask_one(w.p, 5, 1, NULL); ask_one(w.p, 1, 1, NULL);
     CHECK(so_pictures_step(w.p) && w.ready[1] == 1 && so_pictures_step(w.p) && w.ready[5] == 1 && so_pictures_step(w.p) && w.ready[3] == 1 &&
         !so_pictures_step(w.p));
     CHECK(ask_one(w.p, 1, 1, NULL) == 1);
+    // More pictures than there is room for: they stay until they are taken, and then for a new one.
+    for (u32 i = 0; i < 3; i++) ask_one(w.p, 11 + i * 4, 3, NULL);
+    while (so_pictures_step(w.p)) {}
+    for (u32 i = 0; i < 3; i++) CHECK(ask_one(w.p, 11 + i * 4, 3, NULL) == 1, "%u", i);
+    ask_one(w.p, 31, 3, NULL);
+    so_pictures_step(w.p);
+    CHECK(ask_one(w.p, 31, 3, NULL) == 1 && !ask_one(w.p, 11, 3, NULL) && so_pictures_step(w.p));
     // Too many requests: those that are dropped are told.
     for (u32 i = 0; i < 200; i++) ask_one(w.p, 100 + i, 0, NULL);
     CHECK(!w.all);
@@ -313,12 +320,39 @@ static void by_hand(void) {
     so_mutex_free(&w.lock); so_cond_free(&w.more);
 }
 
+// An app that asks ahead in every frame, for more than keep_bytes. Each picture is made once, and the memory is freed afterwards although nobody asks.
+static void ahead(void) {
+    static world w;
+    memset(&w, 0, sizeof w);
+    memset(cache.at, 0, sizeof cache.at);
+    so_mutex_init(&w.lock); so_cond_init(&w.more);
+    so_pictures_env env = { &w, &files, NULL, &cache, ready, fetch };
+    w.p = so_pictures_new(&env, 2, 100000, 8 << 20);
+    u32 times = 0, there = 0;
+    for (u32 frame = 0; frame < 60; frame++) {
+        there = 0;
+        for (u32 i = 0; i < 30; i++) there += ask_one(w.p, 801 + i * 4, 2, NULL) == 1; // 40 KB each
+        usleep(10000);
+    }
+    so_lock(&w.lock);
+    for (u32 i = 0; i < 30; i++) times += w.ready[801 + i * 4];
+    so_unlock(&w.lock);
+    CHECK(there == 30 && times < 45, "%u there, made %u times", there, times); // 30, if this computer never stops for a quarter of a second
+    usleep(800000);
+    there = 0;
+    for (u32 i = 30; i--;) there += ask_one(w.p, 801 + i * 4, 2, NULL) == 1;
+    CHECK(there >= 1 && there <= 2, "%u are still in memory", there);
+    so_pictures_free(w.p);
+    so_mutex_free(&w.lock); so_cond_free(&w.more);
+}
+
 int main(int argc, char **argv) {
     u32 rounds = argc > 1 ? (u32)atoi(argv[1]) : 3000;
     so_mutex_init(&cache.lock);
     by_hand();
-    with_threads(rounds);
+    ahead();
+    with_threads(rounds, 32 << 20);
     failing = 20;
-    with_threads(rounds);
+    with_threads(rounds, 1 << 20);
     return test_end("pictures");
 }

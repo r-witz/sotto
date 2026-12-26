@@ -137,7 +137,7 @@ struct sotto {
     const char *device_id;
     bool manual, silent;
     u32 threads;
-    u64 cache_bytes;
+    u64 cache_bytes, picture_memory;
     so_cache *cache;
     so_pictures *pictures;
     so_player *player;

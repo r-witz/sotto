@@ -27,8 +27,18 @@ final class Sotto implements Finalizable {
   /// - [cacheFolder] holds what may be deleted at any time. By default it is inside [dataFolder].
   /// - [deviceName] is the name that servers show for this device.
   /// - [cacheBytes] limits the size of [cacheFolder]. 0 stands for 1 GB.
+  /// - [pictureMemory] limits the memory, in bytes, for pictures that were made and may be asked for again. 0 stands for 24 MB on phones and 64 MB
+  ///   elsewhere. An app that keeps the covers it draws, as Flutter's image cache does, needs 8 MB.
   /// - [silent] opens no sound card, but time passes as if music played. For tests.
-  factory Sotto.open({required String dataFolder, String? cacheFolder, String? deviceName, int cacheBytes = 0, int threads = 0, bool silent = false}) =>
+  factory Sotto.open({
+    required String dataFolder,
+    String? cacheFolder,
+    String? deviceName,
+    int cacheBytes = 0,
+    int pictureMemory = 0,
+    int threads = 0,
+    bool silent = false,
+  }) =>
       using((a) {
         final port = RawReceivePort();
         final config = a<sotto_config>(), out = a<Pointer<sotto_dart>>();
@@ -41,7 +51,8 @@ final class Sotto implements Finalizable {
           ..manual = 0
           ..threads = threads
           ..silent = silent ? 1 : 0
-          ..cache_bytes = cacheBytes;
+          ..cache_bytes = cacheBytes
+          ..picture_memory = pictureMemory;
         final problem = Problem.of(sotto_dart_open(config, NativeApi.postCObject.cast(), port.sendPort.nativePort, out));
         if (problem != Problem.ok) {
           port.close();

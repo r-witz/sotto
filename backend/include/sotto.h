@@ -149,6 +149,9 @@ typedef struct sotto_config {
     int32_t threads;             // for scans and pictures; 0: chosen for this processor
     int32_t silent;              // 1: never opens a sound card, but time passes as if music played (for tests)
     uint64_t cache_bytes;        // the most that cache_folder may hold, without downloads; 0: 1 GB
+    // How much memory covers may take that are kept in case you ask for them again; 0: 64 MB, on phones 24 MB. What was
+    // asked for just now stays a moment longer. An app that keeps the covers it draws needs far less: docs/measurements.md.
+    uint64_t picture_memory;
 } sotto_config;
 
 // Fails with

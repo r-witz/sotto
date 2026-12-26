@@ -83,6 +83,8 @@ pub struct Config {
     pub silent: bool,
     /// Limits the size of `cache_folder`. 0 stands for 1 GB.
     pub cache_bytes: u64,
+    /// Limits the memory for pictures that were made and may be asked for again. 0 stands for 64 MB. An app that keeps the covers it draws needs 8 MB.
+    pub picture_memory: u64,
     /// Where the tokens of servers are stored. `None` stores them in a file that only its owner can read.
     pub secrets: Option<Box<dyn Secrets>>,
 }
@@ -201,6 +203,7 @@ impl Library {
         let c = sys::sotto_config {
             size: size_of::<sys::sotto_config>() as u32, data_folder: data.as_ptr(), cache_folder: cache.as_ref().map_or(null(), |c| c.as_ptr()), device_name: device.as_ptr(),
             host: &calls, manual: 0, threads: i32::try_from(config.threads).unwrap_or(i32::MAX), silent: config.silent.into(), cache_bytes: config.cache_bytes,
+            picture_memory: config.picture_memory,
         };
         let mut raw = null_mut();
         // SAFETY: everything that c points to lives until this returns, and the host behind `user` until sotto_close: see Open.

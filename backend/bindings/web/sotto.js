@@ -44,11 +44,11 @@ export class Sotto {
   // Rejects with a SottoError: IN_USE when another tab has the library open, NOT_ALLOWED when the browser gives this page no storage.
   static async open({
     program = new URL('../../zig-out/wasm32/sotto.wasm', import.meta.url), ffmpeg = new URL('../../zig-out/wasm32/aeffmpeg.wasm', import.meta.url),
-    layout = new URL('../../include/sotto.wasm32.json', import.meta.url), folder = 'sotto', device = 'Browser', cacheBytes = 0, sound = {},
+    layout = new URL('../../include/sotto.wasm32.json', import.meta.url), folder = 'sotto', device = 'Browser', cacheBytes = 0, pictureMemory = 0, sound = {},
   } = {}) {
     const sotto = new Sotto(folder, sound);
     try {
-      Object.assign(sotto, await sotto.ask('open', { program: String(program), ffmpeg: String(ffmpeg), layout: String(layout), folder, device, cacheBytes }));
+      Object.assign(sotto, await sotto.ask('open', { program: String(program), ffmpeg: String(ffmpeg), layout: String(layout), folder, device, cacheBytes, pictureMemory }));
       sotto.persisted = await navigator.storage.persisted().catch(() => false);
       await sotto.openFolders();
     } catch (e) { sotto.end('it was not opened'); throw e; }

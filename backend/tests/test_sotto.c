@@ -18,10 +18,11 @@ static const char *at(const char *name) {
     return p[i];
 }
 
+static u64 picture_memory; // for the next open_it
 static sotto *open_it(front *f, const char *data, const sotto_files *files, bool manual) {
     sotto_host host = { .user = f, .wake = front_wake, .files = files };
     if (f->fake) { host.http = fake_http; host.http_cancel = fake_cancel; host.secret_get = fake_secret; host.secret_set = fake_keep_secret; }
-    sotto_config c = { .size = sizeof c, .data_folder = data, .host = &host, .silent = 1, .manual = manual };
+    sotto_config c = { .size = sizeof c, .data_folder = data, .host = &host, .silent = 1, .manual = manual, .picture_memory = picture_memory };
     sotto *s = NULL;
     f->woken = false; // discard what the previous one still had to say
     i32 r = sotto_open(&c, &s);
@@ -972,6 +973,18 @@ static void by_hand(void) {
     CHECK(
         wait == -1 && !scanning(s) && count_of(s, SOTTO_TRACK) == before - 1, "%d, scanning %d, %u of %u", wait, scanning(s), count_of(s, SOTTO_TRACK), before);
     sotto_close(s);
+    // With hardly any memory for pictures, one that was taken goes when the next one is made.
+    for (picture_memory = 0; picture_memory < 2; picture_memory++) {
+        s = open_it(&f, at("data 4"), NULL, true);
+        for (i32 side = 80; side <= 90; side += 10) {
+            for (tries = 0; sotto_get_cover(s, a.cover, side, &p) == 0 && ++tries < 1000;) sotto_pump(s, 4);
+            sotto_free_picture(&p);
+        }
+        CHECK(sotto_get_cover(s, a.cover, 80, &p) == !picture_memory);
+        sotto_free_picture(&p);
+        sotto_close(s);
+    }
+    picture_memory = 0;
 }
 
 // ---- Accounts: signing out deletes what the library made for them, and nothing else ----
@@ -1924,7 +1937,7 @@ int main(int argc, char **argv) {
     part(only, "moved", moved_or_deleted, 12);
     part(only, "covers", covers_change, 29);
     part(only, "refused", covers_refused, 47);
-    part(only, "hand", by_hand, 130);
+    part(only, "hand", by_hand, 134);
     part(only, "progress", progress, 0);
     part(only, "source", change_of_source, 370);
     part(only, "twice", asked_twice, 400);

@@ -134,6 +134,8 @@ export interface Options {
   device?: string;
   /** Limits the space for pictures and streamed music. 0 stands for 1 GB. */
   cacheBytes?: number;
+  /** Limits the memory, in bytes, for pictures that were made and may be asked for again. 0 stands for 64 MB. A page that keeps its ImageBitmaps needs 8 MB. */
+  pictureMemory?: number;
   /** Options for SoundPage in page.js. In onopen you can connect more nodes, for example an AnalyserNode. */
   sound?: { onopen?(context: AudioContext, node: AudioWorkletNode): void | Promise<void> };
 }

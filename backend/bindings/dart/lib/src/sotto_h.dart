@@ -54,6 +54,8 @@ final class sotto_config extends Struct {
   external int silent;
   @Uint64()
   external int cache_bytes;
+  @Uint64()
+  external int picture_memory;
 }
 
 final class sotto_event extends Struct {

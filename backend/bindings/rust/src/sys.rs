@@ -76,6 +76,7 @@ pub struct sotto_config {
     pub threads: i32,
     pub silent: i32,
     pub cache_bytes: u64,
+    pub picture_memory: u64,
 }
 pub const SOTTO_EVENT_NONE: i32 = 0;
 pub const SOTTO_EVENT_SOURCE: i32 = 1;

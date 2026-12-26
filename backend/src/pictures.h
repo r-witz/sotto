@@ -29,7 +29,8 @@ typedef struct so_pictures_env {
 
 typedef struct so_pictures so_pictures;
 // threads 0: nothing is made until so_pictures_step is called.
-so_pictures *so_pictures_new(const so_pictures_env *env, u32 threads, size_t most_bytes);
+// keep_bytes: how much memory the pictures may take. most_bytes: the same for a moment, with those that were just asked for.
+so_pictures *so_pictures_new(const so_pictures_env *env, u32 threads, size_t keep_bytes, size_t most_bytes);
 void so_pictures_free(so_pictures *p);                       // pictures that a caller still holds stay valid
 // These three never wait for a picture. They return 1 when it is ready, 0 when it is not ready yet, or a problem. What
 // is ready is returned within microseconds.
