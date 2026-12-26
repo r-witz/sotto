@@ -82,7 +82,7 @@ pub fn track_menu(track: TrackId, shown: Shown, at: Bounds<Pixels>, cx: &App) ->
         move |_, cx| like(track, !liked, cx),
     );
     let mut big = vec![like.on(liked), playlists::add_entry(track.into(), at)];
-    big.extend(download(track.into(), cx));
+    big.extend(download(track.into(), title.clone(), cx));
     let menu = Menu::new(texts::player_more_for(&title)).part(head).part(Part::Big(big));
     let mut menu = queue_entries(menu, track.into(), title.clone());
     if let Some(album) = album.filter(|_| shown != Shown::Album) {
@@ -129,7 +129,7 @@ pub fn artist_name(name: &str) -> SharedString {
 fn thing(item: Item, picture: Picture, title: SharedString, detail: SharedString, at: Bounds<Pixels>, cx: &App) -> Menu {
     let pinned = Music::library(cx).pins().iter().any(|pin| pin == item);
     let mut big = vec![pin(item, title.clone(), pinned), playlists::add_entry(item, at)];
-    big.extend(download(item, cx));
+    big.extend(download(item, title.clone(), cx));
     let menu = Menu::new(texts::player_more_for(&title)).part(Part::Head { picture, title: title.clone(), detail }).part(Part::Big(big));
     queue_entries(menu, item, title)
 }
@@ -161,19 +161,24 @@ fn pin(item: Item, title: SharedString, pinned: bool) -> Entry {
 }
 
 /// Keeps something on this device, or removes it. Only servers need that.
-fn download(item: Item, cx: &App) -> Option<Entry> {
+fn download(item: Item, title: SharedString, cx: &App) -> Option<Entry> {
     let library = Music::library(cx);
     if !library.source().can_download {
         return None;
     }
     let state = library.download_state(item);
     let here = state.tracks > 0 && state.done == state.tracks;
-    let text = if here { texts::menu_downloaded() } else { texts::menu_download() };
+    let text = match (here, state.running) {
+        (true, _) => texts::menu_downloaded().to_owned(),
+        (_, true) => texts::download_progress(state.done.into(), state.tracks.into()),
+        _ => texts::menu_download().to_owned(),
+    };
+    // While it is still on the way, this stops it.
+    let had = here || state.running;
     let entry = Entry::new(if here { icons::DOWNLOADED } else { icons::DOWNLOAD }, text, move |_, cx| {
-        let change = Music::library(cx).download(item, !here);
-        if here {
-            say(texts::message_removed_from_device(), change, cx);
-        }
+        let change = Music::library(cx).download(item, !had);
+        let text = if had { texts::message_removed_from_device().to_owned() } else { texts::message_downloading(&title) };
+        say(text, change, cx);
     });
     Some(entry.on(here))
 }

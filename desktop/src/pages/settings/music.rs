@@ -6,7 +6,7 @@ use crate::sign_in::SignInDialog;
 use crate::sources;
 use crate::theme::{Theme, Typed};
 use crate::ui::{ChoiceRow, Dialog, IconButton, Look, Overlays, TextButton, control, empty_box, group, icon_box};
-use gpui::{AnyElement, App, Context, IntoElement, Render, Role, SharedString, Task, Window, div, prelude::*, px};
+use gpui::{AnyElement, App, Context, Div, IntoElement, Render, Role, SharedString, Task, Window, div, prelude::*, px};
 use sotto::{Event, Filter, Item, Problem, Sort, Source, TrackId};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -33,7 +33,7 @@ impl MusicSettings {
                 }
                 cx.notify();
             }
-            Event::SignIn => cx.notify(),
+            Event::SignIn | Event::Downloads(_) => cx.notify(),
             _ => {}
         })
         .detach();
@@ -177,39 +177,58 @@ impl MusicSettings {
     }
 
     fn server(&self, server: Source, theme: &Theme, cx: &mut Context<SettingsPage>) -> AnyElement {
-        let sizes = theme.sizes;
         let state = Music::library(cx).source();
         let name = SharedString::from(if state.user.is_empty() { state.name } else { state.user }.to_owned());
         let offline = Health::offline(cx);
-        let detail = SharedString::from(if offline { texts::source_no_connection() } else { sources::short(state.address) }.to_owned());
         // Its message goes away after some seconds, and signing out would delete the downloads.
         let refused = Music::library(cx).scan_state().problem == Some(Problem::SIGN_IN);
-        let words = div().flex_1().min_w_0().child(div().truncate().typed(theme.types.setting_row).child(name)).child(
-            div()
-                .truncate()
-                .typed(theme.types.setting_detail)
-                .text_color(if offline { theme.colours.danger } else { theme.colours.text2 })
-                .child(detail),
-        );
-        let row = div()
-            .h(px(sizes.source_row))
-            .flex()
-            .items_center()
-            .gap(px(14.))
-            .child(icon_box(icons::ARTIST, sizes.source_icon, sizes.source_icon_radius, theme))
-            .child(words)
+        let detail = match (refused, offline) {
+            (true, _) => texts::problem_sign_in_again(sources::name(server)),
+            (_, true) => texts::source_no_connection().to_owned(),
+            _ => sources::short(state.address).to_owned(),
+        };
+        let account = line(icons::ARTIST, name, detail, refused || offline, theme)
             .children(refused.then(|| {
                 TextButton::new("sign-in", texts::sign_in_sign_in(), Look::Small).action(move |_, window, cx| SignInDialog::open(server, window, cx))
             }))
             .child(TextButton::new("sign-out", texts::sign_in_sign_out(), Look::Small).action(move |_, window, cx| ask(server, window, cx)));
-        let again = refused.then(|| {
-            let text = SharedString::from(texts::problem_sign_in_again(sources::name(server)));
-            let line = div().id("refused").role(Role::Status).aria_label(text.clone()).h(px(44.)).flex().items_center();
-            line.typed(theme.types.setting_detail).text_color(theme.colours.danger).child(text)
-        });
-        let list = card(theme).child(self.head(theme, cx)).child(row).children(again).children(self.unreadable(theme, cx));
+        let list = card(theme).child(self.head(theme, cx)).child(account).children(downloads(theme, cx)).children(self.unreadable(theme, cx));
         section(sources::name(server), list, theme).into_any_element()
     }
+}
+
+/// A line of the card of a server: a picture and two lines of text.
+fn line(icon: &'static str, title: impl Into<SharedString>, detail: String, bad: bool, theme: &Theme) -> Div {
+    let sizes = theme.sizes;
+    let words = div().flex_1().min_w_0().child(div().truncate().typed(theme.types.setting_row).child(title.into())).child(
+        div()
+            .truncate()
+            .typed(theme.types.setting_detail)
+            .text_color(if bad { theme.colours.danger } else { theme.colours.text2 })
+            .child(SharedString::from(detail)),
+    );
+    div()
+        .h(px(sizes.source_row))
+        .flex()
+        .items_center()
+        .gap(px(14.))
+        .child(icon_box(icon, sizes.source_icon, sizes.source_icon_radius, theme))
+        .child(words)
+}
+
+/// What is on its way to this computer, or why it is not.
+fn downloads(theme: &Theme, cx: &App) -> Option<AnyElement> {
+    let now = Music::library(cx).download_state(Item::Everything);
+    if !now.running && now.problem.is_none() {
+        return None;
+    }
+    let title = if now.running { texts::download_running() } else { texts::download_failed() };
+    let detail = match now.problem {
+        Some(Problem::NO_SPACE) => texts::download_no_space().to_owned(),
+        _ => texts::download_progress(now.done.into(), now.tracks.into()),
+    };
+    let label = format!("{title}, {detail}");
+    Some(line(icons::DOWNLOAD, title, detail, !now.running, theme).id("downloads").role(Role::Status).aria_label(label).into_any_element())
 }
 
 fn tracks(cx: &App) -> usize {
