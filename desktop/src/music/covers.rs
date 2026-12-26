@@ -1,0 +1,174 @@
+//! Covers at the size they are drawn, kept while they are of use.
+//!
+//! A cover is asked for in device pixels. The library decodes and scales it on its own threads and sends
+//! [`Event::Picture`](sotto::Event::Picture) when it is ready; then exactly the views that wait for it are drawn again.
+use gpui::{App, EntityId, ImageFrame, RenderImage};
+use sotto::{CoverId, Sotto};
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
+use std::sync::Arc;
+use std::task::Poll;
+use std::time::Duration;
+
+/// How much memory the pictures may take that are not on screen, in bytes. About three screens full of covers.
+const KEEP: usize = 24 << 20;
+
+pub struct Covers {
+    sotto: Sotto,
+    held: RefCell<HashMap<(CoverId, u32), Held>>,
+    waiting: RefCell<HashMap<CoverId, Vec<EntityId>>>,
+    bytes: Cell<usize>,
+    /// Counts the drawn frames, to know what was not used for the longest time.
+    clock: Cell<u64>,
+    /// The frame in which each view was drawn for the last time.
+    views: RefCell<HashMap<EntityId, u64>>,
+}
+
+struct Held {
+    /// `None` when the picture cannot be read.
+    image: Option<Arc<RenderImage>>,
+    bytes: usize,
+    /// The views that drew it, and in which frame.
+    used: Vec<(EntityId, u64)>,
+}
+
+impl Held {
+    fn mark(&mut self, view: EntityId, frame: u64) {
+        match self.used.iter_mut().find(|(id, _)| *id == view) {
+            Some(used) => used.1 = frame,
+            None => self.used.push((view, frame)),
+        }
+    }
+    fn last_used(&self) -> u64 {
+        self.used.iter().map(|(_, frame)| *frame).max().unwrap_or(0)
+    }
+}
+
+impl Covers {
+    pub fn new(sotto: Sotto) -> Self {
+        Self { sotto, held: RefCell::default(), waiting: RefCell::default(), bytes: Cell::new(0), clock: Cell::new(0), views: RefCell::default() }
+    }
+
+    /// The cover with sides of at most `side` device pixels. Until it is ready the same cover in another size, if there is one.
+    /// `view` is drawn again when it is.
+    pub fn get(&self, cover: CoverId, side: u32, view: EntityId) -> Option<Arc<RenderImage>> {
+        let mut held = self.held.borrow_mut();
+        let now = self.clock.get();
+        self.views.borrow_mut().insert(view, now);
+        if let Some(found) = held.get_mut(&(cover, side)) {
+            found.mark(view, now);
+            return found.image.clone();
+        }
+        match self.sotto.cover(cover, side) {
+            Poll::Ready(picture) => {
+                let image = picture.ok().and_then(|p| image(p.width(), p.height(), p.rgba()));
+                let bytes = image.as_ref().map_or(0, |image| image.as_bytes(0).map_or(0, <[u8]>::len));
+                self.bytes.set(self.bytes.get() + bytes);
+                held.insert((cover, side), Held { image: image.clone(), bytes, used: vec![(view, now)] });
+                image
+            }
+            Poll::Pending => {
+                let mut waiting = self.waiting.borrow_mut();
+                let views = waiting.entry(cover).or_default();
+                if !views.contains(&view) {
+                    views.push(view);
+                }
+                let other = held.iter_mut().filter(|((id, _), held)| *id == cover && held.image.is_some()).max_by_key(|((_, side), _)| *side);
+                other.and_then(|(_, other)| {
+                    other.mark(view, now);
+                    other.image.clone()
+                })
+            }
+        }
+    }
+
+    /// Asks for a cover that will be needed soon, so that it is there when it scrolls into view.
+    pub fn prepare(&self, cover: CoverId, side: u32) {
+        if !self.held.borrow().contains_key(&(cover, side)) {
+            // The answer waits in the cache of the library.
+            let _ = self.sotto.cover(cover, side);
+        }
+    }
+
+    /// A picture is ready: draws the views that wait for it. `None` stands for all of them.
+    pub fn arrived(&self, cover: Option<CoverId>, cx: &mut App) {
+        let mut waiting = self.waiting.borrow_mut();
+        let views: Vec<EntityId> = match cover {
+            Some(cover) => waiting.remove(&cover).unwrap_or_default(),
+            None => waiting.drain().flat_map(|(_, views)| views).collect(),
+        };
+        drop(waiting);
+        for view in views {
+            cx.notify(view);
+        }
+    }
+
+    /// The library has a different picture for a cover: forgets the old one.
+    pub fn changed(&self, cover: Option<CoverId>, cx: &mut App) {
+        let gone: Vec<Held> = self.held.borrow_mut().extract_if(|(id, _), _| cover.is_none_or(|cover| cover == *id)).map(|(_, held)| held).collect();
+        self.drop_all(gone, cx);
+        cx.refresh_windows();
+    }
+
+    /// Starts a new frame, and once in a while gives memory back.
+    pub fn next_frame(&self, cx: &mut App) {
+        let now = self.clock.get() + 1;
+        self.clock.set(now);
+        if self.bytes.get() <= KEEP {
+            return;
+        }
+        let mut held = self.held.borrow_mut();
+        let views = self.views.borrow();
+        // A view that is not drawn again still shows the pictures of its last frame. They stay, even above the limit.
+        let shown = |held: &Held| held.used.iter().any(|(view, frame)| views.get(view) == Some(frame));
+        let mut old: Vec<_> = held.iter().filter(|(_, held)| !shown(held)).map(|(key, held)| (held.last_used(), *key)).collect();
+        old.sort_unstable();
+        let mut bytes = self.bytes.get();
+        let mut gone = Vec::new();
+        for (_, key) in old {
+            // Goes well below the limit, so that this does not happen again in the next frame.
+            if bytes <= KEEP * 3 / 4 {
+                break;
+            }
+            if let Some(held) = held.remove(&key) {
+                bytes -= held.bytes;
+                gone.push(held);
+            }
+        }
+        drop((held, views));
+        if !gone.is_empty() {
+            self.drop_all(gone, cx);
+        }
+    }
+
+    /// A view is gone: nothing of it is on screen any more.
+    pub fn forget(&self, view: EntityId) {
+        self.views.borrow_mut().remove(&view);
+    }
+
+    /// Removes pictures from the graphics card too, which nobody else does.
+    fn drop_all(&self, gone: Vec<Held>, cx: &mut App) {
+        self.bytes.set(self.bytes.get() - gone.iter().map(|held| held.bytes).sum::<usize>());
+        let images: Vec<_> = gone.into_iter().filter_map(|held| held.image).collect();
+        cx.defer(move |cx| {
+            for image in images {
+                cx.drop_image(image, None);
+            }
+        });
+    }
+
+    /// The memory of all pictures now, in bytes.
+    pub fn bytes(&self) -> usize {
+        self.bytes.get()
+    }
+}
+
+/// A picture for GPUI, from RGBA pixels.
+pub fn image(width: u32, height: u32, rgba: &[u8]) -> Option<Arc<RenderImage>> {
+    let mut pixels = rgba.to_vec();
+    for pixel in pixels.chunks_exact_mut(4) {
+        pixel.swap(0, 2);
+    }
+    let frame = ImageFrame::from_bgra(width, height, pixels, Duration::ZERO).ok()?;
+    Some(Arc::new(RenderImage::from_frames([frame])))
+}

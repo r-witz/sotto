@@ -1,0 +1,269 @@
+//! What lies on top of the page: one menu and one message.
+use super::menu::Menu;
+use super::motion::{Glide, ease, settle};
+use crate::shared::texts;
+use crate::shared::tokens::durations;
+use crate::theme::{Theme, Typed, shadows};
+use gpui::{
+    App, Bounds, Context, Entity, FocusHandle, Global, KeyDownEvent, MouseButton, Pixels, Render, Role, SharedString, Task, Window, canvas, div,
+    prelude::*, px,
+};
+use std::cell::Cell;
+use std::rc::Rc;
+use std::time::Duration;
+
+/// The gap between a button and its menu, and between a menu and the edge of the window.
+const GAP: Pixels = px(6.);
+const EDGE: Pixels = px(12.);
+
+type Undo = Rc<dyn Fn(&mut Window, &mut App)>;
+
+pub struct Overlays {
+    menu: Option<Open>,
+    message: Option<Message>,
+    message_shown: Glide,
+}
+
+struct Open {
+    menu: Menu,
+    at: Bounds<Pixels>,
+    marked: Option<usize>,
+    focus: FocusHandle,
+    /// What had the focus before, to give it back.
+    before: Option<FocusHandle>,
+    shown: Glide,
+    /// Measured in the first frame, to find out where the menu fits.
+    height: Rc<Cell<Option<Pixels>>>,
+}
+
+struct Message {
+    text: SharedString,
+    undo: Option<Undo>,
+    _gone: Task<()>,
+}
+
+struct Handle(Entity<Overlays>);
+impl Global for Handle {}
+
+impl Overlays {
+    pub fn init(cx: &mut App) -> Entity<Overlays> {
+        let overlays = cx.new(|_| Overlays { menu: None, message: None, message_shown: Glide::new(0.) });
+        cx.set_global(Handle(overlays.clone()));
+        overlays
+    }
+
+    pub fn entity(cx: &App) -> Entity<Overlays> {
+        cx.global::<Handle>().0.clone()
+    }
+
+    /// Opens a menu next to `at`: below it, or above it when there is more room. A second click on the same button closes it.
+    pub fn open(menu: Menu, at: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
+        let keyboard = window.last_input_was_keyboard();
+        let overlays = cx.global::<Handle>().0.clone();
+        overlays.update(cx, |overlays, cx| {
+            let focus = cx.focus_handle();
+            let before = overlays.menu.take().and_then(|open| open.before).or_else(|| window.focused(cx));
+            window.focus(&focus, cx);
+            let mut shown = Glide::new(0.);
+            shown.go(1., durations::MENU, settle, cx);
+            overlays.menu = Some(Open { menu, at, marked: keyboard.then_some(0), focus, before, shown, height: Rc::default() });
+            cx.notify();
+        });
+    }
+
+    /// Closes the menu. True when one was open.
+    pub fn close(window: &mut Window, cx: &mut App) -> bool {
+        let overlays = cx.global::<Handle>().0.clone();
+        overlays.update(cx, |overlays, cx| {
+            let Some(open) = overlays.menu.take() else { return false };
+            match open.before {
+                Some(before) => window.focus(&before, cx),
+                None => window.blur(cx),
+            }
+            cx.notify();
+            true
+        })
+    }
+
+    pub fn is_open(cx: &App) -> bool {
+        cx.global::<Handle>().0.read(cx).menu.is_some()
+    }
+
+    /// Shows a short message, with "Undo" when there is something to take back.
+    pub fn say(text: impl Into<SharedString>, undo: Option<Undo>, cx: &mut App) {
+        let text = text.into();
+        cx.global::<Handle>().0.clone().update(cx, |overlays, cx| {
+            let time = if undo.is_some() { durations::TOAST_LONG } else { durations::TOAST_SHORT };
+            let gone = cx.spawn(async move |this, cx| {
+                cx.background_executor().timer(Duration::from_millis(time)).await;
+                let _ = this.update(cx, Self::hide);
+            });
+            overlays.message = Some(Message { text, undo, _gone: gone });
+            overlays.message_shown.go(1., durations::TOAST_IN, settle, cx);
+            cx.notify();
+        });
+    }
+
+    fn hide(&mut self, cx: &mut Context<Self>) {
+        self.message_shown.go(0., durations::TOAST_FADE, ease, cx);
+        cx.notify();
+    }
+
+    fn key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(open) = &mut self.menu else { return };
+        let count = open.menu.entries().len();
+        let to = |marked: usize| Some(marked % count.max(1));
+        match event.keystroke.key.as_str() {
+            "down" | "right" => open.marked = to(open.marked.map_or(0, |marked| marked + 1)),
+            "up" | "left" => open.marked = to(open.marked.map_or(count.saturating_sub(1), |marked| marked + count - 1)),
+            "home" => open.marked = Some(0),
+            "end" => open.marked = count.checked_sub(1),
+            "tab" => {
+                let step = if event.keystroke.modifiers.shift { count - 1 } else { 1 };
+                open.marked = to(open.marked.map_or(0, |marked| marked + step));
+            }
+            "enter" | "space" => {
+                let choose = open.marked.and_then(|marked| open.menu.entries().get(marked).map(|entry| entry.choose.clone()));
+                if let Some(choose) = choose {
+                    let window_handle = window.window_handle();
+                    cx.defer(move |cx| {
+                        let _ = window_handle.update(cx, |_, window, cx| {
+                            Self::close(window, cx);
+                            choose(window, cx);
+                        });
+                    });
+                }
+            }
+            "escape" => {
+                let window_handle = window.window_handle();
+                cx.defer(move |cx| {
+                    let _ = window_handle.update(cx, |_, window, cx| Self::close(window, cx));
+                });
+            }
+            _ => {}
+        }
+        // No key reaches the page while a menu is open.
+        cx.stop_propagation();
+        cx.notify();
+    }
+
+    fn draw_menu(open: &Open, this: &Entity<Self>, theme: &Theme, window: &mut Window) -> impl IntoElement {
+        let view = window.viewport_size();
+        let shown = open.shown.draw(window);
+        let height = open.height.get();
+        let below = open.at.bottom() + GAP;
+        let above = open.at.top() - GAP;
+        let left = open.at.left().min(view.width - px(open.menu.width) - EDGE).max(EDGE);
+        let top = match height {
+            Some(height) if below + height > view.height - EDGE && above > view.height - below => (above - height).max(EDGE),
+            Some(height) => below.min(view.height - EDGE - height).max(EDGE),
+            None => below,
+        };
+        let measured = open.height.clone();
+        let marks = this.clone();
+        let mark = move |marked: Option<usize>, cx: &mut App| {
+            marks.update(cx, |overlays, cx| {
+                if let Some(open) = &mut overlays.menu {
+                    open.marked = marked;
+                    cx.notify();
+                }
+            });
+        };
+        let parts = open.menu.draw(open.marked, theme, mark, |window, cx| {
+            Self::close(window, cx);
+        });
+        let keys = this.clone();
+        div()
+            .id("menu")
+            .role(Role::Menu)
+            .aria_label(open.menu.label.clone())
+            .track_focus(&open.focus)
+            .on_key_down(move |event, window, cx| keys.update(cx, |overlays, cx| overlays.key(event, window, cx)))
+            .occlude()
+            .on_mouse_down_out(|_, window, cx| {
+                Self::close(window, cx);
+            })
+            .absolute()
+            .left(left)
+            .top(top)
+            .w(px(open.menu.width))
+            .max_h(view.height - EDGE * 2.)
+            .overflow_y_scroll()
+            .p(px(theme.sizes.menu_padding))
+            .rounded(px(theme.sizes.menu_radius))
+            .bg(theme.colours.sheet)
+            .shadow(shadows(theme.colours.shadow_menu))
+            .text_color(theme.colours.text)
+            // Nothing is seen of the frame that measures the height.
+            .opacity(if height.is_some() { shown } else { 0. })
+            .child(
+                canvas(
+                    move |bounds, window, _| {
+                        let height = bounds.size.height;
+                        if measured.replace(Some(height)) != Some(height) {
+                            window.request_animation_frame();
+                        }
+                    },
+                    |_, (), _, _| {},
+                )
+                .absolute()
+                .top_0()
+                .left_0()
+                .size_full(),
+            )
+            .children(parts)
+    }
+
+    fn draw_message(message: &Message, shown: f32, rise: f32, theme: &Theme) -> impl IntoElement {
+        let undo = message.undo.clone().map(|undo| {
+            div()
+                .id("undo")
+                .role(Role::Button)
+                .aria_label(texts::message_undo())
+                .cursor_pointer()
+                .typed(theme.types.toast_action)
+                .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+                .on_click(move |_, window, cx| {
+                    cx.global::<Handle>().0.clone().update(cx, |overlays, cx| overlays.hide(cx));
+                    undo(window, cx);
+                })
+                .child(texts::message_undo())
+        });
+        div().absolute().left_0().right_0().bottom(px(theme.sizes.toast_bottom - 16. * (1. - rise))).flex().justify_center().opacity(shown).child(
+            div()
+                .id("message")
+                .role(Role::Status)
+                .aria_label(message.text.clone())
+                .occlude()
+                .h(px(theme.sizes.toast))
+                .max_w(gpui::relative(0.8))
+                .px(px(theme.sizes.toast_padding))
+                .rounded(px(theme.sizes.toast_radius))
+                .bg(theme.colours.text)
+                .text_color(theme.colours.page)
+                .flex()
+                .items_center()
+                .gap(px(16.))
+                .typed(theme.types.toast)
+                .child(div().min_w_0().truncate().child(message.text.clone()))
+                .children(undo),
+        )
+    }
+}
+
+impl Render for Overlays {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let theme = Theme::get(cx);
+        let this = cx.entity();
+        let shown = self.message_shown.draw(window);
+        if shown == 0. && self.message_shown.target() == 0. {
+            self.message = None;
+        }
+        // It comes up from below, but goes away in its place.
+        let rise = if self.message_shown.target() == 0. { 1. } else { shown };
+        div()
+            .size_full()
+            .children(self.message.as_ref().map(|message| Self::draw_message(message, shown.min(1.), rise, &theme)))
+            .children(self.menu.as_ref().map(|open| Self::draw_menu(open, &this, &theme, window)))
+    }
+}

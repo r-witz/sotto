@@ -1,0 +1,181 @@
+//! The frame of the app: the backdrop, the sidebar, the page, the player bar and what lies on top.
+mod backdrop;
+mod player_bar;
+mod sidebar;
+mod volume;
+
+use crate::music::Music;
+use crate::router::{Route, Router};
+use crate::theme::{Accent, Theme};
+use crate::ui::Overlays;
+use backdrop::Backdrop;
+use gpui::{App, Context, Entity, FocusHandle, IntoElement, KeyBinding, Render, Rgba, Role, StyleRefinement, Window, actions, div, prelude::*, px, rgb};
+use player_bar::PlayerBar;
+use sidebar::Sidebar;
+use sotto::{CoverId, Event, Look};
+use std::task::Poll;
+
+/// How far an arrow key moves within a track, in seconds.
+pub const SKIP: f64 = 10.;
+
+actions!(sotto, [Toggle, Next, Previous, Forward, Backward, FocusNext, FocusPrevious, PageBack, PageForward, Escape, Quit]);
+
+const KEYS: &str = "Sotto";
+
+pub fn bind_keys(cx: &mut App) {
+    let here = Some(KEYS);
+    cx.bind_keys([
+        KeyBinding::new("space", Toggle, here),
+        KeyBinding::new("n", Next, here),
+        KeyBinding::new("p", Previous, here),
+        KeyBinding::new("right", Forward, here),
+        KeyBinding::new("left", Backward, here),
+        KeyBinding::new("tab", FocusNext, here),
+        KeyBinding::new("shift-tab", FocusPrevious, here),
+        KeyBinding::new(if cfg!(target_os = "macos") { "cmd-[" } else { "alt-left" }, PageBack, here),
+        KeyBinding::new(if cfg!(target_os = "macos") { "cmd-]" } else { "alt-right" }, PageForward, here),
+        KeyBinding::new("escape", Escape, here),
+        KeyBinding::new(if cfg!(target_os = "macos") { "cmd-q" } else { "ctrl-q" }, Quit, None),
+    ]);
+}
+
+pub struct Shell {
+    focus: FocusHandle,
+    router: Entity<Router>,
+    backdrop: Entity<Backdrop>,
+    sidebar: Entity<Sidebar>,
+    player: Entity<PlayerBar>,
+    overlays: Entity<Overlays>,
+    /// The cover and theme whose light is shown, or asked for.
+    lit: Option<(Option<CoverId>, bool)>,
+}
+
+impl Shell {
+    pub fn new(route: Route, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        Theme::fit(window.viewport_size().width, cx);
+        let router = Router::init(route, window, cx);
+        let focus = cx.focus_handle();
+        window.focus(&focus, cx);
+        cx.subscribe_in(&Music::entity(cx), window, |this, _, event, window, cx| match event {
+            Event::Track(_) | Event::Source | Event::Library => this.light(window, cx),
+            Event::Picture(cover) if this.lit.is_none() || cover.is_none() => this.light(window, cx),
+            Event::Picture(_) => {}
+            Event::Covers(_) => {
+                this.lit = None;
+                this.light(window, cx);
+            }
+            _ => {}
+        })
+        .detach();
+        cx.observe_in(&router, window, |this, _, window, cx| {
+            this.light(window, cx);
+            cx.notify();
+        })
+        .detach();
+        cx.observe_window_bounds(window, |this, window, cx| {
+            Theme::fit(window.viewport_size().width, cx);
+            this.backdrop.update(cx, |backdrop, cx| backdrop.fit(window, cx));
+        })
+        .detach();
+        cx.observe_window_appearance(window, |this, window, cx| {
+            if Theme::follow(window.appearance(), cx) {
+                this.light(window, cx);
+            }
+        })
+        .detach();
+        let mut shell = Self {
+            focus,
+            router,
+            backdrop: cx.new(|_| Backdrop::new(window)),
+            sidebar: cx.new(Sidebar::new),
+            player: cx.new(|cx| PlayerBar::new(window, cx)),
+            overlays: Overlays::entity(cx),
+            lit: None,
+        };
+        shell.light(window, cx);
+        shell
+    }
+
+    /// Takes the colours and the light of the page's cover. Pages without one take those of the track that plays.
+    fn light(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let own = match Router::route(cx) {
+            Route::Album(album) => Music::library(cx).row(album).and_then(|row| row.cover()),
+            _ => None,
+        };
+        let cover = own.or_else(|| Music::playing(cx).and_then(|playing| playing.cover));
+        let light = Theme::get(cx).light;
+        if self.lit == Some((cover, light)) {
+            return;
+        }
+        // Until the answer is there, the light stays as it is. The event for the picture asks again.
+        self.lit = None;
+        if let Poll::Ready(Ok(look)) = Music::library(cx).look(cover, light) {
+            self.lit = Some((cover, light));
+            Theme::tint(accent(&look), cx);
+            let theme = Theme::get(cx);
+            self.backdrop.update(cx, |backdrop, cx| backdrop.show(&look, &theme, window, cx));
+        }
+    }
+}
+
+fn accent(look: &Look) -> Accent {
+    let colour = |value: u32| -> Rgba { rgb(value) };
+    Accent { fill: colour(look.fill()), line: colour(look.line()), text: colour(look.text()), on_fill: colour(look.on_fill()) }
+}
+
+impl Render for Shell {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        Music::covers(cx).next_frame(cx);
+        let theme = Theme::get(cx);
+        let sizes = theme.sizes;
+        let full = || StyleRefinement::default().size_full();
+        let layer = || StyleRefinement::default().absolute().top_0().left_0().size_full();
+        let bar = StyleRefinement::default()
+            .absolute()
+            .left(px(sizes.bar_margin))
+            .right(px(sizes.bar_margin))
+            .bottom(px(sizes.bar_bottom))
+            .h(px(sizes.bar));
+        let _ = window;
+        div()
+            .id("sotto")
+            .role(Role::Application)
+            .key_context(KEYS)
+            .track_focus(&self.focus)
+            .on_action(|_: &Toggle, _, cx| Music::toggle(cx))
+            .on_action(|_: &Next, _, cx| Music::library(cx).next())
+            .on_action(|_: &Previous, _, cx| Music::library(cx).previous())
+            .on_action(|_: &Forward, _, cx| Music::skip(SKIP, cx))
+            .on_action(|_: &Backward, _, cx| Music::skip(-SKIP, cx))
+            .on_action(|_: &FocusNext, window, cx| window.focus_next(cx))
+            .on_action(|_: &FocusPrevious, window, cx| window.focus_prev(cx))
+            .on_action(|_: &PageBack, window, cx| Router::step(-1, window, cx))
+            .on_action(|_: &PageForward, window, cx| Router::step(1, window, cx))
+            .on_action(cx.listener(|this, _: &Escape, window, cx| window.focus(&this.focus, cx)))
+            .on_action(|_: &Quit, window, _| window.remove_window())
+            // The side buttons of a mouse.
+            .on_mouse_down(gpui::MouseButton::Navigate(gpui::NavigationDirection::Back), |_, window, cx| Router::step(-1, window, cx))
+            .on_mouse_down(gpui::MouseButton::Navigate(gpui::NavigationDirection::Forward), |_, window, cx| Router::step(1, window, cx))
+            .size_full()
+            .relative()
+            .bg(theme.colours.page)
+            .text_color(theme.colours.text)
+            .child(self.backdrop.clone().cached(layer()))
+            .child(
+                div()
+                    .size_full()
+                    .flex()
+                    .child(div().flex_none().w(px(sizes.sidebar)).h_full().child(self.sidebar.clone().cached(full())))
+                    .child(
+                        div()
+                            .relative()
+                            .flex_1()
+                            .min_w_0()
+                            .h_full()
+                            .child(self.router.read(cx).page().cached(full()))
+                            .child(self.player.clone().cached(bar)),
+                    ),
+            )
+            .child(div().absolute().top_0().left_0().size_full().child(self.overlays.clone()))
+    }
+}

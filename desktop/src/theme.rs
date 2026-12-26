@@ -1,0 +1,193 @@
+//! The look of the app now: colours, sizes and type of the shared design, and the accent colours of the cover.
+use crate::shared::tokens::{self, Shadow, Sizes, TypeStyle, Types};
+use gpui::{App, BoxShadow, FontFeatures, FontWeight, Global, Pixels, Rgba, Styled, WindowAppearance, px};
+use std::ops::Deref;
+use std::rc::Rc;
+use std::sync::LazyLock;
+
+/// The colours that come from a cover.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Accent {
+    /// The ground of the main button and of the liked tracks.
+    pub fill: Rgba,
+    /// Progress, hearts and other marks.
+    pub line: Rgba,
+    /// Text, such as the title of the track that plays.
+    pub text: Rgba,
+    /// What is written on `fill`.
+    pub on_fill: Rgba,
+}
+
+/// What the user chose in the settings.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Choice {
+    Light,
+    Dark,
+    /// The same as the system.
+    #[default]
+    System,
+}
+
+/// The width of the window decides about the layout.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Layout {
+    /// Up to 1040 px: the sidebar shows only icons.
+    Narrow,
+    Wide,
+}
+
+/// Everything a view needs to draw itself.
+#[derive(Clone, PartialEq)]
+pub struct Theme {
+    pub light: bool,
+    pub layout: Layout,
+    pub colours: &'static tokens::Theme,
+    pub sizes: &'static Sizes,
+    pub types: &'static Types,
+    pub accent: Accent,
+}
+
+struct Active {
+    theme: Rc<Theme>,
+    choice: Choice,
+}
+impl Global for Active {}
+
+impl Theme {
+    pub fn get(cx: &App) -> Rc<Theme> {
+        cx.global::<Active>().theme.clone()
+    }
+
+    pub fn init(choice: Choice, cx: &mut App) {
+        let light = choice.is_light(cx.window_appearance());
+        let theme = Rc::new(Theme {
+            light,
+            layout: Layout::Wide,
+            colours: colours(light),
+            sizes: &tokens::WIDE_SIZES,
+            types: &tokens::WIDE_TYPES,
+            accent: neutral(light),
+        });
+        cx.set_global(Active { theme, choice });
+    }
+
+    /// Follows the system when the user wants that. True when the theme is now a different one.
+    pub fn follow(appearance: WindowAppearance, cx: &mut App) -> bool {
+        let light = cx.global::<Active>().choice.is_light(appearance);
+        change(cx, |theme| {
+            if theme.light != light {
+                (theme.light, theme.colours, theme.accent) = (light, colours(light), neutral(light));
+            }
+        })
+    }
+
+    /// Chooses the layout for a window of this width. True when it is now a different one.
+    pub fn fit(width: Pixels, cx: &mut App) -> bool {
+        let layout = if width > px(tokens::NARROW_MAX) { Layout::Wide } else { Layout::Narrow };
+        change(cx, |theme| {
+            theme.layout = layout;
+            (theme.sizes, theme.types) = match layout {
+                Layout::Wide => (&tokens::WIDE_SIZES, &tokens::WIDE_TYPES),
+                Layout::Narrow => (&tokens::NARROW_SIZES, &tokens::NARROW_TYPES),
+            };
+        })
+    }
+
+    /// Takes over the colours of a cover.
+    pub fn tint(accent: Accent, cx: &mut App) -> bool {
+        change(cx, |theme| theme.accent = accent)
+    }
+}
+
+fn change(cx: &mut App, how: impl FnOnce(&mut Theme)) -> bool {
+    let mut theme = (*Theme::get(cx)).clone();
+    how(&mut theme);
+    if theme == *Theme::get(cx) {
+        return false;
+    }
+    cx.global_mut::<Active>().theme = Rc::new(theme);
+    cx.refresh_windows();
+    true
+}
+
+impl PartialEq for tokens::Theme {
+    /// There are only two, and both are static.
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self, other)
+    }
+}
+impl PartialEq for Sizes {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self, other)
+    }
+}
+impl PartialEq for Types {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self, other)
+    }
+}
+
+impl Choice {
+    fn is_light(self, system: WindowAppearance) -> bool {
+        match self {
+            Choice::Light => true,
+            Choice::Dark => false,
+            Choice::System => matches!(system, WindowAppearance::Light | WindowAppearance::VibrantLight),
+        }
+    }
+}
+
+fn colours(light: bool) -> &'static tokens::Theme {
+    if light { &tokens::LIGHT } else { &tokens::DARK }
+}
+
+/// The accent before the first cover is known.
+fn neutral(light: bool) -> Accent {
+    let theme = colours(light);
+    Accent { fill: theme.neutral_fill, line: theme.neutral_fill, text: theme.neutral_fill, on_fill: theme.neutral_on_fill }
+}
+
+/// A mix of two colours: `from` at 0, `to` at 1.
+pub fn mix(from: Rgba, to: Rgba, at: f32) -> Rgba {
+    let mix = |a: f32, b: f32| a + (b - a) * at;
+    let a = mix(from.a, to.a);
+    if a == 0. {
+        return Rgba { a, ..to };
+    }
+    // Weighted by opacity, so that a transparent colour does not bleed in.
+    let part = |x: f32, y: f32| mix(x * from.a, y * to.a) / a;
+    Rgba { r: part(from.r, to.r), g: part(from.g, to.g), b: part(from.b, to.b), a }
+}
+
+/// The same colour with less opacity.
+pub fn fade(colour: Rgba, by: f32) -> Rgba {
+    Rgba { a: colour.a * by, ..colour }
+}
+
+/// Shadows as GPUI draws them. It takes the standard deviation, which is half the blur of the design.
+pub fn shadows(list: &[Shadow]) -> Vec<BoxShadow> {
+    let shadow = |s: &Shadow| {
+        let shadow = BoxShadow::new(px(s.x), px(s.y), s.colour.into()).blur_radius(px(s.blur / 2.)).spread_radius(px(s.spread));
+        if s.inset { shadow.inset() } else { shadow }
+    };
+    list.iter().map(shadow).collect()
+}
+
+/// Digits of one width, so that a running time does not shake.
+static EQUAL_DIGITS: LazyLock<FontFeatures> = LazyLock::new(|| FontFeatures::new("tnum".parse().map(|tag| (tag, 1))));
+
+/// Text in a style of the design.
+pub trait Typed: Styled + Sized {
+    fn typed(self, style: TypeStyle) -> Self {
+        let text = self.font_family(style.family).text_size(px(style.size)).line_height(px(style.line_height)).font_weight(FontWeight(style.weight));
+        if style.tabular { text.font_features(EQUAL_DIGITS.clone()) } else { text }
+    }
+}
+impl<S: Styled> Typed for S {}
+
+impl Deref for Active {
+    type Target = Theme;
+    fn deref(&self) -> &Theme {
+        &self.theme
+    }
+}

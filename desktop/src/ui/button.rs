@@ -1,0 +1,202 @@
+//! Buttons: round ones with an icon, and the big one with a word.
+use super::control::{Action, control};
+use super::icon::{Icon, icon};
+use crate::shared::tokens::effects;
+use crate::theme::{Accent, Theme, Typed, fade, mix, shadows};
+use gpui::{
+    App, Bounds, ElementId, IntoElement, Pixels, RenderOnce, Rgba, Role, SharedString, Toggled, Window, div, prelude::*, px,
+};
+use std::rc::Rc;
+
+/// The ground of an icon button.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Ground {
+    /// Only visible under the pointer.
+    None,
+    /// Frosted, on top of a cover's light: the buttons next to "Play".
+    Frosted,
+    /// The play button of the player bar.
+    Play,
+}
+
+/// A round button with an icon.
+#[derive(IntoElement)]
+pub struct IconButton {
+    id: ElementId,
+    icon: Icon,
+    label: SharedString,
+    size: Pixels,
+    icon_size: Pixels,
+    ground: Ground,
+    on: Option<bool>,
+    filled: bool,
+    off: bool,
+    action: Option<Action>,
+}
+
+impl IconButton {
+    /// `label` is what a screen reader says.
+    pub fn new(id: impl Into<ElementId>, icon: Icon, label: impl Into<SharedString>) -> Self {
+        Self {
+            id: id.into(),
+            icon,
+            label: label.into(),
+            size: px(36.),
+            icon_size: px(20.),
+            ground: Ground::None,
+            on: None,
+            filled: false,
+            off: false,
+            action: None,
+        }
+    }
+    pub fn size(mut self, size: f32, icon: f32) -> Self {
+        (self.size, self.icon_size) = (px(size), px(icon));
+        self
+    }
+    pub fn ground(mut self, ground: Ground) -> Self {
+        self.ground = ground;
+        self
+    }
+    /// For a button that switches something on and off. It takes the accent colour while on.
+    pub fn on(mut self, on: bool) -> Self {
+        self.on = Some(on);
+        self
+    }
+    /// Dimmed and without effect.
+    pub fn off(mut self, off: bool) -> Self {
+        self.off = off;
+        self
+    }
+    /// The colour of the main text instead of the quieter one.
+    pub fn strong(mut self) -> Self {
+        self.filled = true;
+        self
+    }
+    pub fn action(mut self, action: impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static) -> Self {
+        self.action = Some(Rc::new(action));
+        self
+    }
+}
+
+impl RenderOnce for IconButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let theme = Theme::get(cx);
+        let state = control(self.id.clone(), window, cx);
+        let icon_scale = 1. - (1. - effects::ICON_PRESS_SCALE) * state.press;
+        let (scale, ground, colour) = match self.ground {
+            Ground::None => (icon_scale, fade(theme.colours.fill, state.hover), mix(theme.colours.text2, theme.colours.text, state.hover)),
+            Ground::Frosted => (icon_scale, theme.colours.round, theme.colours.text),
+            Ground::Play => {
+                let scale = 1. + (effects::PLAY_HOVER_SCALE - 1.) * state.hover - (effects::PLAY_HOVER_SCALE - effects::PLAY_PRESS_SCALE) * state.press;
+                let (ground, icon) = play_colours(&theme, state.hover);
+                (scale, ground, icon)
+            }
+        };
+        let colour = match self.on {
+            Some(true) => theme.accent.line,
+            _ if self.filled => theme.colours.text,
+            _ => colour,
+        };
+        let size = self.size * scale;
+        let mut circle = div()
+            .absolute()
+            .left((self.size - size) / 2.)
+            .top((self.size - size) / 2.)
+            .size(size)
+            .rounded_full()
+            .bg(ground)
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(icon(self.icon, self.icon_size * scale, colour));
+        if self.ground == Ground::Frosted {
+            circle = circle.shadow(shadows(theme.colours.shadow_round));
+        }
+        let mut root = div().id(self.id).relative().flex_none().size(self.size).role(Role::Button).aria_label(self.label);
+        if let Some(on) = self.on {
+            root = root.aria_toggled(if on { Toggled::True } else { Toggled::False });
+        }
+        if self.off {
+            return root.aria_disabled(true).opacity(effects::OFF_OPACITY).child(circle);
+        }
+        state.listen(root, self.action).child(circle).child(state.ring(self.size / 2., cx))
+    }
+}
+
+/// The big button in the accent colour.
+#[derive(IntoElement)]
+pub struct MainButton {
+    id: ElementId,
+    icon: Option<Icon>,
+    label: SharedString,
+    action: Option<Action>,
+}
+
+impl MainButton {
+    pub fn new(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Self {
+        Self { id: id.into(), icon: None, label: label.into(), action: None }
+    }
+    pub fn icon(mut self, icon: Icon) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+    pub fn action(mut self, action: impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static) -> Self {
+        self.action = Some(Rc::new(action));
+        self
+    }
+}
+
+impl RenderOnce for MainButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let theme = Theme::get(cx);
+        let state = control(self.id.clone(), window, cx);
+        let (height, radius) = (px(theme.sizes.main_button_height), px(theme.sizes.main_button_radius));
+        // Shrinks while pressed. The outer box keeps its size, so nothing around it moves.
+        let inset = height * (1. - effects::BUTTON_PRESS_SCALE) / 2. * state.press;
+        let fill = brighter(theme.accent.fill, 1. + (effects::MAIN_HOVER_BRIGHTNESS - 1.) * state.hover);
+        let root = div().id(self.id).relative().flex_none().h(height).role(Role::Button).aria_label(self.label.clone());
+        state
+            .listen(root, self.action)
+            .child(
+                div()
+                    .absolute()
+                    .top(inset)
+                    .bottom(inset)
+                    .left(inset * 2.)
+                    .right(inset * 2.)
+                    .rounded(radius)
+                    .bg(fill)
+                    .shadow(shadows(theme.colours.shadow_main_button)),
+            )
+            .child(
+                div()
+                    .relative()
+                    .h_full()
+                    .pl(px(24.))
+                    .pr(px(28.))
+                    .flex()
+                    .items_center()
+                    .gap(px(9.))
+                    .typed(theme.types.main_button)
+                    .text_color(theme.accent.on_fill)
+                    .children(self.icon.map(|name| icon(name, px(20.), theme.accent.on_fill)))
+                    .child(self.label),
+            )
+            .child(state.ring(radius, cx))
+    }
+}
+
+/// The ground and the icon of the play button in the player bar. It has the accent colour only on the light theme.
+fn play_colours(theme: &Theme, hover: f32) -> (Rgba, Rgba) {
+    let Accent { fill, on_fill, .. } = theme.accent;
+    if theme.light {
+        (brighter(fill, 1. + (effects::MAIN_HOVER_BRIGHTNESS - 1.) * hover), on_fill)
+    } else {
+        (mix(theme.colours.fill2, theme.colours.track, hover), theme.colours.text)
+    }
+}
+
+fn brighter(colour: Rgba, by: f32) -> Rgba {
+    Rgba { r: (colour.r * by).min(1.), g: (colour.g * by).min(1.), b: (colour.b * by).min(1.), a: colour.a }
+}

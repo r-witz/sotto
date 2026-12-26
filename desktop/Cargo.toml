@@ -1,0 +1,34 @@
+[package]
+name = "sotto-desktop"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "The desktop app of the Sotto music player"
+publish = false
+default-run = "sotto"
+
+[[bin]]
+name = "sotto"
+path = "src/main.rs"
+
+[dependencies]
+# Pinned to one revision, because it has a blur behind elements that no release has yet: see docs/decisions.md.
+gpui = { git = "https://github.com/zed-industries/gpui", rev = "8e37b98bb35a9961fbf341323298d80291c0b84b", default-features = false, features = ["font-kit", "wayland", "x11", "image"] }
+gpui_platform = { git = "https://github.com/zed-industries/gpui", rev = "8e37b98bb35a9961fbf341323298d80291c0b84b", default-features = false, features = ["font-kit", "wayland", "x11", "image"] }
+# Reads the grain, which is a PNG file.
+image = { version = "0.25", default-features = false, features = ["png"] }
+sotto = { path = "../backend/bindings/rust" }
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+panic = "abort"
+strip = true

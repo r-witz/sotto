@@ -1,0 +1,128 @@
+//! The sidebar: the pages, and the playlists.
+use crate::music::Music;
+use crate::router::{Moved, Route, Router};
+use crate::shared::{icons, texts};
+use crate::theme::{Layout, Theme, Typed, shadows};
+use crate::ui::{Icon, control, icon, mosaic};
+use gpui::{AnyElement, Bounds, Context, IntoElement, Pixels, Render, Role, SharedString, Window, div, prelude::*, px};
+use sotto::{CoverId, Event, Filter, Item, PlaylistId, Sort};
+use std::rc::Rc;
+
+pub struct Sidebar {
+    playlists: Vec<Playlist>,
+}
+
+struct Playlist {
+    id: PlaylistId,
+    title: SharedString,
+    /// `None` for the liked tracks.
+    covers: Option<Vec<CoverId>>,
+}
+
+impl Sidebar {
+    pub fn new(cx: &mut Context<Self>) -> Self {
+        cx.subscribe(&Music::entity(cx), |this, _, event, cx| {
+            if matches!(event, Event::Playlists(_) | Event::Source | Event::Library) {
+                this.playlists = read(cx);
+                cx.notify();
+            }
+        })
+        .detach();
+        cx.subscribe(&Router::entity(cx), |_, _, _: &Moved, cx| cx.notify()).detach();
+        Self { playlists: read(cx) }
+    }
+}
+
+fn read(cx: &Context<Sidebar>) -> Vec<Playlist> {
+    let library = Music::library(cx);
+    let ids = library.list::<PlaylistId>(Item::Everything, Sort::OWN, Filter::NONE, "");
+    let rows = library.rows(&ids);
+    let playlists = ids.iter().zip(rows.iter()).filter_map(|(&id, row)| {
+        let row = row?;
+        let liked = id == PlaylistId::LIKED;
+        Some(Playlist {
+            id,
+            title: if liked { texts::playlist_liked().into() } else { row.title().to_owned().into() },
+            covers: (!liked).then(|| row.covers().collect()),
+        })
+    });
+    playlists.collect()
+}
+
+/// One line of the sidebar.
+fn item(id: impl Into<SharedString>, title: SharedString, on: bool, height: f32, picture: impl FnOnce(&Theme, bool, &gpui::App) -> AnyElement, quiet: bool, route: Route, window: &mut Window, cx: &mut Context<Sidebar>) -> AnyElement {
+    let theme = Theme::get(cx);
+    let id: SharedString = id.into();
+    let state = control(gpui::ElementId::Name(id.clone()), window, cx);
+    let wide = theme.layout == Layout::Wide;
+    let text = if on || state.hover > 0.5 { theme.colours.text } else { theme.colours.text2 };
+    let style = match (quiet, on) {
+        (_, true) => theme.types.nav_item_on,
+        (true, false) => theme.types.nav_playlist,
+        (false, false) => theme.types.nav_item,
+    };
+    let row = div().id(gpui::ElementId::Name(id)).relative().flex_none().h(px(height)).role(Role::Button).aria_label(title.clone()).aria_selected(on);
+    let row = if wide { row.w_full().px(px(10.)) } else { row.w(px(44.)).justify_center() };
+    state
+        .listen(row, Some(Rc::new(move |_: Bounds<Pixels>, window: &mut Window, cx: &mut gpui::App| Router::go(route, window, cx))))
+        .flex()
+        .items_center()
+        .gap(px(11.))
+        .rounded(px(theme.sizes.nav_item_radius))
+        .when(on, |row| row.bg(theme.colours.nav_on).shadow(shadows(theme.colours.shadow_nav_on)))
+        .typed(style)
+        .text_color(text)
+        .child(picture(&theme, on, cx))
+        .when(wide, |row| row.child(div().min_w_0().truncate().child(title)))
+        .child(state.ring(px(theme.sizes.nav_item_radius) - px(2.), cx))
+        .into_any_element()
+}
+
+fn page(name: &'static str, title: &'static str, picture: Icon, route: Route, window: &mut Window, cx: &mut Context<Sidebar>) -> AnyElement {
+    let theme = Theme::get(cx);
+    let on = Router::route(cx) == route;
+    let picture = move |theme: &Theme, on: bool, _: &gpui::App| {
+        icon(picture, px(theme.sizes.nav_icon), if on { theme.accent.line } else { theme.colours.text2 }).into_any_element()
+    };
+    item(name, title.into(), on, theme.sizes.nav_item, picture, false, route, window, cx)
+}
+
+impl Render for Sidebar {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let theme = Theme::get(cx);
+        let wide = theme.layout == Layout::Wide;
+        let mut column = div().id("sidebar").role(Role::Navigation).aria_label(texts::nav_main()).size_full().flex().flex_col();
+        column = if wide { column.pt(px(24.)).pr(px(12.)).pb(px(16.)).pl(px(16.)) } else { column.py(px(20.)).px(px(12.)).items_center() };
+        if wide {
+            let height = theme.sizes.logo_height;
+            let logo = icon(icons::WORDMARK, px(theme.sizes.logo_width), theme.colours.text).h(px(height));
+            column = column.child(div().ml(px(8.)).mb(px(22.)).flex_none().child(logo));
+        }
+        let home = page("nav-home", texts::nav_home(), icons::HOME, Route::Home, window, cx);
+        let library = page("nav-library", texts::nav_library(), icons::LIBRARY, Route::Library, window, cx);
+        column = column.child(home).child(library);
+        if wide && !self.playlists.is_empty() {
+            let here = Router::route(cx);
+            let rows: Vec<_> = self
+                .playlists
+                .iter()
+                .map(|playlist| {
+                    let covers = playlist.covers.clone();
+                    let picture = move |theme: &Theme, _: bool, cx: &gpui::App| {
+                        mosaic(covers.as_deref(), theme.sizes.nav_playlist_cover, theme.sizes.nav_playlist_cover_radius, cx).into_any_element()
+                    };
+                    let route = Route::Playlist(playlist.id);
+                    let id = format!("nav-playlist-{}", playlist.id.get());
+                    item(id, playlist.title.clone(), here == route, theme.sizes.nav_playlist, picture, true, route, window, cx)
+                })
+                .collect();
+            let heading = div().flex_none().mt(px(22.)).mx(px(10.)).mb(px(6.)).typed(theme.types.nav_heading).text_color(theme.colours.text3);
+            column = column
+                .child(heading.child(texts::nav_playlists()))
+                .child(div().id("playlists").flex_1().min_h_0().overflow_y_scroll().flex().flex_col().children(rows));
+        } else {
+            column = column.child(div().flex_1());
+        }
+        column.child(page("nav-settings", texts::nav_settings(), icons::SETTINGS, Route::Settings, window, cx))
+    }
+}
