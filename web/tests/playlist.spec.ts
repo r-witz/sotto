@@ -97,8 +97,9 @@ test('a track whose file is gone stays in the playlist, and says so when it is p
   cpSync(path.join(music, album), path.join(folder, album), { recursive: true });
   await page.goto('/albums');
   await choose(page, 'Choose a folder', folder);
-  await page.goto('/albums');
+  await page.getByRole('link', { name: 'Albums', exact: true }).click(); // the app shows Home then
   await page.locator('[data-index="0"] a').first().click();
+  await expect(rows(page)).toHaveCount(10); // all files are read
   await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Playlist' }).click();
   await page.getByRole('menuitem', { name: 'New playlist' }).click();
