@@ -3,17 +3,16 @@ import 'package:sotto/sotto.dart';
 
 import '../design/palette.dart';
 import '../design/shadow.dart';
-import '../design/styles.dart';
 import '../music/music.dart';
 import '../music/words.dart';
 import '../shared/texts.dart';
 import '../widgets/artwork.dart';
+import '../widgets/empty.dart';
 import '../widgets/glyph.dart';
 import '../widgets/item_row.dart';
 import '../widgets/layers.dart';
 import '../widgets/search_field.dart';
 import '../widgets/toast.dart';
-import '../widgets/words.dart';
 
 /// Lets the user choose what stands at the top of the home page.
 Future<void> choosePin(BuildContext context) => showDialogBox(context, title: Texts.pinTitle, builder: (context, _) => const _ChoosePin());
@@ -68,9 +67,8 @@ class _ChoosePinState extends State<_ChoosePin> {
           when: const {EventType.home},
           read: (sotto) => {...sotto.pins},
           builder: (context, pins) => _rows.isEmpty
-              ? Padding(
-                  padding: EdgeInsets.symmetric(horizontal: sizes.dialogPadding, vertical: 14),
-                  child: Words(Texts.pinNothingFound, types.body, color: context.palette.text2),
+              ? const SingleChildScrollView(
+                  child: Empty(title: Texts.pinNothingFound, detail: Texts.libraryTryFewerWords),
                 )
               : ListView.builder(
                   padding: EdgeInsets.fromLTRB(sizes.dialogPadding - ItemRow.inset, 0, sizes.dialogPadding - ItemRow.inset, 6),
