@@ -376,13 +376,14 @@ mod tests {
     #[test]
     fn a_track_that_was_found_plays() {
         let folder = Folder::new("play-found");
-        let cx = &mut app(Route::Search, &folder);
+        let cx = &mut app(Route::Artists, &folder);
         cx.simulate_resize(size(px(1440.), px(900.)));
         music(4, &folder, cx);
         cx.update(Search::show);
         cx.simulate_input("track");
         cx.run_until_parked();
-        double_click(point(px(800.), px(195.)), cx);
+        assert_eq!(cx.update(|_, cx| Search::text(cx)), "track");
+        double_click(point(px(800.), px(282.)), cx);
         wait(cx, |cx| Music::player(cx).track.is_some());
     }
 }

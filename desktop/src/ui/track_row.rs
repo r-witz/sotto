@@ -357,13 +357,15 @@ impl RenderOnce for TrackRow {
             .track_focus(&state.focus)
             .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
             .when(!editing, |row| {
-                state.menu(row, menu.clone()).on_mouse_down(MouseButton::Right, move |event, window, cx| {
-                    window.prevent_default();
-                    menu(Bounds::new(event.position, gpui::size(px(0.), px(0.))), window, cx);
-                })
-                // One click selects, two play.
-                .on_click(move |event, window, cx| if event.click_count() > 1 { double(window, cx) } else { select(window, cx) })
-                .on_a11y_action(AccessibleAction::Click, move |_, window, cx| spoken_play(window, cx))
+                state
+                    .menu(row, menu.clone())
+                    .on_mouse_down(MouseButton::Right, move |event, window, cx| {
+                        window.prevent_default();
+                        menu(Bounds::new(event.position, gpui::size(px(0.), px(0.))), window, cx);
+                    })
+                    // One click selects, two play.
+                    .on_click(move |event, window, cx| if event.click_count() > 1 { double(window, cx) } else { select(window, cx) })
+                    .on_a11y_action(AccessibleAction::Click, move |_, window, cx| spoken_play(window, cx))
             })
             .child(
                 div()

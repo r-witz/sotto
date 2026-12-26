@@ -3,10 +3,7 @@ use super::control::{Action, Press, control};
 use super::{Picture, Place, icon, marked};
 use crate::shared::icons;
 use crate::theme::{Theme, Typed, fade};
-use gpui::{
-    AnyElement, App, Bounds, ElementId, IntoElement, MouseButton, Pixels, RenderOnce, Role, SharedString, Window, div, prelude::*,
-    px,
-};
+use gpui::{AnyElement, App, Bounds, ElementId, IntoElement, MouseButton, Pixels, RenderOnce, Role, SharedString, Window, div, prelude::*, px};
 use std::rc::Rc;
 
 /// The padding at both ends. A list with these rows sits this much further out, so that the pictures line up with the page.
@@ -139,12 +136,10 @@ impl RenderOnce for ItemRow {
         let open = self.open;
         let row = state.listen(row, Some(Rc::new(move |_, window, cx| open(window, cx))));
         let row = match self.menu {
-            Some(menu) => {
-                state.menu(row, menu.clone()).on_mouse_down(MouseButton::Right, move |event, window, cx| {
-                    window.prevent_default();
-                    menu(Bounds { origin: event.position, size: gpui::Size::default() }, window, cx);
-                })
-            }
+            Some(menu) => state.menu(row, menu.clone()).on_mouse_down(MouseButton::Right, move |event, window, cx| {
+                window.prevent_default();
+                menu(Bounds { origin: event.position, size: gpui::Size::default() }, window, cx);
+            }),
             None => row,
         };
         let mark = self.chosen.map(|chosen| {
