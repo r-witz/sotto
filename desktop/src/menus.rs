@@ -49,6 +49,16 @@ pub enum Shown {
     Elsewhere,
 }
 
+impl Shown {
+    /// The same for the track at a place of the list.
+    pub fn at(self, index: usize) -> Self {
+        match self {
+            Self::Playlist(playlist, Some(_)) => Self::Playlist(playlist, Some(index as u32)),
+            other => other,
+        }
+    }
+}
+
 pub fn open_track(track: TrackId, on_album: bool, at: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
     open_track_on(track, if on_album { Shown::Album } else { Shown::Elsewhere }, at, window, cx);
 }
