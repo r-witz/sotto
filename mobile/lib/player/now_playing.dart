@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter/widgets.dart' hide Row;
 import 'package:flutter/widgets.dart' as w show Row;
 import 'package:sotto/sotto.dart';
@@ -24,26 +25,21 @@ import 'player_sheet.dart';
 import 'queue_view.dart';
 import '../widgets/words.dart';
 
-/// What the middle of the full player shows.
-enum _Middle { cover, lyrics, queue }
-
 /// The full player.
-class NowPlaying extends StatefulWidget {
+class NowPlaying extends StatelessWidget {
   const NowPlaying({required this.track, super.key});
   final Track track;
 
   @override
-  State<NowPlaying> createState() => _NowPlayingState();
-}
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder(valueListenable: PlayerSheet.of(context).middle, builder: (context, middle, _) => _build(context, middle));
 
-class _NowPlayingState extends State<NowPlaying> {
-  var _middle = _Middle.cover;
-
-  void _show(_Middle middle) => setState(() => _middle = _middle == middle ? _Middle.cover : middle);
-
-  @override
-  Widget build(BuildContext context) {
-    final music = Music.of(context), sotto = music.sotto, track = widget.track, screen = MediaQuery.sizeOf(context), safe = MediaQuery.paddingOf(context);
+  Widget _build(BuildContext context, Middle middle) {
+    final music = Music.of(context),
+        show = PlayerSheet.of(context).show,
+        sotto = music.sotto,
+        screen = MediaQuery.sizeOf(context),
+        safe = MediaQuery.paddingOf(context);
     // Large text needs room, which the cover gives up.
     final grown = MediaQuery.textScalerOf(context).scale(100) - 100;
     final side = math.max(120.0, math.min(screen.width - 68, screen.height - safe.vertical - 420 - grown));
@@ -57,8 +53,8 @@ class _NowPlayingState extends State<NowPlaying> {
             children: [
               PlayerHandle(child: _Top(track: track)),
               Expanded(
-                child: switch (_middle) {
-                  _Middle.cover => PlayerHandle(
+                child: switch (middle) {
+                  Middle.cover => PlayerHandle(
                     child: Padding(
                       padding: const EdgeInsets.only(top: 14),
                       child: Center(
@@ -69,15 +65,15 @@ class _NowPlayingState extends State<NowPlaying> {
                       ),
                     ),
                   ),
-                  _Middle.lyrics => Padding(
+                  Middle.lyrics => Padding(
                     padding: const EdgeInsets.only(top: 14),
                     child: LyricsView(track: track.id),
                   ),
-                  _Middle.queue => const Padding(padding: EdgeInsets.only(top: 14), child: QueueView()),
+                  Middle.queue => const Padding(padding: EdgeInsets.only(top: 14), child: QueueView()),
                 },
               ),
               const SizedBox(height: 14),
-              _Names(track: track, lyrics: _middle == _Middle.lyrics, onLyrics: () => _show(_Middle.lyrics)),
+              _Names(track: track, lyrics: middle == Middle.lyrics, onLyrics: () => show(Middle.lyrics)),
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
                 child: _Position(music: music, track: track),
@@ -121,7 +117,7 @@ class _NowPlayingState extends State<NowPlaying> {
                             onTap: () => sotto.setShuffle(!player.shuffle),
                           ),
                           Expanded(
-                            child: _QueuePill(on: _middle == _Middle.queue, onTap: () => _show(_Middle.queue)),
+                            child: _QueuePill(on: middle == Middle.queue, onTap: () => show(Middle.queue)),
                           ),
                           IconPress(
                             player.repeat == Repeat.one ? SottoIcons.repeatOne : SottoIcons.repeat,
@@ -210,7 +206,10 @@ class _Names extends StatelessWidget {
             label: Texts.playerLike,
             toggles: true,
             on: track.liked,
-            onTap: () => Music.of(context).sotto.like(track, !track.liked),
+            onTap: () {
+              HapticFeedback.lightImpact();
+              Music.of(context).sotto.like(track, !track.liked);
+            },
           ),
         ],
       ),

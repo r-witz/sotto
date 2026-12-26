@@ -13,11 +13,12 @@ const albums = [
   ('Both Sides', 'Ada Moreau', 1997, 0xd83a5e, 12),
 ];
 
-/// Writes the albums into [folder]. The first is the newest.
+/// Writes the albums into [folder]. The first is the newest, and its first track has lyrics.
 void makeMusic(String folder) {
   for (final (n, (title, artist, year, colour, tracks)) in albums.indexed) {
     final place = Directory('$folder/$n')..createSync(recursive: true), discs = title == 'Both Sides' ? 2 : 1;
     File('${place.path}/cover.bmp').writeAsBytesSync(_picture(300, colour));
+    if (n == 0) File('${place.path}/100.lrc').writeAsStringSync('[00:01.00]The first line\n[00:20.00]The second line\n[00:40.00]The last line\n');
     for (var i = 0; i < tracks; i++) {
       final disc = i * discs ~/ tracks + 1, number = i % (tracks ~/ discs) + 1;
       final tags = {'TIT2': 'Track ${i + 1}', 'TPE1': artist, 'TALB': title, 'TRCK': '$number', 'TPOS': '$disc/$discs', 'TDRC': '$year', 'TCON': 'Ambient'};

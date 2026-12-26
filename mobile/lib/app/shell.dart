@@ -11,6 +11,7 @@ import '../widgets/layers.dart';
 import '../widgets/toast.dart';
 import 'back.dart';
 import 'dock.dart';
+import 'keys.dart';
 import 'nav.dart';
 import 'page_route.dart';
 import 'place.dart';
@@ -70,21 +71,23 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin imple
     child: PlayerSheetScope(
       sheet: _sheet,
       child: Layers(
-        child: Toasts(
-          child: ListenableBuilder(
-            listenable: _sheet,
-            // What the full player covers is neither drawn nor moved.
-            builder: (context, child) => Stack(
-              fit: StackFit.expand,
-              children: [
-                Offstage(
-                  offstage: _sheet.isFull,
-                  child: TickerMode(enabled: !_sheet.isFull, child: child!),
-                ),
-                if (_sheet.isShown) const _Player(),
-              ],
+        child: Keys(
+          child: Toasts(
+            child: ListenableBuilder(
+              listenable: _sheet,
+              // What the full player covers is neither drawn nor moved.
+              builder: (context, child) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  Offstage(
+                    offstage: _sheet.isFull,
+                    child: TickerMode(enabled: !_sheet.isFull, child: child!),
+                  ),
+                  if (_sheet.isShown) const _Player(),
+                ],
+              ),
+              child: const _Main(),
             ),
-            child: const _Main(),
           ),
         ),
       ),

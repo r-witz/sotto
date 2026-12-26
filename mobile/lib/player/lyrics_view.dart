@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter/widgets.dart';
 import 'package:sotto/sotto.dart';
 
@@ -98,6 +99,14 @@ class _LinesState extends State<_Lines> {
     _back = Timer(const Duration(seconds: 4), () => _reading = false);
   }
 
+  /// The lyrics follow again at once, since this line is what the user was looking for.
+  void _playFrom(Duration time) {
+    _back?.cancel();
+    _reading = false;
+    HapticFeedback.selectionClick();
+    _music.sotto.seek(time);
+  }
+
   @override
   void dispose() {
     _back?.cancel();
@@ -127,7 +136,7 @@ class _LinesState extends State<_Lines> {
                   Press(
                     key: _keys[i],
                     selected: times == null ? null : i == _now,
-                    onTap: times == null ? null : () => _music.sotto.seek(times[i]),
+                    onTap: times == null ? null : () => _playFrom(times[i]),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 7),
                       child: TweenAnimationBuilder(

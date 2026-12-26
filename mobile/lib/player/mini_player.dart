@@ -161,7 +161,10 @@ class _SwipeState extends State<_Swipe> {
       _by += move.delta.dx;
     }),
     onHorizontalDragEnd: (_) => _end(),
-    onHorizontalDragCancel: () => setState(() => _by = 0),
+    onHorizontalDragCancel: () => setState(() {
+      _by = 0;
+      _held = false;
+    }),
     child: w.Row(
       children: [
         widget.cover,

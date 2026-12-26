@@ -106,7 +106,7 @@ class _Check extends StatelessWidget {
     radius: Panel.round,
     shadows: on ? const [] : [Shade(context.palette.track, 0, 0, 0, 2, inset: true)],
     child: SizedBox.square(
-      dimension: 26,
+      dimension: sizes.tick,
       child: on ? Center(child: Glyph(SottoIcons.check, size: 16, color: context.accent.onFill)) : null,
     ),
   );

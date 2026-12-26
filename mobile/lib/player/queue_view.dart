@@ -156,40 +156,41 @@ class _Entry extends StatelessWidget {
     return w.Row(
       children: [
         Expanded(
-          child: Semantics(
-            // Dragging needs eyes. These do the same without them.
-            customSemanticsActions: {
-              CustomSemanticsAction(label: Texts.menuMoveUp): ?onMoveUp,
-              CustomSemanticsAction(label: Texts.menuMoveDown): ?onMoveDown,
+          child: Press(
+            onTap: onTap,
+            onLongPress: () => showTrackMenu(context, track),
+            label: '${track.title}, ${track.artistName}',
+            // The cross and the handle need eyes. These do the same without them.
+            actions: {
+              CustomSemanticsAction(label: Texts.playerRemoveFromQueue(track.title)): onRemove,
+              const CustomSemanticsAction(label: Texts.menuMoveUp): ?onMoveUp,
+              const CustomSemanticsAction(label: Texts.menuMoveDown): ?onMoveDown,
             },
-            child: Press(
-              onTap: onTap,
-              onLongPress: () => showTrackMenu(context, track),
-              label: '${track.title}, ${track.artistName}',
-              highlight: palette.fill,
-              child: Padding(
-                padding: const EdgeInsets.only(left: 24, right: 12),
-                child: w.Row(
-                  spacing: 12,
-                  children: [
-                    SizedBox.square(dimension: 42, child: Cover(track.cover, radius: 12, ring: false)),
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Words.line(track.title, types.queueTitle, color: palette.text),
-                          Words.line(track.artistName, types.trackDetail, color: palette.text2),
-                        ],
-                      ),
+            highlight: palette.fill,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 24, right: 12),
+              child: w.Row(
+                spacing: 12,
+                children: [
+                  SizedBox.square(dimension: 42, child: Cover(track.cover, radius: 12, ring: false)),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Words.line(track.title, types.queueTitle, color: palette.text),
+                        Words.line(track.artistName, types.trackDetail, color: palette.text2),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
         ),
-        IconPress(SottoIcons.close, label: Texts.playerRemoveFromQueue(track.title), iconSize: 16, color: palette.text3, onTap: onRemove),
+        ExcludeSemantics(
+          child: IconPress(SottoIcons.close, label: Texts.playerRemoveFromQueue(track.title), iconSize: 16, color: palette.text3, onTap: onRemove),
+        ),
         ExcludeSemantics(
           child: ReorderableDragStartListener(
             index: index,

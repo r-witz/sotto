@@ -64,7 +64,7 @@ class _NameTileState extends State<NameTile> implements CoverSource {
             Positioned(
               left: wide ? 14 : 10,
               right: 8,
-              bottom: wide ? 12 : 9,
+              bottom: wide ? 12 : 8, // 9 in the design, whose lines are half a point less high than Flutter makes them
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

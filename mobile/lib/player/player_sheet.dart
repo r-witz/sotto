@@ -5,6 +5,9 @@ import 'package:flutter/widgets.dart';
 import '../app/back.dart';
 import '../design/motion.dart';
 
+/// What the middle of the full player shows.
+enum Middle { cover, lyrics, queue }
+
 /// The full player as something that is pulled up over the app: how far it is open, from 0 to 1, and what a finger does to it.
 final class PlayerSheet extends ChangeNotifier implements BackTarget {
   PlayerSheet({required TickerProvider ticker, required this.duration}) {
@@ -18,11 +21,20 @@ final class PlayerSheet extends ChangeNotifier implements BackTarget {
 
   Animation<double> get position => _open;
 
+  /// Back to the cover each time the player is closed.
+  final middle = ValueNotifier<Middle>(Middle.cover);
+
   /// Whether any of it can be seen.
   bool get isShown => _open.value > 0 || _wanted;
 
   /// Whether it covers the whole screen, so that nothing behind it needs to be drawn.
   bool get isFull => _open.value == 1;
+
+  /// Shows [what], or the cover when that is shown already.
+  void show(Middle what) {
+    middle.value = _wanted && middle.value == what ? Middle.cover : what;
+    if (!_wanted) open();
+  }
 
   void open() => _go(true);
   void close() => _go(false);
@@ -39,7 +51,9 @@ final class PlayerSheet extends ChangeNotifier implements BackTarget {
   }
 
   void _settled(AnimationStatus status) {
-    if (!status.isAnimating) notifyListeners();
+    if (status.isAnimating) return;
+    if (!isShown) middle.value = Middle.cover;
+    notifyListeners();
   }
 
   /// A finger pulls it. [by] is a part of the height of the screen, and up is positive.
@@ -71,6 +85,7 @@ final class PlayerSheet extends ChangeNotifier implements BackTarget {
   @override
   void dispose() {
     _open.dispose();
+    middle.dispose();
     super.dispose();
   }
 

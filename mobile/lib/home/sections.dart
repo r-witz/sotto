@@ -73,7 +73,7 @@ class Sections extends StatefulWidget {
 }
 
 class _SectionsState extends State<Sections> with SingleTickerProviderStateMixin {
-  static const _strip = 112.0, _gap = 22.0, _step = _strip + _gap;
+  static final _gap = sizes.sectionStripGap, _step = sizes.sectionStrip + _gap;
 
   late final _sotto = Music.of(context).sotto;
   late final _edge = createTicker((_) => _scrollAtEdge());
@@ -331,14 +331,14 @@ class _SectionView extends StatelessWidget {
     );
     if (!folded) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [head, still]);
     return Padding(
-      padding: const EdgeInsets.only(top: _SectionsState._gap),
+      padding: EdgeInsets.only(top: _SectionsState._gap),
       child: Stack(
         children: [
           if (lifted)
             Positioned.fill(
               left: 10,
               right: 10,
-              child: Panel(color: context.palette.raise, radius: const BorderRadius.all(Radius.circular(22)), shadows: context.palette.shadowMenu),
+              child: Panel(color: context.palette.raise, radius: BorderRadius.circular(sizes.sectionStripRadius), shadows: context.palette.shadowMenu),
             ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
