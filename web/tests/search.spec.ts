@@ -25,6 +25,11 @@ test('typing finds artists, albums and tracks, and what was opened is a recent s
   await expect(page.getByRole('heading', { name: 'Recent' })).toBeVisible();
   await page.getByRole('button', { name: 'Remove River Autumn 0' }).click();
   await expect(page.getByRole('heading', { name: 'Recent' })).toHaveCount(0);
+  await field(page).blur();
+  await page.keyboard.press('Control+z');
+  await expect(page.getByRole('heading', { name: 'Recent' })).toBeVisible();
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await expect(page.getByRole('heading', { name: 'Recent' })).toHaveCount(0);
   await field(page).fill('zzxxqq');
   await expect(page.getByRole('heading', { name: 'No results for “zzxxqq”' })).toBeVisible();
 });

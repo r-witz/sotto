@@ -22,6 +22,8 @@ interface Props {
 }
 let { pictures, title, detail, href, width, height = width, liked = false, onmenu }: Props = $props();
 let none = $state.raw(false);
+/** Before that the name stands on the ground of the tile, which is pale in the light theme. */
+let drawn = $state.raw(false);
 
 function draw(canvas: HTMLCanvasElement) {
   const shown = pictures.length < 4 ? pictures.slice(0, 1) : pictures.slice(0, 4), gone = new AbortController(), wide = width, high = height;
@@ -31,6 +33,7 @@ function draw(canvas: HTMLCanvasElement) {
     const there = found.filter((picture) => picture !== null && picture !== undefined);
     none = !liked && !there.length;
     veil(canvas, there, wide, high);
+    drawn = true;
   };
   if (shown.every((id) => id && covers.has(id, side))) paint(shown.map((id) => covers.now(id, side)));
   else Promise.all(shown.map((id) => (id ? covers.load(id, side, gone.signal) : null))).then((found) => { if (!gone.signal.aborted) paint(found); }, () => {});
@@ -39,7 +42,7 @@ function draw(canvas: HTMLCanvasElement) {
 </script>
 
 <a
-  {href} class={['veiled', { liked, large: detail }]} aria-label={detail ? title + ', ' + detail : title} role={href ? undefined : 'img'} style:height="{height}px"
+  {href} class={['veiled', { liked, drawn, large: detail }]} aria-label={detail ? title + ', ' + detail : title} role={href ? undefined : 'img'} style:height="{height}px"
   oncontextmenu={onmenu && ((event: MouseEvent) => { event.preventDefault(); onmenu(event); })}
 >
   {#if liked}<Icon name="heart-fill" size={width * 0.42} />{:else if none}<Icon name="album" size={width * 0.34} />{/if}
@@ -56,10 +59,12 @@ function draw(canvas: HTMLCanvasElement) {
   .liked { background: var(--a); color: var(--ona); }
   .veiled::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--tile-edge); }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .words { position: absolute; left: 14px; right: 14px; bottom: 12px; color: var(--tile-text); }
+  .words { position: absolute; left: 14px; right: 14px; bottom: 12px; color: var(--text); }
+  .drawn .words { color: var(--tile-text); }
   b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font: var(--type-tile-title); letter-spacing: var(--tracking-tile-title); }
   .large b { font: var(--type-wide-tile-title); letter-spacing: var(--tracking-wide-tile-title); }
-  small { display: block; font: var(--type-tile-detail); color: var(--tile-text2); }
+  small { display: block; font: var(--type-tile-detail); color: var(--text2); }
+  .drawn small { color: var(--tile-text2); }
   [href]:active { transform: scale(var(--tile-press-scale)); }
   a:focus-visible { border-radius: var(--pin-radius); }
   @media (hover: hover) { [href]:hover { transform: scale(var(--tile-hover-scale)); } [href]:active { transform: scale(var(--tile-press-scale)); } }

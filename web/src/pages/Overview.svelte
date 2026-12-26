@@ -21,20 +21,25 @@ $effect(() => {
   const { marks: coming } = data;
   void coming.then((come) => { if (coming === data.marks) marks = come; });
 });
-const letters = $derived(data.sort === Sort.NAME || data.sort === Sort.ARTIST);
+const hasLetters = (sort: Sort) => sort === Sort.NAME || sort === Sort.ARTIST;
 
 /** What the scroll bar says at this place. */
 function name(index: number): string {
   const value = marks.findLast((mark) => mark.index <= index)?.value;
   if (!value) return '–';
-  if (letters) return String.fromCodePoint(value);
+  if (hasLetters(data.sort)) return String.fromCodePoint(value);
   if (data.sort === Sort.COUNT) return countAlbums(value);
   const album = data.rows.at(index);
   return data.sort === Sort.ADDED && album && 'added' in album ? month(album.added) : String(value);
 }
 /** Where a letter begins. */
-const find = async (letter: string) => (await data.marks).find(({ value }) => String.fromCodePoint(value) === (/\d/.test(letter) ? '#' : letter.toUpperCase()))?.index;
-const jump = (letter: string) => (letters ? find(letter) : undefined);
+async function find(letter: string): Promise<number | undefined> {
+  await of.tools.ready;
+  const { marks: coming } = data, come = await coming;
+  if (coming !== data.marks) return find(letter); // another list has taken the place of this one, whose marks are lost
+  return come.find(({ value }) => String.fromCodePoint(value) === (/\d/.test(letter) ? '#' : letter.toUpperCase()))?.index;
+}
+const jump = (letter: string) => (hasLetters(of.tools.sort) ? find(letter) : undefined);
 </script>
 
 <LibraryHead {of} count={data.rows.count}>{#if !of.sorts.length}<IconButton icon="plus" look="tool" label={navNewPlaylist} onclick={() => void newPlaylist()} />{/if}</LibraryHead>

@@ -27,13 +27,13 @@ const filters = $derived([
 ]);
 
 /** Reads the page again, from its top. */
-async function changed() { await router.reload(); scroller.to(0); }
+function changed() { tools.ready = router.reload().then(() => scroller.to(0)); }
 
-function look(name: string) { tools.find = name; void changed(); }
+function look(name: string) { tools.find = name; changed(); }
 function choose<Value extends Sort | Filter>(event: MouseEvent, heading: string, choices: { value: Value; text: string }[], now: Value, set: (value: Value) => void) {
   openMenu(event.currentTarget as Element, {
     label: heading,
-    items: [{ heading }, ...choices.map(({ value, text }) => ({ text, on: value === now, run: () => { set(value); void changed(); } }))],
+    items: [{ heading }, ...choices.map(({ value, text }) => ({ text, on: value === now, run: () => { set(value); changed(); } }))],
   });
 }
 const kinds = [{ value: '/albums', text: text.navAlbums }, { value: '/artists', text: text.navArtists }, { value: '/playlists', text: text.navPlaylists }];

@@ -6,6 +6,8 @@ export class Tools {
   sort = $state.raw<Sort>()!;
   filter = $state.raw<Filter>(Filter.NONE);
   find = $state.raw('');
+  /** Resolves when the page shows what was chosen last. */
+  ready: Promise<void> = Promise.resolve();
 
   constructor(name: string, sort: Sort) {
     this.#name = 'sotto.' + name;

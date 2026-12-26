@@ -15,7 +15,7 @@ import Empty from '$/ui/Empty.svelte';
 import IconButton from '$/ui/IconButton.svelte';
 import ItemRow from '$/ui/ItemRow.svelte';
 import Marked from '$/ui/Marked.svelte';
-import { sayChange } from '$/ui/overlay.svelte';
+import { noteChange, sayChange } from '$/ui/overlay.svelte';
 import PlaylistTile from '$/ui/PlaylistTile.svelte';
 import Section from '$/ui/Section.svelte';
 import Segmented from '$/ui/Segmented.svelte';
@@ -64,8 +64,10 @@ async function sing(start: number) {
   await library.api.playTracks(found!.lyrics.map((hit) => hit.track.id), { start });
   if (from) await library.api.seek(from);
 }
-async function forget(kind: Kind, id: Id, said: string) {
-  await sayChange(said, library.api.forgetSearch(kind, id));
+async function forget(kind: Kind, id: Id) {
+  const change = library.api.forgetSearch(kind, id);
+  if (id) noteChange(change); else void sayChange(text.messageRecentCleared, change);
+  await change;
   await router.reload();
 }
 </script>
@@ -78,10 +80,10 @@ async function forget(kind: Kind, id: Id, said: string) {
   {#if !found}
     {#if data.recent.length}
       <Section title={text.searchRecent} tight>
-        {#snippet end()}<button type="button" class="clear" onclick={() => void forget(Kind.NOTHING, 0, text.messageRecentCleared)}>{text.searchClearRecent}</button>{/snippet}
+        {#snippet end()}<button type="button" class="clear" onclick={() => void forget(Kind.NOTHING, 0)}>{text.searchClearRecent}</button>{/snippet}
         <ul class="recent">
           {#each data.recent as item (item.key)}
-            <li><ItemRow {item} /><IconButton icon="close" look="row" label={text.searchRemoveRecent(item.title)} onclick={() => void forget(item.kind, item.id, '')} /></li>
+            <li><ItemRow {item} /><IconButton icon="close" look="row" label={text.searchRemoveRecent(item.title)} onclick={() => void forget(item.kind, item.id)} /></li>
           {/each}
         </ul>
       </Section>

@@ -18,6 +18,10 @@ test('letters and page keys go through a grid', async ({ page }) => {
   await openLibrary(page);
   await page.getByRole('button', { name: /^Sort/ }).click();
   await page.getByRole('menuitemradio', { name: 'Title' }).click();
+  // A letter that comes before the new order counts as well.
+  await page.locator('[data-index="0"] a').first().focus();
+  await page.keyboard.press('t');
+  await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('aria-label'))).toMatch(/^(The )?T/);
   const focused = () => page.evaluate(() => document.activeElement?.closest<HTMLElement>('[data-index]')?.dataset.index);
   await page.locator('[data-index="0"] a').first().focus();
   await page.keyboard.press('PageDown');
