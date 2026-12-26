@@ -284,8 +284,11 @@ class _Bar extends StatelessWidget {
                 child: ValueListenableBuilder(
                   valueListenable: scrolled,
                   child: Words.line(title, types.settingRow, color: palette.text, align: TextAlign.center, largest: 1.6),
-                  builder: (context, on, title) => ExcludeSemantics(
-                    child: AnimatedOpacity(opacity: on ? 1 : 0, duration: Motion.fadeOf(context, Times.topBar), child: title),
+                  // It must not take the taps on the buttons of the page below it.
+                  builder: (context, on, title) => IgnorePointer(
+                    child: ExcludeSemantics(
+                      child: AnimatedOpacity(opacity: on ? 1 : 0, duration: Motion.fadeOf(context, Times.topBar), child: title),
+                    ),
                   ),
                 ),
               ),

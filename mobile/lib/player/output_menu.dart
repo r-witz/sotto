@@ -254,7 +254,7 @@ class QualityButton extends StatelessWidget {
         excludeFromSemantics: true,
         onTap: () => showOutputMenu(context),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          padding: const EdgeInsets.fromLTRB(6, 10, 6, 0),
           child: Press(
             onTap: () => showOutputMenu(context),
             label: Texts.playerOutputNow(output?.title ?? '', text),

@@ -286,22 +286,26 @@ class _PositionState extends State<_Position> {
     final colour = context.palette.text2;
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 2),
-          child: ValueListenableBuilder(
-            valueListenable: _second,
-            child: Transform.translate(
-              offset: const Offset(0, 4),
-              child: QualityButton(track: widget.track),
-            ),
-            builder: (context, second, quality) => w.Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
+        ValueListenableBuilder(
+          valueListenable: _second,
+          // Its lower edge lies on the room of the slider.
+          child: Transform.translate(
+            offset: const Offset(0, 2),
+            child: QualityButton(track: widget.track),
+          ),
+          builder: (context, second, quality) => w.Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
                   child: Words(timeOf(Duration(seconds: second)), types.nowTime, color: colour),
                 ),
-                quality!,
-                Expanded(
+              ),
+              quality!,
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
                   child: Words(
                     timeLeftOf(Duration(seconds: _length.inSeconds - second)),
                     types.nowTime,
@@ -309,8 +313,8 @@ class _PositionState extends State<_Position> {
                     align: TextAlign.right,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
         Scrubber(
