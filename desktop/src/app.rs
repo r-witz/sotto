@@ -13,7 +13,7 @@ use crate::trouble;
 use crate::ui::Overlays;
 use crate::window_place;
 use gpui::{AnyWindowHandle, App, AppContext, FutureExt, Render, Window, WindowBounds, WindowOptions};
-use sotto::Problem;
+use sotto::{Problem, Source};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -100,6 +100,12 @@ impl Start {
         Overlays::init(cx);
         Health::init(cx);
         trouble::init(cx);
+        // The library never looks for changes by itself. Later the window does this whenever it comes to the front.
+        let library = Music::library(cx);
+        if library.source().source != Source::NONE {
+            // What goes wrong comes as an event.
+            let _ = library.scan(false);
+        }
         Ok(())
     }
 
