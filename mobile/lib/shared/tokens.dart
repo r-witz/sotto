@@ -1076,7 +1076,7 @@ final class Sizes {
 }
 
 final class Types {
-  const Types._({required this.albumTitle, required this.pageTitle, required this.welcomeTitle, required this.sectionTitle, required this.dialogTitle, required this.settingTitle, required this.menuTitle, required this.nowTitle, required this.nowArtist, required this.nowHeader, required this.nowHeaderDetail, required this.bestTitle, required this.albumArtist, required this.mainButton, required this.button, required this.done, required this.smallButton, required this.body, required this.note, required this.lead, required this.textButton, required this.label, required this.emptyTitle, required this.trackTitle, required this.trackDetail, required this.trackTime, required this.coverTitle, required this.coverDetail, required this.peopleTitle, required this.peopleDetail, required this.tileTitle, required this.wideTileTitle, required this.decadeTitle, required this.tileDetail, required this.decadeDetail, required this.recentTitle, required this.recentDetail, required this.recentWhen, required this.queueTitle, required this.queueDetail, required this.settingRow, required this.settingDetail, required this.sourceRow, required this.sourceDetail, required this.groupTitle, required this.menuHeading, required this.navItem, required this.navItemOn, required this.navHeading, required this.navPlaylist, required this.segment, required this.segmentSmall, required this.chip, required this.field, required this.finder, required this.key, required this.menuItem, required this.menuItemDetail, required this.menuBig, required this.menuText, required this.toast, required this.toastAction, required this.pathTitle, required this.pathDetail, required this.barTitle, required this.barDetail, required this.barTime, required this.outputTitle, required this.outputDetail, required this.volumeNumber, required this.nowTime, required this.nowQuality, required this.nowPill, required this.hoverTime, required this.lyric, required this.lyricLarge, required this.equaliserLabel, required this.equaliserValue, required this.tableHead, required this.lyricMatch, required this.themeName, required this.equaliserPreset, required this.queueHead, required this.queueClear, required this.fieldRowLabel, required this.fieldRowText, required this.dialogMessage});
+  const Types._({required this.albumTitle, required this.pageTitle, required this.welcomeTitle, required this.sectionTitle, required this.dialogTitle, required this.settingTitle, required this.menuTitle, required this.nowTitle, required this.nowArtist, required this.nowHeader, required this.nowHeaderDetail, required this.bestTitle, required this.albumArtist, required this.mainButton, required this.button, required this.done, required this.smallButton, required this.body, required this.note, required this.lead, required this.textButton, required this.label, required this.emptyTitle, required this.trackTitle, required this.trackDetail, required this.trackTime, required this.coverTitle, required this.coverDetail, required this.peopleTitle, required this.peopleDetail, required this.tileTitle, required this.wideTileTitle, required this.addTile, required this.shuffleTile, required this.decadeTitle, required this.tileDetail, required this.decadeDetail, required this.recentTitle, required this.recentDetail, required this.recentWhen, required this.queueTitle, required this.queueDetail, required this.settingRow, required this.settingDetail, required this.sourceRow, required this.sourceDetail, required this.groupTitle, required this.menuHeading, required this.navItem, required this.navItemOn, required this.navHeading, required this.navPlaylist, required this.segment, required this.segmentSmall, required this.chip, required this.field, required this.finder, required this.key, required this.menuItem, required this.menuItemDetail, required this.menuBig, required this.menuText, required this.toast, required this.toastAction, required this.pathTitle, required this.pathDetail, required this.barTitle, required this.barDetail, required this.barTime, required this.outputTitle, required this.outputDetail, required this.volumeNumber, required this.nowTime, required this.nowQuality, required this.nowPill, required this.hoverTime, required this.lyric, required this.lyricLarge, required this.equaliserLabel, required this.equaliserValue, required this.tableHead, required this.lyricMatch, required this.themeName, required this.equaliserPreset, required this.queueHead, required this.queueClear, required this.fieldRowLabel, required this.fieldRowText, required this.dialogMessage});
   final TypeStyle albumTitle;
   final TypeStyle pageTitle;
   final TypeStyle welcomeTitle;
@@ -1109,6 +1109,8 @@ final class Types {
   final TypeStyle peopleDetail;
   final TypeStyle tileTitle;
   final TypeStyle wideTileTitle;
+  final TypeStyle addTile;
+  final TypeStyle shuffleTile;
   final TypeStyle decadeTitle;
   final TypeStyle tileDetail;
   final TypeStyle decadeDetail;
@@ -1198,6 +1200,8 @@ final class Types {
     peopleDetail: TypeStyle(12.5, 18, 400),
     tileTitle: TypeStyle(13, 15.5, 650, letterSpacing: -0.13),
     wideTileTitle: TypeStyle(17, 20, 750, letterSpacing: -0.34),
+    addTile: TypeStyle(12.5, 20, 600),
+    shuffleTile: TypeStyle(13, 20, 700),
     decadeTitle: TypeStyle(15.5, 18, 750, letterSpacing: -0.31),
     tileDetail: TypeStyle(13, 17, 400),
     decadeDetail: TypeStyle(12, 17, 400),
@@ -1287,6 +1291,8 @@ final class Types {
     peopleDetail: TypeStyle(13, 18, 400),
     tileTitle: TypeStyle(14.5, 18, 650, letterSpacing: -0.145),
     wideTileTitle: TypeStyle(18, 22, 750, letterSpacing: -0.36),
+    addTile: TypeStyle(13.5, 20, 600),
+    shuffleTile: TypeStyle(15, 20, 700),
     decadeTitle: TypeStyle(18, 22, 750, letterSpacing: -0.36),
     tileDetail: TypeStyle(13, 17, 400),
     decadeDetail: TypeStyle(13, 17, 400),
@@ -1376,6 +1382,8 @@ final class Types {
     peopleDetail: TypeStyle(13, 18, 400),
     tileTitle: TypeStyle(14.5, 18, 650, letterSpacing: -0.145),
     wideTileTitle: TypeStyle(18, 22, 750, letterSpacing: -0.36),
+    addTile: TypeStyle(13.5, 20, 600),
+    shuffleTile: TypeStyle(15, 20, 700),
     decadeTitle: TypeStyle(18, 22, 750, letterSpacing: -0.36),
     tileDetail: TypeStyle(13, 17, 400),
     decadeDetail: TypeStyle(13, 17, 400),
