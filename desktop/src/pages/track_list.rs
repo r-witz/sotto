@@ -2,7 +2,7 @@
 use super::frame::covered;
 use super::grid::ABOVE_FIRST;
 use crate::menus::{self, Shown};
-use crate::music::{self, Music};
+use crate::music::{self, Health, Music};
 use crate::router::{Route, Router};
 use crate::shared::texts;
 use crate::theme::{Layout, Theme, Typed};
@@ -83,6 +83,8 @@ impl TrackList {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        // Tracks that cannot be played without the server look different.
+        cx.observe(&Health::entity(cx), |_, _, cx| cx.notify()).detach();
         let cursor = Cursor::new(place.get(), cx);
         // Coming back to a page with the keyboard, the arrow keys go on where they were.
         if place.get().is_some() && window.last_input_was_keyboard() {

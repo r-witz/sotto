@@ -1,15 +1,16 @@
 //! All albums, artists or playlists, with their number and the tools to sort, filter and find.
+use super::first::instead_of_music;
 use super::frame::{empty, named, title, tools};
 use super::grid::{Grid, Kind};
 use super::tiles::Second;
-use crate::music::Music;
+use crate::music::{Health, Music};
 use crate::playlists;
 use crate::router::Place;
 use crate::shared::{icons, texts};
 use crate::theme::{Theme, Typed};
 use crate::ui::menu::{Entry, Menu, Part};
-use crate::ui::{Action, FieldEvent, Finder, FinderKind, Ground, Icon, IconButton, MainButton, Name, Overlays};
-use gpui::{App, AppContext, Context, Entity, IntoElement, PathPromptOptions, Render, Role, SharedString, Window, div, prelude::*, px};
+use crate::ui::{Action, FieldEvent, Finder, FinderKind, Ground, Icon, IconButton, Name, Overlays};
+use gpui::{App, AppContext, Context, Entity, IntoElement, Render, Role, SharedString, Window, div, prelude::*, px};
 use sotto::{AlbumId, ArtistId, Event, Filter, Id, Item, Mark, PlaylistId, Sort};
 use std::rc::Rc;
 
@@ -142,6 +143,7 @@ impl<K: Listed> LibraryPage<K> {
             _ => {}
         })
         .detach();
+        cx.observe(&Health::entity(cx), |_, _, cx| cx.notify()).detach();
         let finder = cx.new(|cx| Finder::new(FinderKind::Tool, K::find_label(), &place.find.borrow(), window, cx));
         cx.subscribe_in(&finder, window, |this, finder, event, window, cx| match event {
             FieldEvent::Changed => {
@@ -258,33 +260,13 @@ fn mark_name(value: u32, sort: Sort) -> Option<String> {
     }
 }
 
-/// What a new user sees: the way to their music.
-fn no_music(cx: &App) -> impl IntoElement + use<> {
-    let theme = Theme::get(cx);
-    let title = div().typed(theme.types.empty_title).child(texts::folder_none());
-    let detail = div().mb(px(20.)).typed(theme.types.body).text_color(theme.colours.text2).child(texts::folder_none_detail());
-    let button = MainButton::new("choose", texts::welcome_choose_folder()).icon(icons::FOLDER).action(|_, _, cx| {
-        let folders = cx.prompt_for_paths(PathPromptOptions { files: false, directories: true, multiple: true, prompt: None });
-        let sotto = Music::sotto(cx);
-        cx.spawn(async move |_| {
-            let Ok(Ok(Some(folders))) = folders.await else { return };
-            let _ = sotto.use_files();
-            for folder in folders {
-                let _ = sotto.add_folder(folder);
-            }
-        })
-        .detach();
-    });
-    div().size_full().flex().flex_col().items_center().justify_center().gap(px(6.)).child(title).child(detail).child(button)
-}
-
 impl<K: Listed> Render for LibraryPage<K> {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::get(cx);
         let sizes = theme.sizes;
         let looking = !self.place.find.borrow().is_empty();
         if self.total == 0 && self.filter == 0 && !looking {
-            return div().size_full().child(no_music(cx));
+            return instead_of_music(K::title(), cx).unwrap_or_else(|| div().size_full().into_any_element());
         }
         let count = K::count(self.total as u64);
         let count = if self.filter > 0 { format!("{count}, {}", (K::FILTERS[self.filter].name)().to_lowercase()) } else { count };
@@ -316,7 +298,7 @@ impl<K: Listed> Render for LibraryPage<K> {
             buttons.push(IconButton::new("new", icons::PLUS, texts::nav_new_playlist()).action(move |at, window, cx| new(at, window, cx)));
         }
         let row = row.children(buttons.into_iter().map(|button| button.ground(ground))).child(self.finder.clone());
-        named(&self.place.scroll, [head.into_any_element(), list], Some(self.name()), cx).child(row)
+        named(&self.place.scroll, [head.into_any_element(), list], Some(self.name()), cx).child(row).into_any_element()
     }
 }
 

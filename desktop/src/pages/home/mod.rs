@@ -353,7 +353,7 @@ fn tile(thing: &Thing, side: f32) -> VeiledTile {
 
 impl Render for HomePage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        if let Some(instead) = first::instead_of_home(cx) {
+        if let Some(instead) = first::instead_of_music(texts::home_title(), cx) {
             return instead;
         }
         let theme = Theme::get(cx);

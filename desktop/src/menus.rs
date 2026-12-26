@@ -128,10 +128,15 @@ pub fn artist_name(name: &str) -> SharedString {
 /// What the menus of albums, artists and playlists have in common.
 fn thing(item: Item, picture: Picture, title: SharedString, detail: SharedString, at: Bounds<Pixels>, cx: &App) -> Menu {
     let pinned = Music::library(cx).pins().iter().any(|pin| pin == item);
-    let mut big = vec![pin(item, title.clone(), pinned), playlists::add_entry(item, at)];
-    big.extend(download(item, title.clone(), cx));
+    // There is nothing in it to play or to add.
+    let empty = matches!(item, Item::Playlist(playlist) if Music::library(cx).row(playlist).is_none_or(|row| row.tracks() == 0));
+    let mut big = vec![pin(item, title.clone(), pinned)];
+    if !empty {
+        big.push(playlists::add_entry(item, at));
+        big.extend(download(item, title.clone(), cx));
+    }
     let menu = Menu::new(texts::player_more_for(&title)).part(Part::Head { picture, title: title.clone(), detail }).part(Part::Big(big));
-    queue_entries(menu, item, title)
+    if empty { menu } else { queue_entries(menu, item, title) }
 }
 
 fn queue_entries(menu: Menu, item: Item, title: SharedString) -> Menu {
