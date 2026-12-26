@@ -8,6 +8,7 @@ import { Native } from './native.js';
 
 const BUDGET = 8, RATE = 48000, CHANNELS = 2, ROOM = 65536;
 const FADE = 1000; // ms that the output keeps running after a pause, for samples on their way and the end of the fade
+const PART = 1000; // files that are opened and joined together
 const MARKS = 512; // the most marks for a scroll bar
 const HOME = 4; // the number of sections that can be ordered on the home page. The fifth is only shown until something has been played
 const ANY = 0xffffffff;
@@ -261,14 +262,12 @@ const calls = {
   },
   async mount({ name, handle }, add) {
     if (handle) {
-      const top = files.mount(name);
-      let found;
-      try { found = await walk(handle); } catch (e) { // it is gone or may no longer be read. Unmounting it ends the waiting
-        if (s && files.has(name, top)) { files.unmount(name); x.sotto_scan(s, 0); soon(); }
+      const top = files.mount(name), here = () => s && files.has(name, top); // false when it was removed or replaced in the meantime
+      try { await walk(handle, (part) => { if (here()) files.add(name, part); return here(); }); } catch (e) { // it is gone or may no longer be read. Unmounting it ends the waiting
+        if (here()) { files.unmount(name); x.sotto_scan(s, 0); soon(); }
         throw e;
       }
-      if (!s || !files.has(name, top)) return; // removed or replaced in the meantime
-      files.add(name, found);
+      if (!here()) return;
     }
     files.ready(name);
     if (add) { check(x.sotto_use_files(s)); check(native.call('sotto_add_folder', s, '/music/' + name)); }
@@ -278,16 +277,24 @@ const calls = {
   // Not found when it was still being read in.
   unmount(name) { files.unmount(name); const r = native.call('sotto_remove_folder', s, '/music/' + name); if (r !== NOT_FOUND) check(r); },
 };
-// Returns [path, File] for everything in it. Opens 32 files at once, as each open waits for another process.
-async function walk(top) {
-  const folders = [[top, '']], found = [];
-  for (const [folder, path] of folders) for await (const [name, handle] of folder.entries()) (handle.kind === 'file' ? found : folders).push([handle, path + name + (handle.kind === 'file' ? '' : '/')]);
-  let next = 0;
-  await Promise.all(Array.from({ length: 32 }, async () => {
+// Calls take() with [path, File] pairs, about a thousand at a time, for everything in the folder, until it returns false. Handles and Files are not kept,
+// because each costs the browser several KB.
+async function walk(top, take) {
+  const folders = [[top, '']];
+  let found = [];
+  const open = async () => { // 32 files at once, as each waits for another process
+    const files = found;
+    let next = 0;
+    found = [];
     // Null when the file has disappeared.
-    while (next < found.length) { const i = next++, [handle, path] = found[i]; found[i] = await handle.getFile().then((file) => [path, file], () => null); }
-  }));
-  return found.filter((f) => f);
+    await Promise.all(Array.from({ length: 32 }, async () => { while (next < files.length) { const i = next++, [handle, path] = files[i]; files[i] = await handle.getFile().then((file) => [path, file], () => null); } }));
+    return take(files.filter((f) => f));
+  };
+  for (const [folder, path] of folders) for await (const [name, handle] of folder.entries()) {
+    if (handle.kind !== 'file') folders.push([handle, path + name + '/']);
+    else if (found.push([handle, path + name]) >= PART && !(await open())) return;
+  }
+  await open();
 }
 
 // Pictures become bitmaps here, because this takes the page too long while hundreds of covers scroll by. Not in WebKit: 27.2 crashes after a Worker has

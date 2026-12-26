@@ -164,6 +164,7 @@ export class Sotto {
     try {
       if (files) for (let at = 0; !at || at < files.length; at += PART) {
         await this.ask('bring', name, files.slice(at, at + PART), at === 0);
+        files.fill(null, at, at + PART); // the page would otherwise keep all of them until the last one was sent
         if (!this.folders.includes(folder)) return; // removed or replaced in the meantime
       }
       await this.ask('mount', { name, handle }, add);

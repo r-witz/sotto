@@ -1,16 +1,20 @@
 // The files that C code sees in a page, through the functions of WASI. /data is the disk of disk.js, and /music has the folders that the user picked, which
 // cannot be changed. Runs in the Worker.
-import { Node } from './disk.js';
+import { hash, Node } from './disk.js';
 
 const AGAIN = 6, BADF = 8, EXIST = 20, INVAL = 28, IO = 29, ISDIR = 31, NOENT = 44, NOSPC = 51, NOTDIR = 54, NOTEMPTY = 55, ROFS = 69;
 const FOLDER = 3, FILE = 4, CREATE = 1, DIRECTORY = 2, EXCLUSIVE = 4, TRUNCATE = 8; // the numbers of WASI
 // Reading from a picked file takes 0.1 to 2 ms, for 1 byte as well as for 100,000, because another process does it. So more is read than was requested.
 const EDGE = 16384, TOGETHER = 16, AHEAD = 65536, MORE = 262144; // EDGE: how much tags.c reads first. Most formats have more tags at the end
+const MARK = 4096; // so many bytes at the start of a file tell whether it is still the same one
+// Other browsers refuse to read a file that has changed since it was picked. Firefox 162 reads the new one, up to the old size.
+const READS_CHANGED = /Firefox/.test(globalThis.navigator?.userAgent);
 const HEAD_ONLY = /\.(flac|wav|aiff?|dsf|dff|wv)$/i, BESIDE = /\.(jpe?g|png|webp|gif|bmp|tiff?|txt|lrc|cue|log|nfo|pdf|m3u8?|md5|sfv|accurip)$/i;
 
 const folder = () => ({ id: ++Node.count, children: new Map(), size: 0, time: 0 }); // a picked folder, one inside it, or / and /music
 class Refused extends Error { constructor(errno) { super('errno ' + errno); this.errno = errno; } }
 const refuse = (errno) => { throw new Refused(errno); };
+const cut = ({ blob, start }, from, end) => blob.slice(start + from, start + end); // bytes of a picked file
 // The private storage failed. This stops the library, because C code would otherwise go on without the data it could not read, and overwrite it.
 export class Broken extends Error {}
 
@@ -30,16 +34,23 @@ export class Files {
   mount(name) { const top = { ...folder(), wait: true }; this.music.children.set(name, top); return top; }
   has(name, top) { return this.music.children.get(name) === top; } // false when it was removed or replaced
   ready(name) { this.music.children.get(name).wait = false; }
-  add(name, files) { // files: [path, File] pairs. Do not pass too many at once: in WebKit, reading a size for the first time asks another process
+  // files: [path, File] pairs. Do not pass too many at once: in WebKit, reading a size for the first time asks another process. They are joined into one
+  // blob, because Chromium spends 8 KB on each blob that a page keeps, which is 900 MB for 110,000 files. A slice of the joined blob reads only its own file,
+  // so when a file is gone or has changed, the others can still be read.
+  add(name, files) {
     const top = this.music.children.get(name);
-    for (const [path, blob] of top ? files : []) {
+    if (!top) return;
+    const blob = new Blob(files.map(([, file]) => file));
+    let start = 0;
+    for (const [path, { size, lastModified }] of files) {
       const parts = path.split('/'), last = parts.pop();
       let node = top;
       for (const part of parts) {
         if (!node.children.get(part)?.children) node.children.set(part, folder());
         node = node.children.get(part);
       }
-      node.children.set(last, { id: ++Node.count, children: null, blob, size: blob.size, time: blob.lastModified, up: node });
+      node.children.set(last, { id: ++Node.count, children: null, blob, start, size, time: lastModified, up: node });
+      start += size;
     }
   }
   unmount(name) { this.music.children.delete(name); }
@@ -50,13 +61,20 @@ export class Files {
     if (!part) {
       // It continues where the last read ended, as playback does, so read more.
       const goes = file.part && at >= file.part.from && at <= file.part.from + file.part.bytes.length;
-      part = { from: at, bytes: this.readBlob(node.blob.slice(at, at + Math.max(size, goes ? MORE : AHEAD))) };
+      part = { from: at, bytes: this.readSame(node, at, Math.min(node.size, at + Math.max(size, goes ? MORE : AHEAD))) };
       file.part = size < part.bytes.length ? part : null;
     }
     to.set(part.bytes.subarray(at - part.from, at - part.from + size));
     return size;
   }
-  // The file is gone or has changed since it was picked.
+  // The same as reading a part of the file, but in Firefox it also reads the start again, and fails when that is not what it was at the first time.
+  readSame(node, from, end) {
+    if (!READS_CHANGED) return this.readBlob(cut(node, from, end));
+    const head = Math.min(node.size, MARK), bytes = this.readBlob(new Blob([cut(node, 0, head), cut(node, from, end)]));
+    return this.same(node, bytes) ? bytes.subarray(head) : refuse(IO);
+  }
+  same(node, bytes) { const mark = hash(0, bytes.subarray(0, Math.min(node.size, MARK))); return (node.mark ??= mark) === mark; }
+  // Fails when the file is gone, or has changed since it was picked.
   readBlob(blob) { try { return new Uint8Array(this.reader.readAsArrayBuffer(blob)); } catch { return refuse(IO); } }
   // Reads the start and the end of a file, together with those of the next files in its folder, which a scan needs next. Sixteen files in one read take a
   // quarter to a half of the time of sixteen reads.
@@ -69,17 +87,18 @@ export class Files {
       if (!head && !whole) parts.push({ n, from: n.size - EDGE, end: n.size });
     }
     let bytes;
-    try { bytes = this.readBlob(new Blob(parts.map(({ n, from, end }) => n.blob.slice(from, end)))); } catch (e) {
+    try { bytes = this.readBlob(new Blob(parts.map(({ n, from, end }) => cut(n, from, end)))); } catch (e) {
       if (together === 1) throw e;
       return this.readEdges(node, 1); // one of them may be gone, so read only this one
     }
     this.edges.clear();
     let at = 0;
     for (const { n, from, end } of parts) {
-      if (!this.edges.has(n)) this.edges.set(n, []);
-      this.edges.get(n).push({ from, bytes: bytes.subarray(at, at += end - from) });
+      const part = { from, bytes: bytes.subarray(at, at += end - from) };
+      if (!from) this.edges.set(n, READS_CHANGED && !this.same(n, part.bytes) ? null : []);
+      this.edges.get(n)?.push(part);
     }
-    return this.edges.get(node);
+    return this.edges.get(node) ?? refuse(IO);
   }
 
   // ---- Paths and file descriptors ----

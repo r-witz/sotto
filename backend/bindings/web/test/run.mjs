@@ -158,6 +158,50 @@ const tests = {
     say(r.before === 'none' && r.plays && r.goes && r.after === ',none,,true' && /^Noise 1,.*,64x64,64$/.test(r.about), 'the media panel and the media keys', JSON.stringify(r));
   },
 
+  // Files that are gone, renamed or changed after the folder was chosen: only these report a problem, and none is read as if it were still the old one. The
+  // picked files are joined into blobs, so this also shows that one of them does not spoil the others.
+  async changed({ open }) {
+    const folder = path.join(work, `changed-${process.pid}`), at = (n) => path.join(folder, n + '.flac'), noise = path.join(exact, 'Noise'), past = Date.now() / 1000 - 86400;
+    const make = (n, title, from) => { ffmpeg('-i', path.join(noise, from + '.flac'), '-map', '0:a', '-c', 'copy', '-map_metadata', '-1', '-metadata', 'title=' + title, at(n)); fs.utimesSync(at(n), past, past); };
+    fs.rmSync(folder, { recursive: true, force: true });
+    fs.mkdirSync(folder);
+    try {
+      for (let n = 1; n <= 9; n++) make(n, 'Track ' + n, 1);
+      fs.writeFileSync(at('empty'), '');
+      fs.writeFileSync(at('huge'), ''); // more than C and 32 bits can count, and behind it more files of the same blob
+      fs.truncateSync(at('huge'), 5 * 2 ** 30);
+      make('z', 'Track z', 2);
+      const page = await open();
+      await choose(page, folder);
+      const scan = await page.evaluate(async () => { await sotto.addFolder(chosen()); return scanned(); });
+      say(scan.added === 10 && scan.unreadable === 2, 'ten tracks, an empty file and one of 5 GB without music', JSON.stringify(scan));
+      make(3, 'Changed 3', 2);
+      fs.utimesSync(at(3), past + 60, past + 60);
+      fs.renameSync(at(5), at('renamed'));
+      fs.rmSync(at(7));
+      const play = () => page.evaluate(async () => { // which tracks can be played, and which report a problem
+        const { rows } = await sotto.list(Kind.TRACK, { sort: Sort.NAME, first: 100 }), seen = {};
+        for (const { id, title } of rows) {
+          const from = events.length, told = () => events.slice(from).some(([type, of]) => type === 'PROBLEM' && of === id);
+          await sotto.playTracks([id]);
+          await until(() => told() || (sotto.player.track === id && !sotto.player.waiting && sotto.position() > 1000), 15000).catch(() => { seen[title] = 'nothing'; });
+          seen[title] ??= told() ? 'problem' : 'plays';
+        }
+        await sotto.setPlaying(false);
+        return Object.entries(seen).map((e) => e.join(': ')).join(', ');
+      });
+      await page.click('button');
+      const want = (bad, names) => names.map((n) => `${n}: ${bad.includes(n) ? 'problem' : 'plays'}`).join(', '), all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 'z'].map((n) => 'Track ' + n);
+      const first = await play();
+      say(first === want(['Track 3', 'Track 5', 'Track 7'], all), 'one changed, one renamed, one deleted:', first);
+      await page.evaluate(() => { const input = document.querySelector('input'); input.replaceWith(input.cloneNode()); });
+      await choose(page, folder);
+      const again = await page.evaluate(async () => { await sotto.addFolder(chosen()); await until(async () => !sotto.scanState.running && (await sotto.list(Kind.TRACK, { find: 'Changed' })).count === 1, 20000); return sotto.folders.length; });
+      const second = await play();
+      say(again === 1 && second === want([], ['Changed 3', ...all.filter((n) => !/[37]/.test(n))]), 'after choosing it again:', second);
+    } finally { fs.rmSync(folder, { recursive: true, force: true }); }
+  },
+
   async words({ open }) { // pictures, looks, lyrics, playlists, undo
     const page = await open();
     await choose(page, exact);

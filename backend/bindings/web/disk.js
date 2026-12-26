@@ -16,7 +16,7 @@ export class Node {
   // logged: up to this size, a log may already say that the bytes are there.
   constructor(path, folder) { Object.assign(this, { path, id: ++Node.count, size: 0, time: Date.now(), children: folder ? new Map() : null, parts: [], room: 0, logged: 0, open: 0, gone: false }); }
 }
-const hash = (turn, bytes) => { let h = 0x811c9dc5 ^ turn; for (let i = 0; i < bytes.length; i++) h = Math.imul(h ^ bytes[i], 0x01000193); return h >>> 0; };
+export const hash = (turn, bytes) => { let h = 0x811c9dc5 ^ turn; for (let i = 0; i < bytes.length; i++) h = Math.imul(h ^ bytes[i], 0x01000193); return h >>> 0; };
 const blocks = (size) => Math.ceil(size / BLOCK);
 const split = (path) => { const at = path.lastIndexOf('/'); return [path.slice(0, Math.max(at, 0)), path.slice(at + 1)]; };
 const put = (file, bytes, at) => { if (file.write(bytes, { at }) !== bytes.length) throw new DOMException('the disk is full', 'QuotaExceededError'); };
