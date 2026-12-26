@@ -5,6 +5,7 @@ import 'package:sotto/sotto.dart' show Item, Rows, Sotto, Track;
 import '../menus/track_menu.dart';
 import '../music/music.dart';
 import '../shared/texts.dart';
+import 'one_stop.dart';
 import 'reorder.dart';
 import 'server_gone.dart';
 import 'toast.dart';
@@ -53,20 +54,23 @@ class TrackList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sotto = Music.of(context).sotto, most = first ?? tracks.length, high = CoverTrackRow.height(context), remove = onRemove;
-    return SliverFixedExtentList.builder(
-      itemExtent: high,
-      itemCount: most < tracks.length ? most : tracks.length,
-      itemBuilder: (context, i) {
-        final track = tracks[i];
-        Widget row = CoverTrackRow(
-          track: track,
-          find: find,
-          onTap: () => playOrPause(context, track, () => _play(sotto, i)),
-          onMenu: () => showTrackMenu(context, track, onRemove: remove == null ? null : () => remove(i)),
-        );
-        if (remove != null) row = CallbackShortcuts(bindings: {const SingleActivator(LogicalKeyboardKey.delete): () => remove(i)}, child: row);
-        return gap?.around(index: i, extent: high, child: row) ?? row;
-      },
+    return OneStop(
+      rows: true,
+      child: SliverFixedExtentList.builder(
+        itemExtent: high,
+        itemCount: most < tracks.length ? most : tracks.length,
+        itemBuilder: (context, i) {
+          final track = tracks[i];
+          Widget row = CoverTrackRow(
+            track: track,
+            find: find,
+            onTap: () => playOrPause(context, track, () => _play(sotto, i)),
+            onMenu: () => showTrackMenu(context, track, onRemove: remove == null ? null : () => remove(i)),
+          );
+          if (remove != null) row = CallbackShortcuts(bindings: {const SingleActivator(LogicalKeyboardKey.delete): () => remove(i)}, child: row);
+          return gap?.around(index: i, extent: high, child: row) ?? row;
+        },
+      ),
     );
   }
 }

@@ -6,6 +6,7 @@ import '../design/palette.dart';
 import '../design/shadow.dart';
 import '../design/styles.dart';
 import '../shared/tokens.dart' show TypeStyle;
+import 'one_stop.dart';
 import 'press.dart';
 import 'words.dart';
 
@@ -33,15 +34,18 @@ class SmallSegments extends StatelessWidget {
       label: label,
       container: true,
       explicitChildNodes: true,
-      child: Panel(
-        color: palette.segment,
-        radius: BorderRadius.circular(sizes.segmentRadius),
-        shadows: palette.shadowSegment,
-        child: Padding(
-          padding: EdgeInsets.all(sizes.segmentPadding),
-          child: even
-              ? Row(children: [for (final (i, name) in names.indexed) Expanded(child: _item(context, i, name, even: true))])
-              : Wrap(children: [for (final (i, name) in names.indexed) _item(context, i, name, even: false)]),
+      child: OneStop(
+        first: chosen < 0 ? 0 : chosen,
+        child: Panel(
+          color: palette.segment,
+          radius: BorderRadius.circular(sizes.segmentRadius),
+          shadows: palette.shadowSegment,
+          child: Padding(
+            padding: EdgeInsets.all(sizes.segmentPadding),
+            child: even
+                ? Row(children: [for (final (i, name) in names.indexed) Expanded(child: _item(context, i, name, even: true))])
+                : Wrap(children: [for (final (i, name) in names.indexed) _item(context, i, name, even: false)]),
+          ),
         ),
       ),
     );

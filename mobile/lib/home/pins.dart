@@ -15,6 +15,7 @@ import '../shared/tokens.dart' show Columns;
 import '../widgets/artwork.dart';
 import '../widgets/glyph.dart';
 import '../widgets/name_tile.dart';
+import '../widgets/one_stop.dart';
 import '../widgets/press.dart';
 import '../widgets/toast.dart';
 import '../widgets/words.dart';
@@ -87,6 +88,7 @@ class _PinsState extends State<Pins> {
         ),
         PinGrid(
           key: _grid,
+          editing: editing,
           children: [
             for (final (i, pin) in _pins.indexed)
               if (editing)
@@ -149,8 +151,11 @@ class _PinsState extends State<Pins> {
 
 /// Three tiles beside each other. When their order changes they move to their new places.
 class PinGrid extends StatelessWidget {
-  const PinGrid({required this.children, super.key});
+  const PinGrid({required this.children, this.editing = false, super.key});
   final List<Widget> children;
+
+  /// Whether the arrow keys move the tiles, not the focus.
+  final bool editing;
 
   static const gapAbove = 18.0;
 
@@ -179,21 +184,24 @@ class PinGrid extends StatelessWidget {
         final wide = columns(context), side = _side(room.maxWidth, wide), step = side + sizes.pinGap, rows = (children.length / wide).ceil();
         return SizedBox(
           height: rows == 0 ? 0 : rows * step - sizes.pinGap,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              for (final (i, child) in children.indexed)
-                AnimatedPositioned(
-                  key: child.key ?? ValueKey(i),
-                  duration: Motion.of(context, Times.reorder),
-                  curve: Motion.ease,
-                  left: i % wide * step,
-                  top: i ~/ wide * step,
-                  width: side,
-                  height: side,
-                  child: child,
-                ),
-            ],
+          child: OneStop(
+            on: !editing,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                for (final (i, child) in children.indexed)
+                  AnimatedPositioned(
+                    key: child.key ?? ValueKey(i),
+                    duration: Motion.of(context, Times.reorder),
+                    curve: Motion.ease,
+                    left: i % wide * step,
+                    top: i ~/ wide * step,
+                    width: side,
+                    height: side,
+                    child: child,
+                  ),
+              ],
+            ),
           ),
         );
       },

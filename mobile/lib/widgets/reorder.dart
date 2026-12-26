@@ -10,6 +10,7 @@ import '../design/palette.dart';
 import '../design/shadow.dart';
 import '../shared/texts.dart';
 import 'glyph.dart';
+import 'one_stop.dart';
 import 'held_row.dart';
 
 /// Rows of the same height that are put in order by their handles, for a scroll view.
@@ -74,34 +75,37 @@ class _ReorderListState extends State<ReorderList> {
   }
 
   @override
-  Widget build(BuildContext context) => SliverReorderableList(
-    itemExtent: widget.extent,
-    itemCount: widget.count,
-    onReorderItem: (from, to) {
-      if (from == to) return;
-      HapticFeedback.lightImpact();
-      widget.onMove(from, to);
-    },
-    onReorderStart: (_) => HapticFeedback.selectionClick(),
-    proxyDecorator: (child, _, _) => Stack(
-      fit: StackFit.passthrough,
-      children: [
-        Positioned.fill(
-          left: widget.padding,
-          right: widget.padding,
-          child: Panel(color: context.palette.raise, radius: BorderRadius.circular(widget.radius), shadows: context.palette.shadowMenu),
-        ),
-        child,
-      ],
-    ),
-    itemBuilder: (context, i) => CallbackShortcuts(
-      key: widget.keyOf(i),
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.arrowUp, alt: true): () => _move(i, i - 1),
-        const SingleActivator(LogicalKeyboardKey.arrowDown, alt: true): () => _move(i, i + 1),
-        if (widget.onRemove != null) const SingleActivator(LogicalKeyboardKey.delete): () => _remove(i),
+  Widget build(BuildContext context) => OneStop(
+    rows: true,
+    child: SliverReorderableList(
+      itemExtent: widget.extent,
+      itemCount: widget.count,
+      onReorderItem: (from, to) {
+        if (from == to) return;
+        HapticFeedback.lightImpact();
+        widget.onMove(from, to);
       },
-      child: widget.row(context, i),
+      onReorderStart: (_) => HapticFeedback.selectionClick(),
+      proxyDecorator: (child, _, _) => Stack(
+        fit: StackFit.passthrough,
+        children: [
+          Positioned.fill(
+            left: widget.padding,
+            right: widget.padding,
+            child: Panel(color: context.palette.raise, radius: BorderRadius.circular(widget.radius), shadows: context.palette.shadowMenu),
+          ),
+          child,
+        ],
+      ),
+      itemBuilder: (context, i) => CallbackShortcuts(
+        key: widget.keyOf(i),
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.arrowUp, alt: true): () => _move(i, i - 1),
+          const SingleActivator(LogicalKeyboardKey.arrowDown, alt: true): () => _move(i, i + 1),
+          if (widget.onRemove != null) const SingleActivator(LogicalKeyboardKey.delete): () => _remove(i),
+        },
+        child: widget.row(context, i),
+      ),
     ),
   );
 }

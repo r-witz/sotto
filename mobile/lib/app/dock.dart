@@ -9,6 +9,7 @@ import '../player/mini_player.dart';
 import '../shared/texts.dart';
 import '../shared/tokens.dart' show Fades;
 import '../widgets/glyph.dart';
+import '../widgets/one_stop.dart';
 import '../widgets/press.dart';
 import '../widgets/scale.dart';
 import 'nav.dart';
@@ -92,30 +93,33 @@ class _Tabs extends StatelessWidget {
           role: SemanticsRole.tabBar,
           container: true,
           explicitChildNodes: true,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final MapEntry(key: tab, value: (icon, name)) in _all.entries)
-                Expanded(
-                  child: Press(
-                    onTap: () {
-                      if (tab != nav.tab) HapticFeedback.selectionClick();
-                      nav.choose(tab);
-                    },
-                    selected: tab == nav.tab,
-                    role: SemanticsRole.tab,
-                    shrink: Effects.buttonPressScale,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      spacing: 2,
-                      children: [
-                        Glyph(icon, size: sizes.navIcon, color: tab == nav.tab ? context.accent.line : palette.text3),
-                        Words.line(name, types.navItem, color: tab == nav.tab ? palette.text : palette.text3),
-                      ],
+          child: OneStop(
+            first: nav.tab.index,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final MapEntry(key: tab, value: (icon, name)) in _all.entries)
+                  Expanded(
+                    child: Press(
+                      onTap: () {
+                        if (tab != nav.tab) HapticFeedback.selectionClick();
+                        nav.choose(tab);
+                      },
+                      selected: tab == nav.tab,
+                      role: SemanticsRole.tab,
+                      shrink: Effects.buttonPressScale,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        spacing: 2,
+                        children: [
+                          Glyph(icon, size: sizes.navIcon, color: tab == nav.tab ? context.accent.line : palette.text3),
+                          Words.line(name, types.navItem, color: tab == nav.tab ? palette.text : palette.text3),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

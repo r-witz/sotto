@@ -123,6 +123,11 @@ void main() {
     await key(LogicalKeyboardKey.space);
     expect(app.sotto.player.playing, isTrue);
     await key(LogicalKeyboardKey.space);
+    final at = Sotto.positionOf(app.sotto.player);
+    await key(LogicalKeyboardKey.arrowRight);
+    expect(Sotto.positionOf(app.sotto.player) - at, const Duration(seconds: 10));
+    await key(LogicalKeyboardKey.arrowLeft);
+    expect(Sotto.positionOf(app.sotto.player), at);
     await key(LogicalKeyboardKey.slash);
     await app.tap(find.byType(EditableText));
     await key(LogicalKeyboardKey.space);

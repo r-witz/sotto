@@ -18,6 +18,7 @@ import '../widgets/glyph.dart';
 import '../widgets/press.dart';
 import '../widgets/scale.dart';
 import '../widgets/track_list.dart';
+import '../widgets/one_stop.dart';
 import '../widgets/track_row.dart';
 import '../widgets/words.dart';
 import 'item_head.dart';
@@ -103,35 +104,38 @@ class _Tracks extends StatelessWidget {
     } else {
       starts.add(0);
     }
-    return SliverMainAxisGroup(
-      slivers: [
-        for (final (n, start) in starts.indexed) ...[
-          if (album.discs > 1)
-            SliverToBoxAdapter(
-              child: Container(
-                height: scaled(context, n == 0 ? 30 : 46, texts: 18),
-                alignment: Alignment.bottomLeft,
-                padding: EdgeInsets.symmetric(horizontal: sizes.pageMargin),
-                child: Heading(3, child: Words(Texts.albumDisc(tracks[start].disc), types.menuHeading, color: context.palette.text2)),
+    return OneStop(
+      rows: true,
+      child: SliverMainAxisGroup(
+        slivers: [
+          for (final (n, start) in starts.indexed) ...[
+            if (album.discs > 1)
+              SliverToBoxAdapter(
+                child: Container(
+                  height: scaled(context, n == 0 ? 30 : 46, texts: 18),
+                  alignment: Alignment.bottomLeft,
+                  padding: EdgeInsets.symmetric(horizontal: sizes.pageMargin),
+                  child: Heading(3, child: Words(Texts.albumDisc(tracks[start].disc), types.menuHeading, color: context.palette.text2)),
+                ),
               ),
+            SliverFixedExtentList.builder(
+              itemExtent: high,
+              itemCount: (n + 1 < starts.length ? starts[n + 1] : tracks.length) - start,
+              itemBuilder: (context, at) {
+                final i = start + at, track = tracks[i];
+                return AlbumTrackRow(
+                  key: ValueKey(track.id),
+                  track: track,
+                  number: track.number,
+                  artist: track.artistName == album.artistName ? null : track.by,
+                  onTap: () => playOrPause(context, track, () => sotto.play(album, start: i)),
+                  onMenu: () => showTrackMenu(context, track),
+                );
+              },
             ),
-          SliverFixedExtentList.builder(
-            itemExtent: high,
-            itemCount: (n + 1 < starts.length ? starts[n + 1] : tracks.length) - start,
-            itemBuilder: (context, at) {
-              final i = start + at, track = tracks[i];
-              return AlbumTrackRow(
-                key: ValueKey(track.id),
-                track: track,
-                number: track.number,
-                artist: track.artistName == album.artistName ? null : track.by,
-                onTap: () => playOrPause(context, track, () => sotto.play(album, start: i)),
-                onMenu: () => showTrackMenu(context, track),
-              );
-            },
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

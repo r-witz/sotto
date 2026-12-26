@@ -5,6 +5,7 @@ import '../design/motion.dart';
 import '../design/palette.dart';
 import '../design/shadow.dart';
 import '../design/styles.dart';
+import 'one_stop.dart';
 import 'press.dart';
 import 'scale.dart';
 import 'words.dart';
@@ -19,49 +20,52 @@ class Segments extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette, inner = BorderRadius.circular(sizes.segmentItemRadius);
-    return Panel(
-      color: palette.segment,
-      radius: BorderRadius.circular(sizes.segmentRadius),
-      shadows: palette.shadowSegment,
-      child: SizedBox(
-        height: scaled(context, sizes.segmentHeight, texts: 20),
-        child: Padding(
-          padding: EdgeInsets.all(sizes.segmentPadding),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              AnimatedAlign(
-                alignment: Alignment(names.length < 2 ? 0 : chosen / (names.length - 1) * 2 - 1, 0),
-                duration: Motion.of(context, Times.segment),
-                curve: Motion.ease,
-                child: FractionallySizedBox(
-                  widthFactor: 1 / names.length,
-                  heightFactor: 1,
-                  child: Panel(color: palette.on, radius: inner, shadows: palette.shadowSegmentOn),
+    return OneStop(
+      first: chosen,
+      child: Panel(
+        color: palette.segment,
+        radius: BorderRadius.circular(sizes.segmentRadius),
+        shadows: palette.shadowSegment,
+        child: SizedBox(
+          height: scaled(context, sizes.segmentHeight, texts: 20),
+          child: Padding(
+            padding: EdgeInsets.all(sizes.segmentPadding),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                AnimatedAlign(
+                  alignment: Alignment(names.length < 2 ? 0 : chosen / (names.length - 1) * 2 - 1, 0),
+                  duration: Motion.of(context, Times.segment),
+                  curve: Motion.ease,
+                  child: FractionallySizedBox(
+                    widthFactor: 1 / names.length,
+                    heightFactor: 1,
+                    child: Panel(color: palette.on, radius: inner, shadows: palette.shadowSegmentOn),
+                  ),
                 ),
-              ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (i, name) in names.indexed)
-                    Expanded(
-                      child: Press(
-                        onTap: () {
-                          if (i == chosen) return;
-                          HapticFeedback.selectionClick();
-                          onChoose(i);
-                        },
-                        selected: i == chosen,
-                        radius: inner,
-                        child: Center(
-                          // Three names stand beside each other on every phone, so they cannot grow without end.
-                          child: Words.line(name, types.segment, color: i == chosen ? palette.text : palette.text2, largest: 1.35),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, name) in names.indexed)
+                      Expanded(
+                        child: Press(
+                          onTap: () {
+                            if (i == chosen) return;
+                            HapticFeedback.selectionClick();
+                            onChoose(i);
+                          },
+                          selected: i == chosen,
+                          radius: inner,
+                          child: Center(
+                            // Three names stand beside each other on every phone, so they cannot grow without end.
+                            child: Words.line(name, types.segment, color: i == chosen ? palette.text : palette.text2, largest: 1.35),
+                          ),
                         ),
                       ),
-                    ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

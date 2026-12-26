@@ -1,8 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:sotto/sotto.dart' show Sotto;
 
 import '../music/music.dart';
 import '../player/player_sheet.dart';
+import '../widgets/one_stop.dart';
 import '../widgets/text_edit.dart';
 import 'nav.dart';
 import 'place.dart';
@@ -11,6 +13,8 @@ import 'place.dart';
 class Keys extends StatelessWidget {
   const Keys({required this.child, super.key});
   final Widget child;
+
+  static const _step = Duration(seconds: 10);
 
   KeyEventResult _press(BuildContext context, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
@@ -28,7 +32,14 @@ class Keys extends StatelessWidget {
     }
     if (isTyping) return KeyEventResult.ignored;
     final playing = sotto.player.track != 0;
+    final focus = FocusManager.instance.primaryFocus, arrows = focus != null && OneStop.usesArrows(focus);
+    void seek(Duration by) => sotto.seek(Sotto.positionOf(sotto.player) + by);
+
     switch (event.logicalKey) {
+      case LogicalKeyboardKey.arrowLeft when playing && !arrows:
+        seek(-_step);
+      case LogicalKeyboardKey.arrowRight when playing && !arrows:
+        seek(_step);
       case LogicalKeyboardKey.space:
         sotto.setPlaying(!sotto.player.playing);
       case LogicalKeyboardKey.keyN:

@@ -6,11 +6,11 @@ import '../design/styles.dart';
 import '../pages/page_frame.dart';
 import '../shared/texts.dart';
 import '../widgets/chips.dart';
+import '../widgets/heading.dart';
 import '../widgets/words.dart';
 import 'look_part.dart';
 import 'music_part.dart';
 import 'sound_part.dart';
-import '../widgets/heading.dart';
 
 /// The settings, in three parts.
 class SettingsPage extends StatefulWidget {

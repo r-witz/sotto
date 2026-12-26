@@ -3,6 +3,7 @@ import 'package:sotto/sotto.dart' show Album, Artist, Playlist;
 
 import '../design/palette.dart';
 import '../shared/tokens.dart' show Columns;
+import 'one_stop.dart';
 import 'tile.dart';
 
 /// How a grid divides the width of the page.
@@ -65,17 +66,19 @@ class TileGrid extends StatelessWidget {
   final Widget Function(BuildContext context, int index) tile;
 
   @override
-  Widget build(BuildContext context) => SliverPadding(
-    padding: EdgeInsets.fromLTRB(sizes.pageMargin, division.top, sizes.pageMargin, 0),
-    sliver: SliverGrid.builder(
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: division.columns,
-        crossAxisSpacing: division.columnGap,
-        mainAxisSpacing: division.rowGap,
-        mainAxisExtent: division.height,
+  Widget build(BuildContext context) => OneStop(
+    child: SliverPadding(
+      padding: EdgeInsets.fromLTRB(sizes.pageMargin, division.top, sizes.pageMargin, 0),
+      sliver: SliverGrid.builder(
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: division.columns,
+          crossAxisSpacing: division.columnGap,
+          mainAxisSpacing: division.rowGap,
+          mainAxisExtent: division.height,
+        ),
+        itemCount: count,
+        itemBuilder: tile,
       ),
-      itemCount: count,
-      itemBuilder: tile,
     ),
   );
 }

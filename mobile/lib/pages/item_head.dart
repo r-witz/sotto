@@ -7,9 +7,9 @@ import '../design/palette.dart';
 import '../design/styles.dart';
 import '../widgets/artwork.dart';
 import '../widgets/cover_hero.dart';
+import '../widgets/heading.dart';
 import '../widgets/plates.dart';
 import '../widgets/words.dart';
-import '../widgets/heading.dart';
 
 /// The upper part of the page of an album, an artist or a playlist: a large cover, the title, what there is to know, and the buttons.
 class ItemHead extends StatelessWidget {

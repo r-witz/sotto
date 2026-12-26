@@ -1,4 +1,5 @@
 // Walks through the app as a finger, a back button and a screen reader do.
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sotto_app/pages/album_page.dart';
@@ -124,6 +125,39 @@ void main() {
     expect(read().first, startsWith('Track 1'));
     expect(read().last, Texts.dialogClose);
     reader.dispose();
+    await app.close();
+  });
+
+  testWidgets('a grid is one stop for Tab, and the arrows move inside it', (tester) async {
+    final app = await TestApp.start(tester);
+    await openAlbum(app);
+    await app.tap(find.byType(MainButton));
+    app.sotto.setPlaying(false);
+    await tester.binding.handlePopRoute();
+    await app.settle();
+    T? focused<T extends Widget>() => FocusManager.instance.primaryFocus!.context!.findAncestorWidgetOfExactType<T>();
+    Future<void> tab() async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await app.settle();
+    }
+
+    var stops = 0;
+    while (focused<AlbumTile>() == null) {
+      await tab();
+      expect(++stops, lessThan(12));
+    }
+    final first = focused<AlbumTile>()!.album;
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await app.settle();
+    final second = focused<AlbumTile>()!.album;
+    expect(second, isNot(first));
+    await tab();
+    expect(focused<AlbumTile>(), isNull);
+    expect(focused<MiniPlayer>(), isNotNull);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tab();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    expect(focused<AlbumTile>()?.album, second);
     await app.close();
   });
 

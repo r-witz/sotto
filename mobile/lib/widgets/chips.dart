@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import '../design/palette.dart';
 import '../design/shadow.dart';
 import '../design/styles.dart';
+import 'one_stop.dart';
 import 'press.dart';
 import 'scale.dart';
 import 'words.dart';
@@ -20,33 +21,36 @@ class Chips extends StatelessWidget {
     final palette = context.palette, radius = BorderRadius.circular(sizes.chipRadius);
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: sizes.pageMargin),
-      child: Wrap(
-        spacing: sizes.chipGap,
-        runSpacing: sizes.chipGap,
-        children: [
-          for (final (i, name) in names.indexed)
-            Press(
-              onTap: () {
-                if (i == chosen) return;
-                HapticFeedback.selectionClick();
-                onChoose(i);
-              },
-              selected: i == chosen,
-              radius: radius,
-              child: Panel(
-                color: i == chosen ? palette.text : palette.card,
+      child: OneStop(
+        first: chosen,
+        child: Wrap(
+          spacing: sizes.chipGap,
+          runSpacing: sizes.chipGap,
+          children: [
+            for (final (i, name) in names.indexed)
+              Press(
+                onTap: () {
+                  if (i == chosen) return;
+                  HapticFeedback.selectionClick();
+                  onChoose(i);
+                },
+                selected: i == chosen,
                 radius: radius,
-                shadows: i == chosen ? const [] : palette.shadowCard,
-                child: SizedBox(
-                  height: scaled(context, sizes.chip, texts: 20),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    child: Center(widthFactor: 1, child: Words.line(name, types.chip, color: i == chosen ? palette.page : palette.text)),
+                child: Panel(
+                  color: i == chosen ? palette.text : palette.card,
+                  radius: radius,
+                  shadows: i == chosen ? const [] : palette.shadowCard,
+                  child: SizedBox(
+                    height: scaled(context, sizes.chip, texts: 20),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Center(widthFactor: 1, child: Words.line(name, types.chip, color: i == chosen ? palette.page : palette.text)),
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
