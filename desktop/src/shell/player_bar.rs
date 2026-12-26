@@ -129,7 +129,9 @@ impl PlayerBar {
                         .min_w_0()
                         .max_w(px(112.))
                         .child(div().truncate().typed(theme.types.output_title).text_color(theme.colours.text).child(name.clone()))
-                        .child(div().whitespace_nowrap().typed(theme.types.output_detail).text_color(colour).child(detail)),
+                        .when(!detail.is_empty(), |words| {
+                            words.child(div().whitespace_nowrap().typed(theme.types.output_detail).text_color(colour).child(detail))
+                        }),
                 )
             })
             .child(state.ring(px(theme.sizes.output_button_radius) - px(4.), cx))
