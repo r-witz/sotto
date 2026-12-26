@@ -18,7 +18,7 @@ export const longFormat = (format: Format): string => qualityLong(known(format))
 const sources = { [Source.NONE]: text.sourceLocal, [Source.LOCAL]: text.sourceLocal, [Source.NAVIDROME]: text.sourceNavidrome, [Source.JELLYFIN]: text.sourceJellyfin, [Source.PLEX]: text.sourcePlex };
 export const sourceName = (type: Source): string => sources[type];
 
-export const albumArtist = ({ artist, artistName }: Pick<Album, 'artist' | 'artistName'>): string => artistName || (artist ? text.unknownArtist : text.unknownVariousArtists);
+export const albumArtist = ({ severalArtists, artistName }: Pick<Album, 'severalArtists' | 'artistName'>): string => artistName || (severalArtists ? text.unknownVariousArtists : text.unknownArtist);
 /** Track, or what else has an artist. */
 export const artistOf = ({ artistName }: { artistName: string }): string => artistName || text.unknownArtist;
 /** What an artist has. Some have only tracks that belong to no album. */
