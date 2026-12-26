@@ -66,6 +66,20 @@ queries written by hand, the wanted track came first in 95 % and among the first
 - Small covers are kept as JPEG at quality 90 in a few large files: 583 MB for 5,000 albums in three sizes. Raw pixels would
   need 10 GB. One file for each picture was 12 to 27 times slower to write and to open.
 
+**Memory for covers.** An app that keeps the covers it draws holds each one twice. Simulated with 10,000 albums, covers from the
+disk cache, lists scrolled both ways at 4 to 100 rows a second (`bench/bench_covers.c`), memory in use at the end:
+
+| `picture_memory` | Desktop, 340 px | Phone, 480 px |
+|---|--:|--:|
+| 64 MB | 119 MB | 126 MB |
+| 8 MB | 88 MB | 71 MB |
+
+- With 8 MB no cover came later than with 64 MB, and none stayed empty for longer. The app's own copies, 24 and 32 MB, are
+  included.
+- A plain limit of 8 MB would have been wrong: an app asks in every frame for more covers ahead than fit, so they pushed each
+  other out and were decoded up to 100 times as often. So a picture now stays for 250 ms after it was made or asked for.
+- The price is that covers are decoded again when somebody scrolls back and forth, about 1 ms of processor time each.
+
 ## Library and storage
 
 - Checking a snapshot with a 64-bit hash instead of a CRC made opening 100,000 tracks about ten times faster.
