@@ -15,11 +15,27 @@ import 'glyph.dart';
 /// Until it is ready, the same cover from another place on the screen stands in for it. So a tile that grows into the cover of a page, or the small
 /// player into the large one, never shows an empty square.
 class Cover extends StatefulWidget {
-  const Cover(this.cover, {this.radius = 0, this.round = false, this.shadows = const [], this.ring = true, this.resizes = false, super.key});
+  const Cover(
+    this.cover, {
+    this.radius = 0,
+    this.round = false,
+    this.shadows = const [],
+    this.ring = true,
+    this.resizes = false,
+    this.corners,
+    this.detail = 1,
+    super.key,
+  });
 
   /// The id of the cover. 0: there is none.
   final int cover;
   final double radius;
+
+  /// The corners when they are not all alike, as in a part of a mosaic.
+  final BorderRadius? corners;
+
+  /// The share of the pixels that is loaded, for a cover of which hardly anything can be seen.
+  final double detail;
 
   /// For artists.
   final bool round;
@@ -65,7 +81,7 @@ class _CoverState extends State<Cover> with SingleTickerProviderStateMixin {
 
   /// Called while laying out, when the size is known.
   void _fit(double side) {
-    final pixels = (side * MediaQuery.devicePixelRatioOf(context)).round();
+    final pixels = (side * widget.detail * MediaQuery.devicePixelRatioOf(context)).round();
     if (pixels == _side || pixels == 0 || (widget.resizes && _side != 0)) return;
     _side = pixels;
     _load();
@@ -136,7 +152,7 @@ class _CoverState extends State<Cover> with SingleTickerProviderStateMixin {
       _fit(side);
       final box = _CoverBox(
         image: _image?.image ?? _standIn,
-        radius: widget.round ? side / 2 : widget.radius,
+        corners: widget.corners ?? BorderRadius.circular(widget.round ? side / 2 : widget.radius),
         empty: context.palette.fill,
         shadows: widget.shadows,
         ring: widget.ring ? context.palette.coverEdge : null,
@@ -157,9 +173,9 @@ class _CoverState extends State<Cover> with SingleTickerProviderStateMixin {
 }
 
 class _CoverBox extends LeafRenderObjectWidget {
-  const _CoverBox({required this.image, required this.radius, required this.empty, required this.shadows, required this.ring, required this.shown});
+  const _CoverBox({required this.image, required this.corners, required this.empty, required this.shadows, required this.ring, required this.shown});
   final ui.Image? image;
-  final double radius;
+  final BorderRadius corners;
   final Color empty;
   final List<Shade> shadows;
   final Color? ring;
@@ -182,7 +198,7 @@ class _RenderCover extends RenderBox {
       to.shown?.addListener(markNeedsPaint);
     }
     _look = to;
-    if (from.image != to.image || from.radius != to.radius || from.empty != to.empty || from.shadows != to.shadows || from.ring != to.ring) markNeedsPaint();
+    if (from.image != to.image || from.corners != to.corners || from.empty != to.empty || from.shadows != to.shadows || from.ring != to.ring) markNeedsPaint();
   }
 
   @override
@@ -206,7 +222,7 @@ class _RenderCover extends RenderBox {
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    final canvas = context.canvas, place = offset & size, box = RRect.fromRectAndRadius(place, Radius.circular(_look.radius)), image = _look.image;
+    final canvas = context.canvas, place = offset & size, box = _look.corners.toRRect(place), image = _look.image;
     paintOuterShadows(canvas, box, _look.shadows, opaque: image != null);
     final paint = Paint(), shown = _look.shown?.value ?? 1.0;
     if (image == null || shown < 1) canvas.drawRRect(box, Paint()..color = _look.empty);

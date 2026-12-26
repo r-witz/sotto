@@ -15,6 +15,7 @@ import '../music/music.dart';
 import '../music/words.dart';
 import '../shared/texts.dart';
 import '../widgets/album_grid.dart';
+import '../widgets/artwork.dart';
 import '../widgets/buttons.dart';
 import '../widgets/cover_hero.dart';
 import '../widgets/empty.dart';
@@ -71,7 +72,12 @@ class _Head extends StatelessWidget {
         children: [
           SizedBox.square(
             dimension: math.min(MediaQuery.sizeOf(context).width * sizes.albumCoverShare, sizes.albumCoverMost),
-            child: CoverHero(tag: PlaceRoute.of(context)?.cover ?? this, cover: album.cover, radius: sizes.albumCoverRadius, shadows: palette.shadowCoverAlbum),
+            child: CoverHero(
+              tag: PlaceRoute.of(context)?.cover ?? this,
+              picture: Art(album.cover),
+              radius: sizes.albumCoverRadius,
+              shadows: palette.shadowCoverAlbum,
+            ),
           ),
           SizedBox(height: sizes.heroGap),
           Semantics(

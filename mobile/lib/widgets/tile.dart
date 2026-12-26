@@ -10,6 +10,7 @@ import '../menus/item_menu.dart';
 import '../music/music.dart';
 import '../music/words.dart';
 import '../shared/texts.dart';
+import 'artwork.dart';
 import 'bars.dart';
 import 'cover_hero.dart';
 import 'press.dart';
@@ -52,7 +53,7 @@ class _AlbumTileState extends State<AlbumTile> implements CoverSource {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                CoverHero(tag: _tag, cover: album.cover, radius: radius, shadows: palette.shadowCover),
+                CoverHero(tag: _tag, picture: Art(album.cover), radius: radius, shadows: palette.shadowCover),
                 Positioned(left: 10, bottom: 10, child: _Playing(album: album)),
               ],
             ),
