@@ -1,4 +1,6 @@
-// The icon and the version of sotto.exe. build.rs defines VERSION and VERSION_NUMBERS.
+// The icon and the version of sotto.exe. build.rs writes version.h.
+#include "version.h"
+
 1 ICON "../../assets/shared/app-icon/windows/sotto.ico"
 
 1 VERSIONINFO

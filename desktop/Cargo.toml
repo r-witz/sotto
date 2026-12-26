@@ -50,6 +50,10 @@ raw-window-handle = "0.6"
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["NSAccessibility", "NSWorkspace"] }
 
+# The icon and the version of sotto.exe. GPUI uses it too.
+[build-dependencies]
+embed-resource = "3"
+
 [dev-dependencies]
 gpui = { git = "https://github.com/zed-industries/gpui", rev = "8e37b98bb35a9961fbf341323298d80291c0b84b", default-features = false, features = ["test-support"] }
 

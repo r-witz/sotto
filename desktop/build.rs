@@ -1,10 +1,11 @@
-//! Puts the files of `assets` into the program, and FFmpeg next to it.
+//! Puts the files of `assets` into the program, and FFmpeg next to it. On Windows, the program also gets its icon.
 use std::path::{Path, PathBuf};
 use std::{env, fs};
 
 fn main() {
     embed_assets();
     copy_ffmpeg();
+    embed_icon();
 }
 
 /// Writes a function that finds an asset by its path.
@@ -58,4 +59,18 @@ fn copy_ffmpeg() {
     let out = PathBuf::from(env::var("OUT_DIR").unwrap());
     let target = out.ancestors().skip_while(|folder| !folder.ends_with("build")).nth(1).unwrap();
     fs::copy(&library, target.join(library.file_name().unwrap())).unwrap();
+}
+
+/// Gives sotto.exe its icon and its version.
+fn embed_icon() {
+    if env::var("CARGO_CFG_TARGET_OS").unwrap() != "windows" {
+        return;
+    }
+    println!("cargo::rerun-if-changed=packaging/windows/sotto.rc");
+    let version = env::var("CARGO_PKG_VERSION").unwrap();
+    let numbers = version.replace('.', ",");
+    // In a file, because every resource compiler wants other quotes around a text on its command line.
+    let out = env::var("OUT_DIR").unwrap();
+    fs::write(Path::new(&out).join("version.h"), format!("#define VERSION \"{version}\"\n#define VERSION_NUMBERS {numbers},0\n")).unwrap();
+    embed_resource::compile("packaging/windows/sotto.rc", embed_resource::ParamsIncludeDirs([out])).manifest_required().unwrap();
 }
