@@ -54,7 +54,8 @@ impl SignInDialog {
     }
 
     fn new(source: Source, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let known = Music::library(cx).known(source).map(|known| (sources::short(known.address).to_owned(), known.user.to_owned()));
+        // The whole address: without "https://" the library would also try to sign in without encryption.
+        let known = Music::library(cx).known(source).map(|known| (known.address.to_owned(), known.user.to_owned()));
         let address = cx.new(|cx| Field::new(texts::sign_in_address(), cx).bare(texts::sign_in_address_example()));
         let user = cx.new(|cx| Field::new(texts::sign_in_user(), cx).bare(""));
         let password = cx.new(|cx| Field::new(texts::sign_in_password(), cx).bare("").secret());

@@ -6,7 +6,7 @@ use crate::sources;
 use crate::theme::{Theme, Typed};
 use crate::ui::{Look, TextButton, bars_of};
 use gpui::{AnyElement, App, Role, SharedString, div, prelude::*, px};
-use sotto::{Filter, Item, Problem, Sort, Source, TrackId};
+use sotto::{Problem, Source};
 
 /// `None` when there is music, and Home shows itself.
 pub fn instead_of_home(cx: &App) -> Option<AnyElement> {
@@ -17,7 +17,7 @@ pub fn instead_of_home(cx: &App) -> Option<AnyElement> {
         let what = if server { texts::scan_server_reading() } else { texts::scan_running() };
         return Some(notice(true, what, texts::scan_found(scan.added.into()).into(), None, cx));
     }
-    if scan.running || !library.list::<TrackId>(Item::Everything, Sort::OWN, Filter::NONE, "").is_empty() {
+    if scan.running || !Health::empty(cx) {
         return None;
     }
     let choose = Some(texts::welcome_choose_folder());

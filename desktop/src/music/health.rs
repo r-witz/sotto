@@ -1,7 +1,7 @@
 //! How the source is doing: whether its server answers, and whether its music is read for the first time.
 use super::Music;
 use gpui::{App, AppContext, Context, Entity, Global, Task};
-use sotto::{AlbumId, Event, Filter, Item, Sort, Source};
+use sotto::{AlbumId, Event, Filter, Item, Sort, Source, TrackId};
 use std::time::Duration;
 
 /// A short gap in the connection is nobody's business.
@@ -18,6 +18,8 @@ pub struct Health {
     /// A scan runs that began without any music.
     first: bool,
     scanning: bool,
+    /// There is not a single track.
+    empty: bool,
 }
 
 struct Handle(Entity<Health>);
@@ -32,7 +34,7 @@ impl Health {
                 }
             })
             .detach();
-            let mut health = Health { offline: false, waiting: None, first: false, scanning: false };
+            let mut health = Health { offline: false, waiting: None, first: false, scanning: false, empty: true };
             health.look(true, cx);
             health
         });
@@ -52,6 +54,11 @@ impl Health {
         cx.global::<Handle>().0.read(cx).first
     }
 
+    /// The source has no music, as far as the last scan knows.
+    pub fn empty(cx: &App) -> bool {
+        cx.global::<Handle>().0.read(cx).empty
+    }
+
     fn look(&mut self, new: bool, cx: &mut Context<Self>) {
         let library = Music::library(cx);
         let source = library.source();
@@ -63,7 +70,10 @@ impl Health {
             (true, true) => albums() == 0,
             (true, false) => self.first && albums() < ENOUGH,
         };
-        let before = (self.first, self.offline);
+        let before = (self.first, self.offline, self.empty);
+        if !running {
+            self.empty = library.list::<TrackId>(Item::Everything, Sort::OWN, Filter::NONE, "").is_empty();
+        }
         (self.scanning, self.first) = (running, first);
         if new || !lost {
             (self.offline, self.waiting) = (false, None);
@@ -84,7 +94,7 @@ impl Health {
                 }
             }));
         }
-        if before != (self.first, self.offline) {
+        if before != (self.first, self.offline, self.empty) {
             cx.notify();
         }
     }

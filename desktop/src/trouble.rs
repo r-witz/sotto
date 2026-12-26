@@ -14,7 +14,7 @@ use std::rc::Rc;
 pub struct Trouble {
     /// The user knows that the server has gone. Until it is back, nothing more is said about it.
     lost: bool,
-    /// The user was asked to sign in again. Once per start is enough.
+    /// The user was asked to sign in again. Until that worked, nothing more is said about it.
     asked: bool,
     /// The output that is in use, while it is there.
     output: Option<String>,
@@ -97,10 +97,15 @@ impl Trouble {
     fn source(&mut self, cx: &mut Context<Self>) {
         let library = Music::library(cx);
         let source = library.source();
+        let scan = library.scan_state();
         if source.connected {
             self.lost = false;
         }
-        if source.source != Source::LOCAL && library.scan_state().problem == Some(Problem::SIGN_IN) {
+        // The server took the password, so when it refuses the next time, that is news.
+        if source.connected && !scan.running && scan.problem.is_none() {
+            self.asked = false;
+        }
+        if source.source != Source::LOCAL && scan.problem == Some(Problem::SIGN_IN) {
             self.sign_in(source.source, cx);
         }
     }
