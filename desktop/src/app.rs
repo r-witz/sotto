@@ -10,7 +10,8 @@ use crate::sources;
 use crate::theme::{Choice, Theme};
 use crate::trouble;
 use crate::ui::Overlays;
-use gpui::{AnyWindowHandle, App, AppContext, Bounds, FutureExt, Render, Window, WindowBounds, WindowOptions, px, size};
+use crate::window_place;
+use gpui::{AnyWindowHandle, App, AppContext, FutureExt, Render, Window, WindowBounds, WindowOptions};
 use sotto::Problem;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -105,25 +106,27 @@ impl Start {
                 let _ = before.update(cx, |_, window, _| window.remove_window());
             }
         };
-        self.show(move |window, cx| Shell::new(route, window, cx), then, cx);
+        let place = window_place::last(self.options.size, cx);
+        self.show(place, move |window, cx| Shell::new(route, window, cx), then, cx);
     }
 
     fn notice(self: &Rc<Self>, problem: Problem, cx: &mut App) {
         let start = self.clone();
-        self.show(move |window, cx| Notice::new(problem, start, window, cx), |_, _| {}, cx);
+        let place = window_place::first(self.options.size, cx);
+        self.show(place, move |window, cx| Notice::new(problem, start, window, cx), |_, _| {}, cx);
     }
 
     /// Opens a window with this view.
     fn show<V: Render>(
         &self,
+        place: WindowBounds,
         view: impl FnOnce(&mut Window, &mut gpui::Context<V>) -> V + 'static,
         then: impl FnOnce(AnyWindowHandle, &mut App) + 'static,
         cx: &mut App,
     ) {
-        let bounds = Bounds::centered(None, self.options.size.unwrap_or(size(px(1280.), px(820.))), cx);
         let options = WindowOptions {
-            window_bounds: Some(WindowBounds::Windowed(bounds)),
-            window_min_size: Some(size(px(560.), px(480.))),
+            window_bounds: Some(place),
+            window_min_size: Some(window_place::LEAST),
             app_id: Some(APP_ID.into()),
             titlebar: Some(gpui::TitlebarOptions { title: Some(crate::shared::texts::app_name().into()), ..Default::default() }),
             // Music goes on while another window is in front, and so do the progress line and the moving bars.

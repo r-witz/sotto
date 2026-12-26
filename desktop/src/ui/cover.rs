@@ -5,6 +5,7 @@ use crate::shared::{
     tokens::{Shadow, effects},
 };
 use crate::theme::{Theme, shadows};
+use crate::window_place;
 use gpui::{
     App, BorderStyle, Bounds, Corners, IntoElement, Pixels, RenderImage, RenderOnce, Window, canvas, div, outline, point, prelude::*, px, size,
 };
@@ -80,7 +81,7 @@ impl RenderOnce for Cover {
 
 /// The side of a cover in pixels of the screen, which is the size to ask for.
 pub fn device_pixels(size: Pixels, window: &Window) -> u32 {
-    (f32::from(size) * window.scale_factor()).ceil() as u32
+    (f32::from(size) * window_place::scale(window)).ceil() as u32
 }
 
 /// Fills `bounds` with the picture. What does not fit is cut off on both sides.

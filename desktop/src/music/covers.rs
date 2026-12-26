@@ -4,6 +4,7 @@
 //! [`Event::Picture`](sotto::Event::Picture) when it is ready; then exactly the views that wait for it are drawn again.
 use super::Music;
 use super::baked::{self, Bake};
+use crate::window_place;
 use gpui::{App, Bounds, Corners, EntityId, ImageFrame, Point, RenderImage, Window, px, size};
 use sotto::{CoverId, Picture, Sotto};
 use std::cell::{Cell, RefCell};
@@ -174,7 +175,7 @@ impl Covers {
             return None;
         }
         self.baking.borrow_mut().insert(key, vec![view]);
-        let scale = window.scale_factor();
+        let scale = window_place::scale(window);
         let image = cx.background_executor().spawn(async move { baked::bake(how, &pictures, width as usize, height as usize, scale) });
         cx.spawn(async move |cx| {
             let image = image.await;

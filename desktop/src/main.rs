@@ -24,6 +24,7 @@ mod system;
 mod theme;
 mod trouble;
 mod ui;
+mod window_place;
 
 fn main() {
     #[cfg(target_os = "linux")]

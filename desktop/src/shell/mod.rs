@@ -17,7 +17,10 @@ use crate::system;
 use crate::theme::{Accent, Theme};
 use crate::ui::motion::{Glide, settle};
 use crate::ui::{ARROWS, FIELD, GRID, LIST, MENU, Overlays, ShowMenu};
-use gpui::{App, Context, Entity, FocusHandle, IntoElement, KeyBinding, Render, Role, StyleRefinement, Window, actions, canvas, div, prelude::*, px};
+use crate::window_place;
+use gpui::{
+    App, Context, Entity, FocusHandle, IntoElement, KeyBinding, Render, Role, StyleRefinement, Task, Window, actions, canvas, div, prelude::*, px,
+};
 use player_bar::PlayerBar;
 use sidebar::Sidebar;
 use sotto::{CoverId, Event, Source};
@@ -52,6 +55,9 @@ actions!(
 
 /// The least time between two looks for changes when the window comes to the front.
 const LOOK_AGAIN: Duration = Duration::from_secs(60);
+
+/// A window that keeps its size for this long stays like this.
+const RESTS: Duration = Duration::from_millis(800);
 
 pub const KEYS: &str = "Sotto";
 
@@ -121,6 +127,8 @@ pub struct Shell {
     lit: Option<(Option<CoverId>, bool, bool)>,
     /// When the window came to the front and its music was looked through.
     scanned: Instant,
+    /// Waits until the window has kept its size for a while.
+    placed: Task<()>,
 }
 
 impl Shell {
@@ -166,6 +174,7 @@ impl Shell {
             this.fit(window, cx);
             this.backdrop.update(cx, |backdrop, cx| backdrop.fit(window, cx));
             this.now.update(cx, |now, cx| now.fit(window, cx));
+            this.placed = Self::rest(window, cx);
         })
         .detach();
         cx.observe_global_in::<crate::theme::Active>(window, |this, window, cx| this.light(window, cx)).detach();
@@ -198,9 +207,24 @@ impl Shell {
             welcome: sources::is_new(cx).then(|| cx.new(|_| pages::Welcome::default())),
             lit: None,
             scanned: Instant::now(),
+            placed: Self::rest(window, cx),
         };
         shell.light(window, cx);
         shell
+    }
+
+    /// Remembers the size of the window once the user, or the system, is done with it.
+    fn rest(window: &Window, cx: &mut Context<Self>) -> Task<()> {
+        cx.spawn_in(window, async move |_, cx| {
+            cx.background_executor().timer(RESTS).await;
+            let _ = cx.update(|window, cx| {
+                if window_place::scale(window) != window.scale_factor() {
+                    window.refresh();
+                }
+                window_place::settled();
+                window_place::keep(window, cx);
+            });
+        })
     }
 
     /// The panel or "Now playing" was opened or closed.
