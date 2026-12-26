@@ -118,7 +118,7 @@ typedef struct sotto_host {
     //   header unchanged.
     // - http may be called while sotto_open is still running, when you have no sotto to answer to. Keep such answers
     //   until sotto_open has returned.
-    // NULL: libcurl where it is available, otherwise there are no servers.
+    // NULL: libcurl on Linux and macOS, WinHTTP on Windows; elsewhere there are no servers.
     void (*http)(void *user, const sotto_request *request);
     // Stops a request. You need not give back anything more for it; whatever still comes is ignored.
     void (*http_cancel)(void *user, uint64_t id);

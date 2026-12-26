@@ -45,7 +45,7 @@ fn placeless(b: *std.Build, given: []const []const u8) []const []const u8 {
     return out.items;
 }
 
-const Options = struct { optimize: std.builtin.OptimizeMode, curl: bool, ffmpeg: std.Build.LazyPath, ndk: ?[]const u8 };
+const Options = struct { optimize: std.builtin.OptimizeMode, http: bool, ffmpeg: std.Build.LazyPath, ndk: ?[]const u8 };
 
 // zig brings the C library of every system but Android: that one comes with the NDK of Google.
 fn useNdk(b: *std.Build, lib: *std.Build.Step.Compile, o: Options) void {
@@ -83,7 +83,7 @@ fn units(b: *std.Build, t: std.Target, o: Options) []const Unit {
     for ([_]Group{
         .{ .files = &files, .flags = &flags },
         .{ .files = &small_files, .flags = &small_flags },
-        .{ .files = &.{"host_curl.c"}, .flags = &flags, .wanted = o.curl },
+        .{ .files = &.{if (t.os.tag == .windows) "host_windows.c" else "host_curl.c"}, .flags = &flags, .wanted = o.http },
         .{ .files = &.{"sotto_web.c"}, .flags = &flags, .wanted = t.cpu.arch.isWasm() },
         .{ .files = &audio_files, .flags = &audio_flags },
         .{ .files = &.{"audio_miniaudio.c"}, .flags = &miniaudio_flags, .wanted = !t.cpu.arch.isWasm() },
@@ -102,7 +102,7 @@ fn module(b: *std.Build, target: std.Build.ResolvedTarget, o: Options, symbols: 
     const m = b.createModule(.{ .target = target, .optimize = o.optimize, .pic = true, .strip = !symbols and o.optimize != .debug, .link_libc = true });
     m.addSystemIncludePath(b.path("vendor"));
     m.addSystemIncludePath(o.ffmpeg.path(b, "include"));
-    if (o.curl) m.addCMacro("SO_CURL", "1");
+    if (o.http) m.addCMacro("SO_CURL", "1");
     // Zig has no headers of Apple's frameworks: without sound, unless built on a Mac.
     if (target.result.os.tag == .macos) m.addCMacro("MA_NO_COREAUDIO", "1");
     for (what) |unit| m.addCSourceFile(.{ .file = b.path(unit.file), .flags = unit.flags });
@@ -138,7 +138,7 @@ fn sharedLibrary(b: *std.Build, m: *std.Build.Module, o: Options) *std.Build.Ste
     m.addCMacro("SOTTO_SHARED", "1");
     m.addLibraryPath(o.ffmpeg.path(b, "lib"));
     m.linkSystemLibrary("aeffmpeg", .{ .use_pkg_config = .no });
-    if (t.os.tag == .windows) for ([_][]const u8{ "bcrypt", "ole32" }) |system| m.linkSystemLibrary(system, .{});
+    if (t.os.tag == .windows) for ([_][]const u8{ "bcrypt", "ole32", "winhttp" }) |system| m.linkSystemLibrary(system, .{});
     m.addRPathSpecial(if (t.os.tag == .macos) "@loader_path" else "$ORIGIN"); // the two libraries lie side by side
     const shared = b.addLibrary(.{ .name = "sotto", .linkage = .dynamic, .root_module = m });
     shared.link_gc_sections = true;
@@ -230,7 +230,7 @@ const web_features = "generic+atomics+bulk_memory+mutable_globals+nontrapping_fp
 fn addWeb(b: *std.Build, native: Options) void {
     const step = b.step("wasm", "sotto.wasm and aeffmpeg.wasm, for web pages");
     var o = native;
-    o.curl = false;
+    o.http = false;
     o.ffmpeg = b.path("vendor/ffmpeg/out/wasm32");
     if (!hasFfmpeg(b, step, o, "wasm32")) return;
 
@@ -252,6 +252,11 @@ fn withoutSystem(m: *std.Build.Module) void {
     m.addCMacro("AE_NO_FILES", "1");
 }
 
+// Whether the library can make requests itself there: with libcurl, or with WinHTTP on Windows.
+fn ownHttp(t: std.Target) bool {
+    return t.os.tag == .windows or t.os.tag == .macos or (t.os.tag == .linux and !t.abi.isAndroid());
+}
+
 // Compiles every file for every platform, without linking: that would need the FFmpeg of each. Its headers are nearly the same everywhere.
 fn addCheck(b: *std.Build, native: Options, name: []const u8) void {
     const step = b.step("check", "Compile the library for every platform");
@@ -264,7 +269,7 @@ fn addCheck(b: *std.Build, native: Options, name: []const u8) void {
         const target = b.resolveTargetQuery(std.Target.Query.parse(.{ .arch_os_abi = triple }) catch unreachable);
         const t = target.result;
         if (t.abi.isAndroid() and native.ndk == null) continue;
-        const o: Options = .{ .optimize = native.optimize, .curl = false, .ffmpeg = native.ffmpeg, .ndk = native.ndk };
+        const o: Options = .{ .optimize = native.optimize, .http = ownHttp(t), .ffmpeg = native.ffmpeg, .ndk = native.ndk };
         const lib = b.addLibrary(.{ .name = b.fmt("sotto-{s}", .{triple}), .linkage = .static, .root_module = module(b, target, o, false, units(b, t, o)) });
         if (t.cpu.arch.isWasm()) withoutSystem(lib.root_module);
         useNdk(b, lib, o);
@@ -282,12 +287,12 @@ pub fn build(b: *std.Build) void {
         else => "android-x86_64",
     };
     const optimize = b.option(std.builtin.OptimizeMode, "optimize", "debug, safe, fast or small (default: fast)") orelse .fast;
-    const curl = b.option(bool, "curl", "make requests with the system's libcurl (default: only on Linux)") orelse (t.os.tag == .linux and !t.abi.isAndroid());
+    const http = b.option(bool, "http", "make requests with the library of the system (default: on Linux, macOS and Windows)") orelse ownHttp(t);
     const ffmpeg = b.option([]const u8, "ffmpeg", "folder with include and lib of an FFmpeg built by tools/ffmpeg.sh");
     const ndk = b.option([]const u8, "ndk", "folder of the Android NDK (default: ANDROID_NDK_HOME)");
     const o: Options = .{
         .optimize = optimize,
-        .curl = curl,
+        .http = http,
         .ffmpeg = if (ffmpeg) |folder| .{ .cwd_relative = folder } else b.path(b.fmt("vendor/ffmpeg/out/{s}", .{name})),
         .ndk = ndk orelse b.graph.environ_map.get("ANDROID_NDK_HOME"),
     };

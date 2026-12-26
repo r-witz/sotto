@@ -36,11 +36,11 @@ For Android, set `NDK` to the folder of the Android NDK.
 | Option | Meaning |
 |---|---|
 | `-Doptimize=small` | a smaller library |
-| `-Dcurl=false` | Linux without libcurl; servers then need `sotto_host.http` |
+| `-Dhttp=false` | leaves out the requests of the library itself; servers then need `sotto_host.http` |
 | `-Dffmpeg=FOLDER` | another build of `libaeffmpeg` |
 
-On every platform but Linux, the app makes the requests to servers itself, through `sotto_host.http`. The Dart
-and web bindings do that for you.
+On Android, iOS and the web, the app makes the requests to servers itself, through `sotto_host.http`. The Dart and web
+bindings do that for you.
 
 ## Releases
 

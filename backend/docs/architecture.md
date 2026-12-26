@@ -33,7 +33,7 @@ sotto.h         sotto*.c         threads, events, and the calls of the interface
                 image*.c  pictures.c  cache.c   covers
                 audio*.c    decoding and output, on FFmpeg and miniaudio
                 color.c     the colours of a cover
-                net.c  json.c  host_curl.c      requests
+                net.c  json.c  host_*.c         requests
 ──────────────────────────────────────────────────────────────────────────
                 base.c      memory, strings, threads, time
 ```
@@ -58,7 +58,7 @@ lock is held while calling out, neither to the host nor to another module.
 steps.
 
 **The host makes the requests**, because the system's HTTP client has the certificates, the proxy settings,
-HTTP/2 and a radio that can sleep. On Linux, a host built on libcurl is included.
+HTTP/2 and a radio that can sleep. Hosts for Linux and macOS (libcurl) and for Windows (WinHTTP) are included.
 
 **Sources differ only in how they fill the library.** After a sync, music from a server is as quick to browse
 as local files.

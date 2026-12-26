@@ -34,8 +34,8 @@ fn main() {
     let (traps, more) = (list("traps"), env::var("SOTTO_CFLAGS").unwrap_or_default());
     let flags = |name: &str| -> Vec<String> { traps.iter().cloned().chain(list(name)).filter(|f| f != "-Werror").collect() };
     let (mut own, small) = (list("files"), [flags("flags"), list("small_flags")].concat());
-    let curl = os == "linux";
-    if curl { own.push("host_curl.c".into()) }
+    let http = match os.as_str() { "linux" | "macos" => Some("host_curl.c"), "windows" => Some("host_windows.c"), _ => None };
+    own.extend(http.map(String::from));
     let sound = [flags("flags"), list("audio_flags").into_iter().filter(|f| f != "-Werror").collect()].concat();
     let groups = [(own, flags("flags")), (list("small_files"), small), (list("audio_files"), sound), (vec!["audio_miniaudio.c".into()], list("miniaudio_flags")),
         (vec!["color.c".into()], list("color_flags").into_iter().filter(|f| f != "-Werror").collect())];
@@ -51,7 +51,7 @@ fn main() {
         for folder in [backend.join("vendor"), ffmpeg.join("include")] { c.arg("-isystem").arg(folder); }
         // Keeps the paths of the build machine out of the program.
         for hidden in [backend.as_path(), ffmpeg.as_path()] { c.arg(format!("-ffile-prefix-map={}=.", hidden.display())); }
-        if curl { c.arg("-DSO_CURL=1"); }
+        if http.is_some() { c.arg("-DSO_CURL=1"); }
         let done = c.arg("-o").arg(&object).arg(&file).status().unwrap_or_else(|e| panic!("{clang} cannot be started ({e}): install it, or name another one with CC"));
         assert!(done.success(), "{} was not compiled", file.display());
         objects.lock().unwrap().push(object);
@@ -72,6 +72,6 @@ fn main() {
     if os == "windows" { println!("cargo::rustc-link-search=native={}", ffmpeg.join("lib").display()) }
     println!("cargo::rustc-link-lib=static=sotto_c");
     println!("cargo::rustc-link-lib=dylib=aeffmpeg");
-    for system in match os.as_str() { "windows" => &["bcrypt", "ole32"][..], "linux" => &["m", "dl", "pthread"], _ => &[] } { println!("cargo::rustc-link-lib=dylib={system}") }
+    for system in match os.as_str() { "windows" => &["bcrypt", "ole32", "winhttp"][..], "linux" => &["m", "dl", "pthread"], _ => &[] } { println!("cargo::rustc-link-lib=dylib={system}") }
     println!("cargo::metadata=ffmpeg={}", ffmpeg.join("lib").join(shared).display());
 }

@@ -87,8 +87,8 @@ char *so_line_take(so_line *l);                 // the text with a zero at its e
 char *so_url_join(const char *base, const char *to);
 void so_md5(const void *bytes, size_t size, char hex[33]);
 
-// A host for desktops that uses the libcurl of the system, loaded when it is needed. NULL: there is no libcurl, or it
-// is older than 7.68.
+// A host for desktops: WinHTTP on Windows, elsewhere the libcurl of the system, loaded when it is needed. NULL: there is no
+// libcurl, or it is older than 7.68.
 typedef struct so_curl so_curl;
 so_curl *so_curl_new(void);
 void so_curl_host(so_curl *c, sotto_host *out); // sets user, http and http_cancel

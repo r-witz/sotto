@@ -1,8 +1,9 @@
-// HTTP for desktops, with the libcurl of the system, loaded when it is needed. Its header is not used: the numbers
+// HTTP for Linux and macOS, with the libcurl of the system, loaded when it is needed. Its header is not used: the numbers
 // below are part of its stable interface (tests/test_net.c compares them with curl.h). One thread does the work and
-// sleeps while there is nothing to do.
+// sleeps while there is nothing to do. Windows has host_windows.c.
 #include "net.h"
 
+#if !defined(_WIN32)
 #if defined(__wasm__) || defined(__ANDROID__) || (defined(__APPLE__) && defined(__ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__)) || defined(SO_NO_THREADS)
 so_curl *so_curl_new(void) { return NULL; }
 void so_curl_host(so_curl *c, sotto_host *out) { (void)c; (void)out; }
@@ -10,17 +11,12 @@ void so_curl_answers(so_curl *c, so_net *n) { (void)c; (void)n; }
 void so_curl_free(so_curl *c) { (void)c; }
 #else
 #include <stdio.h>
-#if defined(_WIN32)
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#else
 #include <dlfcn.h>
 #include <ifaddrs.h>
 #include <net/if.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <sys/socket.h>
-#endif
 
 enum {
     OPT_URL = 10002, OPT_PROTOCOLS = 181, OPT_COPYPOSTFIELDS = 10165, OPT_POSTFIELDSIZE_LARGE = 30120, OPT_CUSTOMREQUEST = 10036, OPT_NOBODY = 44,
@@ -70,14 +66,9 @@ struct so_curl {
 static _Thread_local char me;
 
 static void *load(void **library, const char *name) {
-#if defined(_WIN32)
-    if (!*library && !(*library = LoadLibraryA("libcurl.dll"))) *library = LoadLibraryA("libcurl-x64.dll");
-    return *library ? (void *)(uintptr_t)GetProcAddress(*library, name) : NULL;
-#else
     static const char *const names[] = { "libcurl.so.4", "libcurl-gnutls.so.4", "libcurl.4.dylib", "/usr/lib/libcurl.4.dylib" };
     for (u32 i = 0; !*library && i < SO_LEN(names); i++) *library = dlopen(names[i], RTLD_NOW | RTLD_LOCAL);
     return *library ? dlsym(*library, name) : NULL;
-#endif
 }
 
 static void free_headers(job *j) { while (j->count) so_free(j->headers[--j->count]); }
@@ -143,18 +134,6 @@ static size_t on_body(char *bytes, size_t size, size_t count, void *user) {
 // has come for DEAD seconds. Linux checks this 0.2, 0.6, 1.4, 3 and 6.2 s after a request that it could not even send
 // because the old address is gone.
 #define DEAD 5
-#if defined(_WIN32)
-static u64 addresses(void) { return 0; }
-static int on_socket(void *user, uintptr_t fd, int purpose) {
-    typedef int (__stdcall *set)(uintptr_t, int, int, const char *, int);
-    static const DWORD most = DEAD;
-    HMODULE sockets = GetModuleHandleA("ws2_32.dll");
-    set f = sockets ? (set)(uintptr_t)GetProcAddress(sockets, "setsockopt") : NULL;
-    (void)user; (void)purpose;
-    if (f) f(fd, 6, 5, (const char *)&most, sizeof most); // IPPROTO_TCP, TCP_MAXRT
-    return 0;
-}
-#else
 // When an address has gone, the connections made from it are dead, and we know that without waiting for them. This
 // takes 0.05 ms and sends nothing.
 static u64 addresses(void) {
@@ -180,7 +159,6 @@ static int on_socket(void *user, int fd, int purpose) {
 #endif
     return 0;
 }
-#endif
 
 static void work(void *user) {
     so_curl *c = user;
@@ -325,4 +303,5 @@ void so_curl_free(so_curl *c) {
     so_mutex_free(&c->lock);
     so_free(c);
 }
+#endif
 #endif

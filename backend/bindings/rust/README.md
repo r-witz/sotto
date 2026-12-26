@@ -44,7 +44,7 @@ cargo build
 ```
 
 `build.rs` compiles the C sources itself. `CC` names another compiler, and `SOTTO_FFMPEG` the folder of another
-`libaeffmpeg`. Music servers need libcurl on the computer. Everything else works without it.
+`libaeffmpeg`. On Linux, music servers need libcurl on the computer. Everything else works without it.
 
 ### Publishing a program
 

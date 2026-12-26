@@ -27,7 +27,7 @@ READMEs.
 | Linux x86-64 | everything, with all checkers and fuzzers; 57 files of every format heard through PipeWire |
 | Android x86-64 | the tests of the whole library, in the emulator |
 | Android arm64 and armv7 | most of the same, in qemu |
-| Windows x86-64 | `sotto-cli` and `tests/windows_files.c`, in Wine |
+| Windows x86-64 | `sotto-cli`, `tests/windows_files.c`, `tests/windows_http.c`, and Navidrome and Jellyfin as sources, in Wine. Not seen there: the error for a certificate that is not trusted |
 | Web | `tests/web.mjs` in Node; `bindings/web/test` in Chromium, Firefox and WebKit |
 | macOS, iOS | compiled and linked, never run |
 
