@@ -14,7 +14,8 @@ This downloads the source of FFmpeg and Opus, checks their SHA-256, and builds a
 downloads and object files stay in `.ffmpeg-build`, which you can delete.
 
 The targets are `linux-x86_64`, `linux-aarch64`, `android-arm64`, `android-armv7`, `android-x86_64`,
-`windows-x86_64`, `macos-aarch64`, `macos-x86_64`, `ios-aarch64` (only on a Mac), `ios-sim-aarch64` and `wasm32`.
+`windows-x86_64`, `macos-aarch64`, `macos-x86_64`, `ios-aarch64` (only on a Mac), `ios-sim-aarch64`,
+`ios-sim-x86_64` and `wasm32`.
 For Android, set `NDK` to the folder of the Android NDK.
 
 ## 2. Sotto

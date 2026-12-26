@@ -39,7 +39,7 @@ A program without Flutter imports `package:sotto/sotto.dart`, which has everythi
 ## Building
 
 ```sh
-tool/build.sh linux-x64 android-arm64      # also: android-arm, android-x64
+tool/build.sh linux-x64 android-arm64      # also: android-arm, android-x64; on a Mac ios-arm64, ios-sim-arm64, ios-sim-x64
 ```
 
 This builds the libraries into `native/out`, and `hook/build.dart` adds them to your app. You need Zig 0.17.1, for
@@ -89,7 +89,7 @@ no call needs another isolate.
 
 ## Known limits
 
-- **iOS was never built or run.** The code in `ios/` and `native/ios.c` is there, but `tool/build.sh` has no target for it.
+- **iOS was never built or run**, for lack of a Mac. The code in `ios/` and `native/ios.c` and the targets of `tool/build.sh` are there.
 - **Android was only run in the emulator**, never on a real phone.
 - **Scanning a folder that the user chose is slow on Android**, because the system is asked about every file. In the
   emulator, 20,000 tracks in 20,000 folders took 9 minutes, and 3 minutes when nothing was new.

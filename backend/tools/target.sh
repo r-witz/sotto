@@ -8,7 +8,7 @@
 #       lib              the file name of the FFmpeg library
 #       ld               options for the linker
 #       link             a function, see the end of this file
-targets="linux-x86_64 linux-aarch64 android-arm64 android-armv7 android-x86_64 windows-x86_64 macos-aarch64 macos-x86_64 ios-aarch64 ios-sim-aarch64 wasm32"
+targets="linux-x86_64 linux-aarch64 android-arm64 android-armv7 android-x86_64 windows-x86_64 macos-aarch64 macos-x86_64 ios-aarch64 ios-sim-aarch64 ios-sim-x86_64 wasm32"
 lib=libaeffmpeg.so; cpu=; mode=; ld=; ndk=
 case $target in
     linux-x86_64)    triple=x86_64-linux-gnu.2.28; conf="--arch=x86_64 --target-os=linux"; host=x86_64-linux-gnu;;
@@ -21,6 +21,7 @@ case $target in
     macos-x86_64)    triple=x86_64-macos.11.0; conf="--arch=x86_64 --target-os=darwin"; host=x86_64-apple-darwin; lib=libaeffmpeg.dylib;;
     ios-aarch64)     triple=aarch64-ios.13.0; conf="--arch=aarch64 --target-os=darwin"; host=aarch64-apple-darwin; lib=libaeffmpeg.dylib;;
     ios-sim-aarch64) triple=aarch64-ios.13.0-simulator; conf="--arch=aarch64 --target-os=darwin"; host=aarch64-apple-darwin; lib=libaeffmpeg.dylib;;
+    ios-sim-x86_64)  triple=x86_64-ios.13.0-simulator; conf="--arch=x86_64 --target-os=darwin"; host=x86_64-apple-darwin; lib=libaeffmpeg.dylib;;
     wasm32)          triple=wasm32-wasi; cpu=generic+atomics+bulk_memory+mutable_globals+nontrapping_fptoint+sign_ext+simd128; conf="--arch=wasm32 --target-os=none --disable-pthreads"; host=wasm32-wasi; lib=aeffmpeg.wasm;;
     *) echo "usage: $0 TARGET; one of $targets"; exit 2;;
 esac

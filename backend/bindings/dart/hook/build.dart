@@ -8,7 +8,8 @@ import 'package:hooks/hooks.dart';
 void main(List<String> args) => build(args, (input, output) async {
   if (!input.config.buildCodeAssets) return;
   final code = input.config.code, os = code.targetOS;
-  final folder = input.packageRoot.resolve('native/out/${os.name}-${code.targetArchitecture.name}/');
+  final simulator = os == OS.iOS && code.iOS.targetSdk == IOSSdk.iPhoneSimulator;
+  final folder = input.packageRoot.resolve('native/out/${os.name}${simulator ? '-sim' : ''}-${code.targetArchitecture.name}/');
   if (!Directory.fromUri(folder).existsSync()) throw StateError('${folder.toFilePath()} is missing: run tool/build.sh');
   // These names match the @DefaultAsset libraries in lib/src.
   for (final (name, library) in [('sotto.dart', 'sotto'), ('native.dart', 'sotto_dart'), ('ffmpeg', 'aeffmpeg')]) {
