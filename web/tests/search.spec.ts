@@ -55,6 +55,25 @@ test('a hit in the lyrics starts at its line', async ({ page }) => {
   await expect(player(page)).toContainText('Light North 2');
 });
 
+test('the genres are one stop for the Tab key, and Escape leads out of the search', async ({ page }) => {
+  await openLibrary(page);
+  await page.keyboard.press('Control+k');
+  const genres = page.getByRole('main').getByRole('list').first().getByRole('link');
+  await expect(genres.first()).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  await expect(genres.first()).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(genres.nth(1)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('main').getByRole('list').nth(1).getByRole('link').first()).toBeFocused();
+  await page.keyboard.press('Control+k');
+  await expect(field(page)).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(field(page)).not.toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/albums$/);
+});
+
 test('a genre and a decade have a page of their own', async ({ page }) => {
   await openLibrary(page);
   await field(page).click();

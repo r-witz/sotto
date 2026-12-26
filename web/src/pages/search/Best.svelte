@@ -13,7 +13,10 @@ import ItemCover from '$/ui/ItemCover.svelte';
 
 let { item }: { item: Item } = $props();
 const detail = $derived(item.kind === Kind.ALBUM ? searchAlbumBy(item.detail) : item.kind === Kind.TRACK ? searchTrackBy(item.detail) : item.detail);
-const play = () => (item.kind === Kind.TRACK ? library.api.playTracks([item.id]) : player.play(item.kind, item.id));
+function play() {
+  void library.api.rememberSearch(item.kind, item.id);
+  if (item.kind === Kind.TRACK) void library.api.playTracks([item.id]); else player.play(item.kind, item.id);
+}
 </script>
 
 <div class="best" data-tile>

@@ -33,12 +33,14 @@ const words = $derived(data.text.trim());
 const all = $derived(scope === ALL);
 const on = (kind: Kind) => all || scope === kind;
 
-/** Searches again for what was typed meanwhile, one search after the other. */
-let busy = $state.raw(false);
+/** Searches again for what was typed meanwhile, one search after the other. One that fails is not tried again until something else was typed. */
+let busy = $state.raw(false), tried = '';
 $effect(() => {
-  if (busy || (data.text === search.text && data.scope === search.scope)) return;
+  const wanted = search.scope + search.text;
+  if (busy || wanted === tried || wanted === data.scope + data.text) return;
   busy = true;
-  void router.reload().then(() => { busy = false; scroller.to(0); });
+  tried = wanted;
+  router.reload().then(() => scroller.to(0), console.error).finally(() => { busy = false; });
 });
 
 const kinds = $derived(found ? [
