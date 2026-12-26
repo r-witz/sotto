@@ -459,6 +459,9 @@ export const webFolderForgotten = (name: string) => `This browser has forgotten 
 export const webFolderChoose = 'Choose again';
 export const webFolderAsks = (name: string) => `The browser asks before it opens “${name}”`;
 export const webFolderAllow = 'Allow';
+export const webFolderLeavesOut = 'This browser leaves out files with : ? " * < > | or \\ in their name';
+export const webFolderLeavesOutDetail = 'To have them all, choose the folder again after each start';
+export const webFolderReadAll = 'Read all files';
 export const webMayDelete = 'The browser may delete this library';
 export const webMayDeleteDetail = 'When the device runs out of space';
 export const webKeep = 'Keep it';
