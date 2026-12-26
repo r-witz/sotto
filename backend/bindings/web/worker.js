@@ -172,7 +172,6 @@ function forget(id) { for (const w of waiting) if (w.id === id) waiting.delete(w
 function askAgain() { // the library drops the oldest requests, and asking again renews them
   for (const w of waiting) try { const answer = w.ask(); if (answer !== undefined) { waiting.delete(w); w.done(answer); } } catch (e) { waiting.delete(w); w.failed(e); }
 }
-// The page creates the ImageBitmap, because WebKit 27.2 crashes when a Worker creates thousands of them.
 const pixels = (at, width, height) => new ImageData(new Uint8ClampedArray(native.bytes.slice(at, at + width * height * 4).buffer), width, height);
 
 const calls = {
@@ -290,8 +289,11 @@ async function walk(top) {
   return found.filter((f) => f);
 }
 
-// Pictures become bitmaps here, because this takes the page too long while hundreds of covers scroll by.
+// Pictures become bitmaps here, because this takes the page too long while hundreds of covers scroll by. Not in WebKit: 27.2 crashes after a Worker has
+// created thousands of them, so there the page does it (sotto.js).
+const WEBKIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
 async function drawn(result) {
+  if (WEBKIT) return result;
   if (result instanceof ImageData) return createImageBitmap(result);
   if (result?.backdrop) result.backdrop = await createImageBitmap(result.backdrop);
   return result;
@@ -307,7 +309,7 @@ addEventListener('message', async ({ data: { id, call, args, forget: over } }) =
     const result = await drawn(await answer);
     // Events go first, so that the page already has the state after this call. The second soon() is for mount, which creates work only after waiting.
     if (s) { if (tell()) askAgain(); soon(); }
-    postMessage({ id, result, state: s && /sign_in$/.test(call) ? state('signInState') : undefined }, [result, result?.backdrop].filter((v) => v instanceof ImageBitmap));
+    postMessage({ id, result, state: s && /sign_in$/.test(call) ? state('signInState') : undefined }, [result, result?.backdrop].flatMap((v) => v instanceof ImageBitmap ? v : v instanceof ImageData ? v.data.buffer : []));
   } catch (e) {
     if (e instanceof Broken && !s) e.problem = NOT_ALLOWED; // it failed while opening
     else if (e instanceof Broken || e instanceof WebAssembly.RuntimeError) crashed(e);

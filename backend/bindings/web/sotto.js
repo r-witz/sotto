@@ -12,6 +12,7 @@ export { showPlaying } from './session.js';
 const PART = 50; // files passed to the Worker at once. Each takes up to 0.3 ms, so 20,000 together would block the page or the Worker for seconds
 const FIRST = 100, BLOCK = 64; // how many rows come with a list, and how many are fetched together later
 const names = new Map(Object.entries(Event).map(([name, type]) => [type, name.toLowerCase()]));
+const bitmap = (picture) => picture instanceof ImageData ? createImageBitmap(picture) : picture; // from WebKit: see drawn in worker.js
 const camel = (name) => name.replace(/_(.)/g, (_, c) => c.toUpperCase());
 
 export class SottoError extends Error { constructor(problem) { super('sotto: ' + Object.keys(Problem).find((name) => Problem[name] === problem)); this.problem = problem; } }
@@ -203,8 +204,8 @@ export class Sotto {
   seek(position) { return this.ask('sotto_seek', Math.min(Math.max(position, 0), 0xffffffff)); } // clamped, so that the app may jump back past the start
 
   // ---- Pictures ----
-  cover(id, side, { signal } = {}) { return this.askUntil(signal, 'cover', id, side); }
-  look(cover, light, { signal } = {}) { return this.askUntil(signal, 'look', cover, light); }
+  async cover(id, side, { signal } = {}) { return bitmap(await this.askUntil(signal, 'cover', id, side)); }
+  async look(cover, light, { signal } = {}) { const look = await this.askUntil(signal, 'look', cover, light); return look && { ...look, backdrop: await bitmap(look.backdrop) }; }
 
   // The playing position now, in ms. It needs no call to the Worker.
   position() {
