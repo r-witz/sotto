@@ -2299,6 +2299,21 @@ pub fn web_folder_allow() -> &'static str {
     "Allow"
 }
 
+/// web.folderLeavesOut
+pub fn web_folder_leaves_out() -> &'static str {
+    "This browser leaves out files with : ? \" * < > | or \\ in their name"
+}
+
+/// web.folderLeavesOutDetail
+pub fn web_folder_leaves_out_detail() -> &'static str {
+    "To have them all, choose the folder again after each start"
+}
+
+/// web.folderReadAll
+pub fn web_folder_read_all() -> &'static str {
+    "Read all files"
+}
+
 /// web.mayDelete
 pub fn web_may_delete() -> &'static str {
     "The browser may delete this library"
