@@ -323,6 +323,7 @@ fn key(item: Item) -> String {
 fn tile(thing: &Thing, side: f32) -> VeiledTile {
     let (route, item) = (thing.route(), thing.item);
     VeiledTile::new(format!("tile-{}", key(item)), thing.picture.clone(), thing.title.clone(), side)
+        .spoken(thing.spoken.clone())
         .open(move |window, cx| {
             if let Some(route) = route {
                 Router::go(route, window, cx);

@@ -1,5 +1,5 @@
 //! A tile with a name on it: a pin, a genre, a decade.
-use super::control::{Drawn, Press, control};
+use super::control::{Action, Drawn, Press, control};
 use super::hold::Holds;
 use super::{Hold, Picture, Place, device_pixels, icon, movable, paint};
 use crate::music::{Bake, Music};
@@ -12,9 +12,6 @@ use gpui::{
 };
 use std::rc::Rc;
 
-/// Gets the place that a menu opens at.
-type Menu = Rc<dyn Fn(Bounds<Pixels>, &mut Window, &mut App)>;
-
 #[derive(IntoElement)]
 pub struct VeiledTile {
     id: SharedString,
@@ -25,7 +22,7 @@ pub struct VeiledTile {
     height: f32,
     wide: bool,
     open: Option<Press>,
-    menu: Option<Menu>,
+    menu: Option<Action>,
     holds: Option<Holds>,
     spoken: Option<SharedString>,
     place: Option<Place>,
@@ -72,6 +69,11 @@ impl VeiledTile {
     /// For a tile in a grid that is one stop of the Tab key.
     pub fn place(mut self, place: Place) -> Self {
         self.place = Some(place);
+        self
+    }
+    /// What a screen reader says, when that is more than the text on it.
+    pub fn spoken(mut self, spoken: impl Into<SharedString>) -> Self {
+        self.spoken = Some(spoken.into());
         self
     }
     /// Makes it a thing that can be moved instead of opened. `spoken` tells a screen reader how.
@@ -156,7 +158,7 @@ impl RenderOnce for VeiledTile {
             }
         };
         let tile = match self.menu {
-            Some(menu) => tile.on_mouse_down(MouseButton::Right, move |event, window, cx| {
+            Some(menu) => state.menu(tile, menu.clone()).on_mouse_down(MouseButton::Right, move |event, window, cx| {
                 window.prevent_default();
                 menu(Bounds { origin: event.position, size: gpui::Size::default() }, window, cx);
             }),

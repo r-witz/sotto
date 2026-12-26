@@ -1,9 +1,10 @@
 //! What all controls share: focus, hover, press, the focus ring and the place on screen.
+use super::ShowMenu;
 use super::motion::{Glide, ease, settle};
 use crate::theme::Theme;
 use gpui::{
-    AnyElement, App, BorderStyle, Bounds, Context, ElementId, Entity, FocusHandle, IntoElement, MouseButton, Pixels, Stateful, Styled, Window,
-    canvas, outline, prelude::*, px,
+    AccessibleAction, AnyElement, App, BorderStyle, Bounds, Context, ElementId, Entity, FocusHandle, IntoElement, MouseButton, Pixels, Stateful,
+    Styled, Window, canvas, outline, prelude::*, px,
 };
 use std::cell::Cell;
 use std::rc::Rc;
@@ -87,6 +88,19 @@ impl Drawn {
             .on_mouse_up(MouseButton::Left, move |_, _, cx| press(&up, 0., cx))
             .on_mouse_up_out(MouseButton::Left, move |_, _, cx| press(&out, 0., cx))
             .on_click(move |_, window, cx| action(bounds.get(), window, cx))
+    }
+
+    /// Opens `menu` next to `element` with the Menu key while it has the focus, and when a screen reader asks for it.
+    pub fn menu<E>(&self, element: Stateful<E>, menu: Action) -> Stateful<E>
+    where
+        Stateful<E>: StatefulInteractiveElement + InteractiveElement,
+        E: Element,
+    {
+        let (spoken, key) = (self.bounds.clone(), self.bounds.clone());
+        let asked = menu.clone();
+        element
+            .on_action(move |_: &ShowMenu, window, cx| menu(key.get(), window, cx))
+            .on_a11y_action(AccessibleAction::ShowContextMenu, move |_, window, cx| asked(spoken.get(), window, cx))
     }
 
     /// Only notices the pointer over `element`.

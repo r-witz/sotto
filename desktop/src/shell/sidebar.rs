@@ -6,13 +6,12 @@ use crate::router::{Moved, Route, Router};
 use crate::search::Search;
 use crate::shared::{icons, texts};
 use crate::theme::{Layout, Theme, Typed, shadows};
-use crate::ui::{Icon, ShadowAround, ShowMenu, control, icon, mosaic};
+use crate::ui::{Action, Icon, ShadowAround, control, icon, mosaic};
 use gpui::{
-    AccessibleAction, AnyElement, Bounds, Context, Div, IntoElement, MouseButton, Pixels, Render, Role, SharedString, Stateful, StyleRefinement,
-    Window, canvas, div, prelude::*, px,
+    AnyElement, Bounds, Context, Div, IntoElement, MouseButton, Pixels, Render, Role, SharedString, Stateful, StyleRefinement, Window, div,
+    prelude::*, px,
 };
 use sotto::{CoverId, Event, Filter, Item, PlaylistId, Sort};
-use std::cell::Cell;
 use std::rc::Rc;
 
 /// The height of the button that stands for the field in the narrow layout.
@@ -75,7 +74,8 @@ struct Line {
     quiet: bool,
 }
 
-fn item(line: Line, picture: AnyElement, window: &mut Window, cx: &mut Context<Sidebar>) -> Stateful<Div> {
+/// `menu` is what the Menu key opens on it.
+fn item(line: Line, picture: AnyElement, menu: Option<Action>, window: &mut Window, cx: &mut Context<Sidebar>) -> Stateful<Div> {
     let Line { id, title, route, on, height, quiet } = line;
     let theme = Theme::get(cx);
     let state = control(gpui::ElementId::Name(id.clone()), window, cx);
@@ -89,6 +89,7 @@ fn item(line: Line, picture: AnyElement, window: &mut Window, cx: &mut Context<S
     let offline = id == OFFLINE;
     let row = div().id(gpui::ElementId::Name(id)).relative().flex_none().h(px(height)).role(Role::Button).aria_label(title.clone()).aria_selected(on);
     let row = if wide { row.w_full().px(px(10.)) } else { row.w(px(44.)).justify_center() };
+    let row = if let Some(menu) = menu { state.menu(row, menu) } else { row };
     state
         .listen(
             row,
@@ -120,7 +121,7 @@ fn page(name: &'static str, title: &'static str, picture: Icon, route: Route, wi
     let on = here == route || (route == Route::Playlists && matches!(here, Route::Playlist(_)));
     let picture = icon(picture, px(theme.sizes.nav_icon), if on { theme.accent.line } else { theme.colours.text2 }).into_any_element();
     let line = Line { id: name.into(), title: title.into(), route, on, height: theme.sizes.nav_item, quiet: false };
-    item(line, picture, window, cx)
+    item(line, picture, None, window, cx)
 }
 
 impl Render for Sidebar {
@@ -169,19 +170,11 @@ impl Render for Sidebar {
                         quiet: true,
                     };
                     let id = playlist.id;
-                    // The menu key opens the menu next to the row, a right click at the pointer.
-                    let place = Rc::new(Cell::new(Bounds::default()));
-                    let (drawn, at) = (place.clone(), place);
-                    item(line, picture, window, cx)
-                        .on_mouse_down(MouseButton::Right, move |event, window, cx| {
-                            window.prevent_default();
-                            menus::open_playlist(id, Bounds { origin: event.position, size: Default::default() }, window, cx);
-                        })
-                        .on_action(move |_: &ShowMenu, window, cx| menus::open_playlist(id, at.get(), window, cx))
-                        .on_a11y_action(AccessibleAction::ShowContextMenu, move |_, window, cx| {
-                            menus::open_playlist(id, Bounds { origin: window.mouse_position(), size: Default::default() }, window, cx);
-                        })
-                        .child(canvas(move |bounds, _, _| drawn.set(bounds), |_, (), _, _| {}).absolute().size_full())
+                    let menu: Action = Rc::new(move |at, window, cx| menus::open_playlist(id, at, window, cx));
+                    item(line, picture, Some(menu), window, cx).on_mouse_down(MouseButton::Right, move |event, window, cx| {
+                        window.prevent_default();
+                        menus::open_playlist(id, Bounds { origin: event.position, size: Default::default() }, window, cx);
+                    })
                 })
                 .collect();
             let heading = div().flex_none().mt(px(22.)).mx(px(10.)).mb(px(6.)).typed(theme.types.nav_heading).text_color(theme.colours.text3);
@@ -195,7 +188,7 @@ impl Render for Sidebar {
             let picture = icon(icons::CLOUD_OFF, px(theme.sizes.nav_icon), theme.colours.text2).into_any_element();
             let title = texts::problem_no_connection().into();
             let line = Line { id: OFFLINE.into(), title, route: Route::Settings, on: false, height: theme.sizes.nav_item, quiet: false };
-            column = column.child(item(line, picture, window, cx));
+            column = column.child(item(line, picture, None, window, cx));
         }
         column.child(page("nav-settings", texts::nav_settings(), icons::SETTINGS, Route::Settings, window, cx))
     }

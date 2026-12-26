@@ -14,6 +14,8 @@ pub struct Thing {
     pub title: SharedString,
     /// The artist of an album, otherwise what it is.
     pub detail: SharedString,
+    /// All of it in the words of a screen reader.
+    pub spoken: SharedString,
     /// When music was last played from it, in seconds since 1970. 0 when that is not known.
     pub played: i64,
 }
@@ -35,7 +37,15 @@ impl Thing {
                 }
                 _ => (Picture::Cover(row.cover()), title, artist_or_various(row.subtitle())),
             };
-            Some(Thing { item, picture, title, detail, played: row.played() })
+            let spoken = match item {
+                Item::Artist(_) => texts::spoken_artist(&title),
+                Item::Playlist(id) => {
+                    let tracks = library.row(id).map_or(0, |row| row.tracks());
+                    texts::spoken_playlist(&title, &texts::count_tracks(tracks.into()))
+                }
+                _ => texts::spoken_album(&title, &detail),
+            };
+            Some(Thing { item, picture, title, detail, spoken: spoken.into(), played: row.played() })
         };
         items.iter().copied().zip(library.mixed(&items)).filter_map(thing).collect()
     }

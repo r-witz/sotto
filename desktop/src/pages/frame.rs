@@ -1,4 +1,5 @@
 //! What all pages have in common: they scroll, and end above the player bar.
+use crate::router::Router;
 use crate::theme::{Theme, Typed};
 use crate::ui::{Name, Scrollbar};
 use gpui::{AnyElement, App, Div, Role, ScrollHandle, SharedString, div, prelude::*, px};
@@ -18,8 +19,17 @@ pub fn named(scroll: &ScrollHandle, parts: impl IntoIterator<Item = AnyElement>,
     let theme = Theme::get(cx);
     let bottom = px(theme.sizes.page_bottom);
     // The Tab key comes to the tools at the head before the content, although they are drawn on top.
-    let page =
-        div().id("page").tab_group().tab_index(1).role(Role::Main).size_full().overflow_y_scroll().track_scroll(scroll).pb(bottom).children(parts);
+    let page = div()
+        .id("page")
+        .tab_group()
+        .tab_index(1)
+        .role(Role::Main)
+        .aria_label(super::name_of(Router::route(cx), cx))
+        .size_full()
+        .overflow_y_scroll()
+        .track_scroll(scroll)
+        .pb(bottom)
+        .children(parts);
     let bar = Scrollbar::new("page-scrollbar", scroll).inset(8., covered(&theme)).name(name);
     div().tab_group().relative().size_full().child(page).child(bar)
 }

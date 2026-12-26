@@ -23,6 +23,7 @@ What GPUI cannot do, and what the app does instead:
 | Scaling elements, for a pressed button | Icons shrink, since pictures can be transformed. The ground keeps its size |
 | Text fields | `ui/field.rs`, on the parts that GPUI has for input methods |
 | A tab key that stays in a dialog | `Overlays::step` |
+| Actions with a name for screen readers | A tile has two stops, the cover and its play button, where the design wants one |
 | Sending a picture to the graphics card before it is visible | `Covers::send` draws it one pixel large behind the backdrop |
 
 It does have: text features (digits of one width), several shadows also inside, rounded pictures, SVG icons in one colour, screen readers through

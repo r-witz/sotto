@@ -4,8 +4,7 @@ use super::{Picture, bars, cover, icon, mosaic, stack};
 use crate::shared::{icons, texts};
 use crate::theme::{Theme, Typed, shadows};
 use gpui::{
-    AccessibleAction, AnyElement, App, Bounds, Div, ElementId, IntoElement, MouseButton, Pixels, RenderOnce, Role, SharedString, Window, div,
-    prelude::*, px, size,
+    AnyElement, App, Bounds, Div, ElementId, IntoElement, MouseButton, Pixels, RenderOnce, Role, SharedString, Window, div, prelude::*, px, size,
 };
 use sotto::CoverId;
 use std::rc::Rc;
@@ -203,9 +202,7 @@ impl RenderOnce for Tile {
             }
         }
         if let Some(menu) = self.menu.clone() {
-            root = root.on_a11y_action(AccessibleAction::ShowContextMenu, move |_, window, cx| {
-                menu(Bounds::new(window.mouse_position(), size(px(0.), px(0.))), window, cx);
-            });
+            root = state.menu(root, menu);
         }
         let picture = state
             .listen(root, Some(Rc::new(move |_: Bounds<Pixels>, window: &mut Window, cx: &mut App| open(window, cx))))

@@ -19,9 +19,12 @@ mod welcome;
 
 pub use welcome::Welcome;
 
+use crate::menus;
 use crate::music::Music;
+use crate::playlists;
 use crate::router::{Place, Route};
-use gpui::{AnyView, App, AppContext, Window};
+use crate::shared::texts;
+use gpui::{AnyView, App, AppContext, SharedString, Window};
 use sotto::{AlbumId, ArtistId, CoverId, Filter, Id, Item, PlaylistId, Sort};
 
 /// Makes the view of a page. `place` is where the user left it.
@@ -50,6 +53,23 @@ pub fn cover_of(route: Route, cx: &App) -> Option<CoverId> {
         Route::Artist(artist) => library.row(artist)?.cover(),
         _ => None,
     }
+}
+
+/// The name of a page, as a screen reader says it.
+pub fn name_of(route: Route, cx: &App) -> SharedString {
+    let library = Music::library(cx);
+    let name = match route {
+        Route::Home => texts::home_title(),
+        Route::Albums => texts::nav_albums(),
+        Route::Artists => texts::nav_artists(),
+        Route::Playlists => texts::nav_playlists(),
+        Route::Settings => texts::settings_title(),
+        Route::Album(album) => return library.row(album).map(|row| row.title().to_owned()).unwrap_or_default().into(),
+        Route::Artist(artist) => return library.row(artist).map(|row| menus::artist_name(row.name())).unwrap_or_default(),
+        Route::Playlist(playlist) => return playlists::title(playlist, cx),
+        Route::Search | Route::Genre(_) | Route::Decade(_) | Route::Blocks => texts::nav_search(),
+    };
+    name.into()
 }
 
 /// The page that a test asks for: `home`, `albums`, `artists`, `search`, `liked`, `settings`, `settings/sound`, `settings/look`, or `album/`, `artist/`, `playlist/`,
