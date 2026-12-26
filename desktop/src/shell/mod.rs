@@ -1,5 +1,6 @@
 //! The frame of the app: the backdrop, the sidebar, the page, the player bar and what lies on top.
 mod backdrop;
+mod bar_parts;
 mod folder_drop;
 mod player_bar;
 mod sidebar;

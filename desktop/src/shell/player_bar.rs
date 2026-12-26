@@ -1,4 +1,5 @@
 //! The player bar at the bottom: what plays, the buttons, the position, the output and the volume.
+use super::bar_parts::Parts;
 use crate::music::{self, Music, Playing};
 use crate::playing::{Clock, Place, Position, Stage, Volume, buttons, open_outputs, output_icon};
 use crate::router::{Route, Router};
@@ -44,7 +45,7 @@ impl PlayerBar {
         Self { position, times, volume, output: output(cx) }
     }
 
-    fn track(playing: &Playing, theme: &Theme, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    fn track(playing: &Playing, least: f32, theme: &Theme, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let sizes = theme.sizes;
         let state = control("bar-cover", window, cx);
         let picture = div().id("bar-cover").relative().flex_none().size(px(sizes.bar_cover)).role(Role::Button).aria_label(texts::player_open());
@@ -63,7 +64,7 @@ impl PlayerBar {
         div()
             .flex_1()
             .w_0()
-            .min_w_0()
+            .min_w(px(least))
             .flex()
             .items_center()
             .gap(px(12.))
@@ -73,9 +74,7 @@ impl PlayerBar {
             .into_any_element()
     }
 
-    fn buttons(&self, theme: &Theme, cx: &App) -> AnyElement {
-        // A narrow page keeps only the buttons that everybody needs.
-        let all = theme.page > 780.;
+    fn buttons(&self, parts: Parts, theme: &Theme, cx: &App) -> AnyElement {
         let time = |clock: &Entity<Clock>| {
             let size = StyleRefinement::default().w(px(40.)).h(px(theme.types.bar_time.line_height)).flex_none();
             clock.clone().cached(size)
@@ -86,28 +85,27 @@ impl PlayerBar {
             .flex()
             .items_center()
             .gap(px(14.))
-            .when(all, |row| row.child(time(&self.times[0])))
+            .when(parts.times, |row| row.child(time(&self.times[0])))
             .child(
                 div()
                     .flex()
                     .items_center()
                     .gap(px(6.))
-                    .when(all, |row| row.child(buttons::shuffle(place, cx)))
+                    .when(parts.modes, |row| row.child(buttons::shuffle(place, cx)))
                     .child(buttons::previous(place, cx))
                     .child(div().mx(px(6.)).child(buttons::play(place, cx)))
                     .child(buttons::next(place, cx))
-                    .when(all, |row| row.child(buttons::repeat(place, cx))),
+                    .when(parts.modes, |row| row.child(buttons::repeat(place, cx))),
             )
-            .when(all, |row| row.child(time(&self.times[1])))
+            .when(parts.times, |row| row.child(time(&self.times[1])))
             .into_any_element()
     }
 
-    fn output(&self, theme: &Theme, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    fn output(&self, words: bool, theme: &Theme, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let Output { kind, ref name, ref quality, gone } = self.output;
         let (detail, colour) = if gone { (texts::output_missing().into(), theme.colours.danger) } else { (quality.clone(), theme.colours.text2) };
         let state = control("output", window, cx);
         let fill = crate::theme::fade(theme.colours.fill, state.hover);
-        let words = theme.page > 820.;
         let button = div()
             .id("output")
             .relative()
@@ -155,13 +153,14 @@ impl Render for PlayerBar {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::get(cx);
         let sizes = theme.sizes;
+        let parts = Parts::fitting(theme.page - 2. * sizes.bar_margin);
+        let (between_groups, between_buttons) = parts.gaps(theme.page);
         let left = match Music::playing(cx).cloned() {
-            Some(playing) => Self::track(&playing, &theme, window, cx),
+            Some(playing) => Self::track(&playing, parts.left, &theme, window, cx),
             None => {
                 div().flex_1().typed(theme.types.bar_title).text_color(theme.colours.text3).child(texts::player_nothing_playing()).into_any_element()
             }
         };
-        let outputs = theme.page > 520.;
         let inset = px(sizes.bar_progress_inset);
         let line = StyleRefinement::default().absolute().left(inset).right(inset).top(px(-12.)).h(px(24.));
         div()
@@ -179,18 +178,17 @@ impl Render for PlayerBar {
             .pr(px(18.))
             .flex()
             .items_center()
-            .gap(px(if theme.page <= 1010. { 16. } else { 20. }))
+            .gap(px(between_groups))
             .child(left)
-            .child(self.buttons(&theme, cx))
+            .child(self.buttons(parts, &theme, cx))
             .child(
                 div()
                     .min_w_0()
                     .flex()
                     .items_center()
                     .justify_end()
-                    .gap(px(10.))
-                    // In the smallest windows the title gets this room. "Now playing" has the outputs too.
-                    .when(outputs, |right| right.flex_1().w_0().child(self.output(&theme, window, cx)))
+                    .gap(px(between_buttons))
+                    .when(parts.output, |right| right.flex_1().w_0().child(self.output(parts.output_name, &theme, window, cx)))
                     .child(self.volume.clone())
                     .child(
                         IconButton::new("panel", icons::QUEUE, texts::player_up_next_and_lyrics())

@@ -77,8 +77,9 @@ bands. The pictures are kept and given back like covers.
 
 ## Widths
 
-Above 1040 px the sidebar is wide. Below it shows only icons, and the player bar leaves out first the name of the output, then the times, shuffle and repeat, and
-in the smallest windows the output, so that some of the title stays. Where less than 420 px would be left for the page, the panel lies over it. The smallest
+Above 1040 px the sidebar is wide. Below it shows only icons, and the player bar leaves out what
+does not fit: `shell/bar_parts.rs` keeps 120 px for the title, and by the width of the bar there leave the name of the output, the times, shuffle and repeat, and
+the output. Where less than 420 px would be left for the page, the panel lies over it. The smallest
 window is 560 x 480. The layout for phones is not used on the desktop.
 
 ## Text is a little narrower than in the mockup
