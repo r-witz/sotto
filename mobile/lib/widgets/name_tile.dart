@@ -39,6 +39,7 @@ class NameTile extends StatefulWidget {
 
 class _NameTileState extends State<NameTile> implements CoverSource {
   late Object _tag = this;
+  final _name = GlobalKey(), _detail = GlobalKey();
 
   @override
   void fly(Object tag) => setState(() => _tag = tag);
@@ -60,7 +61,7 @@ class _NameTileState extends State<NameTile> implements CoverSource {
           fit: StackFit.expand,
           children: [
             CoverHero(tag: _tag, picture: art, radius: radius, shadows: palette.shadowCover),
-            Veil(art, radius: radius, wide: wide),
+            Veil(art, radius: radius, wide: wide, texts: [_name, if (widget.detail != null) _detail], about: (widget.name, widget.detail, widget.type)),
             Positioned(
               left: wide ? 14 : 10,
               right: 8,
@@ -68,9 +69,16 @@ class _NameTileState extends State<NameTile> implements CoverSource {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Words(widget.name, widget.type ?? (wide ? types.wideTileTitle : types.tileTitle), color: palette.tileText, lines: 2, largest: 1.5),
+                  Words(
+                    key: _name,
+                    widget.name,
+                    widget.type ?? (wide ? types.wideTileTitle : types.tileTitle),
+                    color: palette.tileText,
+                    lines: 2,
+                    largest: 1.5,
+                  ),
                   if (widget.detail case final detail?)
-                    Words.line(detail, wide ? types.tileDetail : types.decadeDetail, color: palette.tileText2, largest: 1.5),
+                    Words.line(key: _detail, detail, wide ? types.tileDetail : types.decadeDetail, color: palette.tileText2, largest: 1.5),
                 ],
               ),
             ),
