@@ -38,9 +38,20 @@ void main() {
     );
     await Future<void>.delayed(const Duration(seconds: 3));
 
-    await tester.tap(find.byWidgetPredicate((w) => w is Words && w.text == Texts.navLibrary).last);
-    await Future<void>.delayed(const Duration(seconds: 1));
+    Future<void> openTab(String name) async {
+      await tester.tap(find.byWidgetPredicate((w) => w is Words && w.text == name).last);
+      await Future<void>.delayed(const Duration(seconds: 1));
+    }
 
+    final home = tester.getRect(find.byType(CustomScrollView).hitTestable().first).center;
+    await measure('Home', () async {
+      for (final by in const [-400.0, -400.0, 400.0, 400.0]) {
+        await tester.flingFrom(home - Offset(0, by / 2), Offset(0, by), 2500);
+        await Future<void>.delayed(const Duration(milliseconds: 700));
+      }
+    });
+
+    await openTab(Texts.navLibrary);
     final page = tester.getRect(find.byType(CustomScrollView).hitTestable().first), middle = page.center;
     await measure('slow scroll', () => tester.timedDragFrom(middle + const Offset(0, 250), const Offset(0, -500), const Duration(seconds: 2)));
     await measure('flings', () async {
