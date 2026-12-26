@@ -21,6 +21,20 @@ pub fn output_name(output: Option<Output>) -> String {
     }
 }
 
+/// An output in a list: its name, and what it can do or what is wrong with it.
+pub fn output_words(output: Output) -> (String, Option<String>) {
+    if output.id().is_empty() {
+        let now = (!output.name().is_empty()).then(|| texts::output_system_now(output.name()));
+        return (texts::output_system().to_owned(), now);
+    }
+    let detail = match output.rate() {
+        _ if !output.present() => Some(texts::output_missing().to_owned()),
+        0 => None,
+        rate => Some(texts::path_up_to(&format::bits_and_rate(output.bits(), rate))),
+    };
+    (output_name(Some(output)), detail)
+}
+
 /// What happens to the sound, in one line and one sentence.
 pub fn verdict(path: &SoundPath) -> (&'static str, &'static str) {
     let has = |step| path.steps.contains(step);

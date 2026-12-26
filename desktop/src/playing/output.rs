@@ -26,14 +26,7 @@ pub fn open_outputs(at: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
     }
     menu = menu.part(Part::Heading(texts::output_play_on().into()));
     for output in library.outputs().into_iter().filter(|output| output.present() || output.in_use()) {
-        let (id, name) = (output.id().to_owned(), music::output_name(Some(output)));
-        let detail = if !output.present() {
-            Some(texts::output_missing().to_owned())
-        } else if output.rate() > 0 {
-            Some(texts::path_up_to(&format::bits_and_rate(output.bits(), output.rate())))
-        } else {
-            None
-        };
+        let (id, (name, detail)) = (output.id().to_owned(), music::output_words(output));
         let said = name.clone();
         let entry = Entry::new(output_icon(output.kind(), &name), name, move |_, cx| {
             if Music::library(cx).use_output(&id).is_ok() {

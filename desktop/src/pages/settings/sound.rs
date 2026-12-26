@@ -3,7 +3,7 @@ use super::equaliser::Equaliser;
 use super::{SettingsPage, card, row, section};
 use crate::music::{self, Music};
 use crate::playing;
-use crate::shared::{format, texts};
+use crate::shared::texts;
 use crate::theme::{Theme, Typed};
 use crate::ui::{ChoiceRow, Overlays, Segments, Switch, group};
 use gpui::{AnyElement, App, Context, Entity, IntoElement, Role, SharedString, Window, div, prelude::*, px};
@@ -73,18 +73,10 @@ struct Place {
 fn outputs(theme: &Theme, window: &mut Window, cx: &mut App) -> AnyElement {
     let shown = Music::library(cx).outputs().into_iter().filter(|output| output.present() || output.in_use());
     let places: Vec<Place> = shown
-        .map(|output| Place {
-            id: output.id().to_owned(),
-            name: if output.id().is_empty() { texts::output_system().to_owned() } else { music::output_name(Some(output)) },
-            detail: match output.rate() {
-                _ if !output.present() => texts::output_missing().to_owned(),
-                _ if output.id().is_empty() => texts::output_system_now(output.name()),
-                0 => String::new(),
-                rate => texts::path_up_to(&format::bits_and_rate(output.bits(), rate)),
-            },
-            kind: output.kind(),
-            in_use: output.in_use(),
-            present: output.present(),
+        .map(|output| {
+            let (name, detail) = music::output_words(output);
+            let (kind, in_use, present) = (output.kind(), output.in_use(), output.present());
+            Place { id: output.id().to_owned(), name, detail: detail.unwrap_or_default(), kind, in_use, present }
         })
         .collect();
     let count = places.len();

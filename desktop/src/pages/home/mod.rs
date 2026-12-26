@@ -7,6 +7,7 @@ mod sections;
 mod tiles;
 mod when;
 
+use super::first;
 use super::frame::{frame, title};
 use crate::menus;
 use crate::music::{Music, Thing};
@@ -37,7 +38,7 @@ impl HomePage {
                 this.stale = true;
                 this.freshen(cx);
             }
-            Event::Player => cx.notify(),
+            Event::Player | Event::Scan => cx.notify(),
             _ => {}
         })
         .detach();
@@ -332,6 +333,9 @@ fn tile(thing: &Thing, side: f32) -> VeiledTile {
 
 impl Render for HomePage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if let Some(instead) = first::instead_of_home(cx) {
+            return instead;
+        }
         let theme = Theme::get(cx);
         let layout = Layout::new(&theme);
         if let Some(moving) = self.editing.as_mut().and_then(|editing| editing.moving.as_mut()).filter(|moving| moving.lifted) {
@@ -367,6 +371,6 @@ impl Render for HomePage {
         let this = cx.entity();
         let what = self.editing.as_ref().and_then(|editing| editing.moving.as_ref()).map(|moving| moving.what);
         let hand = what.map(|what| held(move |hold, window, cx| this.update(cx, |page, cx| page.hold(what, hold, window, cx))));
-        frame(&self.scroll, [page], cx).children(button).children(hand)
+        frame(&self.scroll, [page], cx).children(button).children(hand).into_any_element()
     }
 }
