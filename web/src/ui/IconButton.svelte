@@ -16,6 +16,8 @@ interface Props {
   on?: boolean;
   /** For a button that stays pressed: whether it is. */
   pressed?: boolean;
+  /** For a button that opens something next to it: whether it is open. */
+  expanded?: boolean;
   /** It opens a menu. */
   menu?: boolean;
   disabled?: boolean;
@@ -23,11 +25,11 @@ interface Props {
   onclick(event: MouseEvent & { currentTarget: HTMLButtonElement }): void;
   children?: Snippet;
 }
-let { icon, label, look = 'plain', on, pressed, menu, disabled, tabindex, onclick, children }: Props = $props();
+let { icon, label, look = 'plain', on, pressed, expanded, menu, disabled, tabindex, onclick, children }: Props = $props();
 </script>
 
 <button
-  type="button" class={['icon-button', look, { on }]} title={label} aria-label={label} aria-pressed={pressed} aria-haspopup={menu ? 'menu' : undefined} {disabled} {tabindex} {onclick}
+  type="button" class={['icon-button', look, { on }]} title={label} aria-label={label} aria-pressed={pressed} aria-expanded={expanded} aria-haspopup={menu ? 'menu' : undefined} {disabled} {tabindex} {onclick}
 ><Icon name={icon} />{@render children?.()}</button>
 
 <style>

@@ -17,7 +17,7 @@ export async function openTrackMenu(place: Place, track: Track, extra: MenuItem[
       addToPlaylist(place, thing),
       ...(await downloadItems(thing)),
       ...queueItems(thing),
-      ...(track.album && router.shown?.path !== '/album/' + track.album ? [{ icon: 'album' as const, text: text.menuGoToAlbum, run: go('/album/' + track.album) }] : []),
+      ...(track.album && (router.playerOpen || router.shown?.path !== '/album/' + track.album) ? [{ icon: 'album' as const, text: text.menuGoToAlbum, run: go('/album/' + track.album) }] : []),
       ...(track.artist ? [{ icon: 'artist' as const, text: text.menuGoToArtist, run: go('/artist/' + track.artist) }] : []),
       ...extra,
     ],

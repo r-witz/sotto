@@ -1,11 +1,12 @@
-// The part of the window that scrolls. There is one, and it stays while pages come and go.
+// A part of the window that scrolls: where it is, and how to move it.
 import { pageBottom, topBar } from '$/shared/tokens';
 import { layout } from './layout.svelte';
 
-/** Room above something that was scrolled into view, in px. */
-const EDGE = 16;
+/** What lies over it at the top and at the bottom, in px. Something that was scrolled into view is clear of that. */
+type Covered = () => [above: number, below: number];
 
-class Scroller {
+export class Scroller {
+  readonly covered: Covered;
   top = $state.raw(0);
   width = $state.raw(0);
   height = $state.raw(0);
@@ -16,6 +17,8 @@ class Scroller {
   /** Tells what a long list shows at a height of the page, for the scroll bar. */
   name = $state.raw<((y: number) => string) | null>(null);
   #element: HTMLElement | undefined;
+
+  constructor(covered: Covered) { this.covered = covered; }
 
   attach = (element: HTMLElement): (() => void) => {
     this.#element = element;
@@ -47,9 +50,12 @@ class Scroller {
     this.top = this.#element?.scrollTop ?? top;
   }
 
-  /** Scrolls as little as is needed to see something, clear of what lies over the page at the top and at the bottom. */
+  /** Goes there smoothly. */
+  glide(top: number): void { this.#element?.scrollTo({ top, behavior: layout.reducedMotion ? 'auto' : 'smooth' }); }
+
+  /** Scrolls as little as is needed to see something. */
   reveal(top: number, height: number): void {
-    const above = layout.phone ? topBar : EDGE, below = layout.size(pageBottom);
+    const [above, below] = this.covered();
     if (top - above < this.top) this.to(top - above);
     else if (top + height + below > this.top + this.height) this.to(top + height + below - this.height);
   }
@@ -63,4 +69,5 @@ class Scroller {
   }
 }
 
-export const scroller = new Scroller();
+/** That of the page. It stays while pages come and go. */
+export const scroller = new Scroller(() => [layout.phone ? topBar : 16, layout.size(pageBottom)]);

@@ -1,29 +1,30 @@
 // Which address shows which page.
+import { more } from './more.svelte';
 import album from '$/pages/album';
-import artist from '$/pages/artist';
+import home from '$/pages/home/page';
 import { albums, artists, playlists } from '$/pages/overview';
-import playlist from '$/pages/playlist';
-import { sources } from '$/sources/part';
 import type { Page } from './page';
 
 /** A page, or how to get it when it is in a part of the app that is loaded on demand. */
 type Entry = Page<any> | (() => Promise<Page<any>>);
 
 const routes: [path: RegExp, page: Entry][] = [
+  [/^\/$/, home],
+  [/^\/home\/edit$/, () => more.load().then((all) => all.edit)],
   [/^\/albums$/, albums],
   [/^\/artists$/, artists],
   [/^\/playlists$/, playlists],
   [/^\/album\/(\d+)$/, album],
-  [/^\/artist\/(\d+)$/, artist],
-  [/^\/playlist\/(\d+)$/, playlist],
-  [/^\/settings$/, () => sources.load().then(({ settings }) => settings)],
+  [/^\/artist\/(\d+)$/, () => more.load().then(({ artist }) => artist)],
+  [/^\/playlist\/(\d+)$/, () => more.load().then(({ playlist }) => playlist)],
+  [/^\/settings$/, () => more.load().then(({ settings }) => settings)],
 ];
 
-/** An address that does not exist leads to the albums. */
+/** An address that does not exist leads to Home. */
 export function find(path: string): { page: Entry; id: number } {
   for (const [form, page] of routes) {
     const match = form.exec(path);
     if (match) return { page, id: Number(match[1] ?? 0) };
   }
-  return { page: albums, id: 0 };
+  return { page: home, id: 0 };
 }

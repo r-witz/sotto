@@ -5,7 +5,7 @@ import { time } from '$/shared/format';
 import { playerPosition, playerPositionValue } from '$/shared/texts';
 import Slider from '$/ui/Slider.svelte';
 
-let { look, onmove }: { look: 'edge' | 'line'; /** While it is dragged: where to, in ms, and null at the end. */ onmove?(position: number | null): void } = $props();
+let { look, onmove }: { look: 'edge' | 'large'; /** While it is dragged: where to, in ms, and null at the end. */ onmove?(position: number | null): void } = $props();
 const length = $derived(player.state.length);
 </script>
 

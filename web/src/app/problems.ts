@@ -2,7 +2,7 @@
 import { Kind, Problem } from 'sotto';
 import { library } from '$/backend/library.svelte';
 import * as text from '$/shared/texts';
-import { sources } from '$/sources/part';
+import { more } from './more.svelte';
 import { say } from '$/ui/overlay.svelte';
 import { sourceName } from './names';
 
@@ -39,7 +39,7 @@ export function watchProblems(): void {
   library.api.on('problem', ({ problem, kind, id }) => {
     if (problem === Problem.SIGN_IN) {
       const { type } = library.source;
-      if (!asked) say(text.problemSignInAgain(sourceName(type)), async () => (await sources.load()).openSignIn(type), text.signInSignIn);
+      if (!asked) say(text.problemSignInAgain(sourceName(type)), async () => (await more.load()).openSignIn(type), text.signInSignIn);
       asked = true;
     } else if (problem === Problem.NO_SPACE) say(kind === Kind.TRACK ? text.downloadNoSpace : text.problemDiskFull);
     else if (kind === Kind.TRACK) void track(problem, id);

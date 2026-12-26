@@ -24,11 +24,17 @@ const PLACES = 'sotto.places';
 /** How long a page waits for the colours of its cover, in ms. After that it is shown in the old ones. */
 const PATIENCE = 120;
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
-const pathNow = () => decodeURI(location.pathname).slice(BASE.length) || '/';
+/** The open player lies over the page. It has an address of its own, so that Back closes it. */
+const PLAYER = '/now';
+const address = () => decodeURI(location.pathname).slice(BASE.length) || '/';
+/** The address of the page, also while the player covers it. */
+const pathNow = (): string => (address() === PLAYER ? (history.state?.page ?? '/') : address());
 const newKey = () => Math.random().toString(36).slice(2);
 
 class Router {
   shown = $state.raw<Shown | null>(null);
+  /** The player covers the page. */
+  playerOpen = $state.raw(false);
 
   /** How far each place in the history was scrolled. */
   readonly #tops = new Map<string, number>(JSON.parse(sessionStorage.getItem(PLACES) ?? '[]'));
@@ -41,23 +47,42 @@ class Router {
 
   start(): void {
     history.scrollRestoration = 'manual';
-    addEventListener('popstate', () => void this.#show(this.#tops.get(history.state?.key) ?? 0));
+    addEventListener('popstate', () => {
+      const key = history.state?.key;
+      this.playerOpen = address() === PLAYER;
+      if (key && key === this.shown?.key) this.#ways++; // only the player came or went, and a page still on its way is no longer wanted
+      else void this.#show(this.#tops.get(key) ?? 0);
+    });
     addEventListener('pagehide', () => { this.#remember(); sessionStorage.setItem(PLACES, JSON.stringify([...this.#tops].slice(-50))); });
     document.addEventListener('click', (event) => this.#follow(event));
     if (!history.state?.key) history.replaceState({ key: newKey() }, '');
+    this.playerOpen = address() === PLAYER;
     void this.#show(this.#tops.get(history.state.key) ?? 0);
   }
 
   /** from: what was pressed. A cover in it becomes the cover of the page. */
   go(path: string, { replace = false, from }: { replace?: boolean; from?: Element } = {}): void {
-    if (path === pathNow()) return scroller.to(0);
+    if (path === pathNow()) return this.playerOpen ? this.closePlayer() : scroller.to(0);
     this.#remember();
+    replace ||= this.playerOpen;
+    this.playerOpen = false;
     history[replace ? 'replaceState' : 'pushState']({ key: newKey(), inside: !replace || history.state?.inside }, '', BASE + path);
     void this.#show(0, from);
   }
 
   /** Back, but never out of the app. */
-  back(): void { if (history.state?.inside) history.back(); else this.go('/albums', { replace: true }); }
+  back(): void { if (history.state?.inside) history.back(); else this.go('/', { replace: true }); }
+
+  openPlayer(): void {
+    if (this.playerOpen) return;
+    history.pushState({ ...history.state, inside: true, page: pathNow() }, '', BASE + PLAYER);
+    this.playerOpen = true;
+  }
+  closePlayer(): void {
+    if (!this.playerOpen) return;
+    this.playerOpen = false;
+    if (history.state.inside) history.back(); else history.replaceState(history.state, '', BASE + pathNow());
+  }
 
   #remember(): void { if (this.shown) this.#tops.set(this.shown.key, scroller.top); }
 

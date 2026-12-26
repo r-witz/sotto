@@ -1,10 +1,10 @@
 <script lang="ts">
-// A list of any length in which only the rows near the screen exist. All rows have the same height. The page scrolls, not the list.
+// A list of any length in which only the rows near the screen exist. All rows have the same height. Not the list scrolls, but the page or panel it is in.
 // The arrow keys go from row to row, and stay on the same button.
 import { tick, type Snippet } from 'svelte';
 import { follow } from '$/app/drag';
 import { layout } from '$/app/layout.svelte';
-import { scroller } from '$/app/scroller.svelte';
+import { scroller as page, type Scroller } from '$/app/scroller.svelte';
 import { pageBottom, reorderTime } from '$/shared/tokens';
 import { target } from './keys';
 import { Slots } from './slots';
@@ -20,10 +20,14 @@ interface Props {
   label?: string;
   /** Told which rows will be needed soon, so that they can be fetched. */
   onnear?(from: number, to: number): Promise<void>;
+  /** What it is in. */
+  scroller?: Scroller;
+  /** A row that must not go away, however far it is. */
+  keep?: number;
   /** The rows can be moved: with the mouse, at a handle (data-grip), and with the arrow keys there or with Alt. Resolves when the list has its new order. */
   onmove?(from: number, to: number): Promise<void>;
 }
-let { count, height, row, label, onnear, onmove }: Props = $props();
+let { count, height, row, label, onnear, scroller = page, keep = -1, onmove }: Props = $props();
 
 let element = $state.raw<HTMLElement>();
 /** Where the list begins in the page. */
@@ -54,7 +58,7 @@ const range = $derived.by(() => {
 const slots = new Slots();
 const shown = $derived.by(() => {
   const [from, to] = range.split(':').map(Number) as [number, number];
-  return slots.show(from, to, carried?.from ?? (focused < count ? focused : -1));
+  return slots.show(from, to, carried?.from ?? (keep >= 0 ? keep : focused < count ? focused : -1));
 });
 const reached = $derived.by(() => {
   const [from, to] = range.split(':').map(Number) as [number, number];
@@ -79,15 +83,17 @@ async function key(event: KeyboardEvent) {
     event.preventDefault();
     if (next < 0 || next >= count) return;
     await onmove(at, next);
-    return go(next, stops(from).indexOf(event.target as HTMLElement));
+    return focus(next, stops(from).indexOf(event.target as HTMLElement));
   }
   const to = from && target(event, indexOf(from), count, Math.floor(scroller.height / height));
   if (to === null || to === undefined) return;
-  return go(to, stops(from!).indexOf(event.target as HTMLElement));
+  return focus(to, stops(from!).indexOf(event.target as HTMLElement));
 }
 
-/** Goes to a button of a row. */
-async function go(to: number, stop: number) {
+/** Puts the focus on another row, on the same button as `from`. */
+export function go(to: number, from: HTMLElement): Promise<void> { return focus(to, stops(rowOf(from)!).indexOf(from)); }
+
+async function focus(to: number, stop: number) {
   scroller.reveal(start + to * height, height);
   await onnear?.(to, to + 1);
   await tick();
@@ -132,7 +138,7 @@ const shift = (index: number) => {
 
 /** After the row at this place is gone: those below it close the gap, and the focus goes to the one that took its place. */
 export function close(index: number): void {
-  if (document.activeElement === document.body) void go(Math.min(index, count - 1), 0);
+  if (document.activeElement === document.body) void focus(Math.min(index, count - 1), 0);
   if (layout.reducedMotion) return;
   for (const row of element!.children) {
     if (indexOf(row) >= index) row.animate([{ transform: `translateY(${height}px)` }, { transform: 'none' }], { duration: reorderTime, easing: 'ease-out' });

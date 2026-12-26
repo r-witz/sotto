@@ -13,8 +13,8 @@ interface Props {
   /** Shows what a place stands for, above the pointer. */
   hint?(value: number): string;
   upwards?: boolean;
-  /** edge: on the upper edge of the player bar. */
-  look?: 'edge' | 'line' | 'volume';
+  /** edge: on the upper edge of the player bar. large: in the large player. */
+  look?: 'edge' | 'large' | 'line' | 'volume';
 }
 let { value, label, say, onstep, onmove, onset, hint, upwards = false, look = 'line' }: Props = $props();
 
@@ -99,6 +99,10 @@ function key(event: KeyboardEvent) {
 
   .edge { --side: var(--bar-progress-knob); height: 24px; }
   .edge:hover, .edge.dragged { --thick: var(--bar-progress-hover); }
+
+  .large { --thick: var(--now-progress); --side: var(--now-knob); height: 26px; }
+  .large .knob { transform: none; }
+  @media (max-width: 760px) { .large { height: 28px; } }
 
   .upwards { --thick: var(--volume-track); --side: var(--volume-knob); width: 44px; height: auto; flex: 1; }
   .upwards .line { left: 50%; right: auto; top: 0; bottom: 0; width: var(--thick); height: auto; margin: 0 0 0 calc(var(--thick) / -2); }

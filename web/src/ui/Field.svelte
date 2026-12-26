@@ -33,7 +33,7 @@ function clear() {
 
 <style>
   .field {
-    display: flex; align-items: center; gap: 7px; height: 100%; padding-left: 12px; color: var(--text3); border-radius: inherit;
+    display: flex; align-items: center; gap: var(--field-gap, 7px); height: 100%; padding-left: var(--field-start, 12px); color: var(--text3); border-radius: inherit;
     background: var(--card); box-shadow: var(--shadow-card);
   }
   .field:focus-within { box-shadow: var(--shadow-field-focus); }
@@ -42,5 +42,5 @@ function clear() {
   input:focus-visible { outline: none; }
   input::placeholder { color: var(--text3); opacity: 1; }
   input::-webkit-search-cancel-button { display: none; }
-  @media (max-width: 760px) { .field { gap: 9px; } }
+  @media (max-width: 760px) { .field { gap: var(--field-gap, 9px); } }
 </style>

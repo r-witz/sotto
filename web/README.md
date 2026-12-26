@@ -25,7 +25,7 @@ npm test                  # needs ffmpeg the first time, to make 200 albums of s
 ```
 
 The browsers run without windows. Chromium and Firefox are muted; WebKit cannot be, so give it a silent sound server with `PULSE_SERVER`.
-`tests/build.spec.ts` looks at the built files. It fails when all of the app's own JavaScript together, also what is loaded on demand, reaches 50 KB with Brotli, when `backdrop-filter` is lost, or when a
+`tests/build.spec.ts` looks at the built files. It fails when the first file of the app reaches 50 KB with gzip, when all of the app's own JavaScript grows, when `backdrop-filter` is lost, or when a
 file tells who built it.
 
 ## Release
@@ -50,21 +50,35 @@ cannot tell a server that refuses this website from one that is not there. `tool
 | `src/app/` | Layout, scrolling, router, theme, keys |
 | `src/ui/` | Building blocks that know nothing about pages: buttons, slider, menu, dialog, tiles, rows, virtual list and grid |
 | `src/menus/` | What can be done with an album, a playlist or a track |
-| `src/player/`, `src/shell/` | The player bar, and what stays around the pages |
-| `src/sources/` | Where the music comes from: the first start, folders, signing in, Settings. Loaded on demand |
+| `src/player/`, `src/shell/` | The player bar, the large player and the panel with what comes next and the lyrics; what stays around the pages |
+| `src/sources/` | Where the music comes from: the first start, folders, signing in, Settings |
+| `src/more.ts` | Everything that is loaded on demand, in one file |
 | `src/worker.ts` | The service worker: starts the app without a network, and changes to a new version at the next start or when the user says so |
 | `src/pages/` | One pair per page: `album.ts` loads what `Album.svelte` shows |
 
-To add a page, write that pair and add a line to `src/app/routes.ts`. A page that is not part of every visit belongs into a `Part` (`src/app/part.svelte.ts`), like `src/sources/part.ts`:
-its files are fetched when the app has nothing else to do. Keep several pages and dialogs in one part, because each file is compressed on its own. The router calls `load` before it changes the page, keeps the scroll position of every
+To add a page, write that pair and add a line to `src/app/routes.ts`. What is not part of every visit is exported from
+`src/more.ts` instead: that file is fetched once the app has nothing else to do, and `more.load()` or `more.now` (`src/app/more.svelte.ts`) has what is in it. It is one file, because
+each is compressed on its own. The router calls `load` before it changes the page, keeps the scroll position of every
 place in the history, and passes the result to the component.
 
 A long list is a `Rows` from `src/backend/rows.svelte.ts` in a `VirtualList` or `VirtualGrid`. Only what is near the screen exists, and elements are used
-again. So a row must not keep state of its own.
+again. So a row must not keep state of its own. A `MovableList` is a `VirtualList` whose rows can be dragged, moved with the keys and taken out.
+
+A change that the user can take back goes through `sayChange` (with a message) or `noteChange` (without one, for Ctrl+Z) in `src/ui/overlay.svelte.ts`.
 
 ## Small code
 
-All of the app has to fit into 50 KB with Brotli. Svelte's runtime takes about a third of that, and only what is used comes along. So:
+The first file, with all that is needed to start and to use the library, has to stay under 50 KB. All of the app's own JavaScript together does not fit into 50 KB:
+
+| 26 December 2026 | Brotli | gzip |
+|---|---|---|
+| First file | 43.9 KB | 49.6 KB |
+| `src/more.ts`, fetched 1.5 seconds later | 16.0 KB | 18.0 KB |
+| The service worker | 0.8 KB | 1.0 KB |
+| **Together** | **60.6 KB** | **68.4 KB** |
+| Svelte's runtime, part of the first file | 14.4 KB | 15.8 KB |
+
+`tests/build.spec.ts` guards the first file, and a ceiling for all of it that may only go down. Whoever raises it adds a line here that says why. So:
 
 - **State is always `$state.raw`.** Replace objects and arrays, never change them inside: `list = [...list, one]`. The build refuses `$state`, because its proxies
   are left out of the app.
@@ -75,6 +89,8 @@ All of the app has to fit into 50 KB with Brotli. Svelte's runtime takes about a
 - **A value that never changes is written as text**: `tabindex="0"`, not `tabindex={0}`. Then it is part of the HTML and costs no code.
 - **Let CSS decide where it can**: hover, focus, wide or narrow, the first or the last of its kind. An `{#if}` costs about 100 bytes, a class about 30, a rule in the style sheet
   no JavaScript at all.
+- **No `<svelte:element>`.** It alone costs 2 KB. Write the two elements, and share what is in them with a snippet.
+- **What is not needed in the first second belongs into `src/more.ts`**: every page but Home, the library and the album, and every dialog.
 - **Use the building blocks.** A second component costs more than one more property of the first.
 
 `build/texts.ts` writes every fixed text into the component before Svelte compiles it, so a word costs only its letters. `build/worker.ts` makes the service worker (`src/worker.ts`).

@@ -3,7 +3,9 @@
 import { layout } from '$/app/layout.svelte';
 import { router } from '$/app/router.svelte';
 import { scroller } from '$/app/scroller.svelte';
+import { more } from '$/app/more.svelte';
 import PlayerBar from '$/player/PlayerBar.svelte';
+import { view } from '$/player/view.svelte';
 import FolderNotice from './FolderNotice.svelte';
 import ScrollBar from './ScrollBar.svelte';
 import Sidebar from './Sidebar.svelte';
@@ -15,7 +17,7 @@ const Page = $derived(shown.page.component);
 const long = $derived(scroller.content > 3 * scroller.height);
 </script>
 
-<div class="shell">
+<div class={['shell', { covered: view.large && more.now }]} inert={view.large}>
   {#if !layout.phone}<Sidebar />{/if}
   <main>
     <div class={['scroll', { long }]} tabindex="-1" {@attach scroller.attach}>
@@ -25,11 +27,13 @@ const long = $derived(scroller.content > 3 * scroller.height);
     <FolderNotice />
     {#if !layout.phone}<PlayerBar />{/if}
   </main>
-  {#if layout.phone}<Tabs />{/if}
+  {#if layout.phone}<Tabs />{:else if more.now}<more.now.Panel />{/if}
 </div>
 
 <style>
-  .shell { position: relative; height: 100%; display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); }
+  .shell { position: relative; height: 100%; display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr) auto; }
+  /* Nothing is drawn below the large player, once it is there and while it is not being pulled down. */
+  .covered:not(:has(~ :global(.pulled))) { visibility: hidden; transition: visibility 0s var(--time-now-playing); }
   main { position: relative; min-width: 0; container: main / inline-size; }
   .scroll { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; padding-bottom: calc(var(--page-bottom) + var(--safe-bottom)); scrollbar-width: thin; scrollbar-color: var(--fill2) transparent; }
   .scroll:focus-visible { outline: none; }

@@ -1,14 +1,14 @@
 <script lang="ts">
-// The cover behind the page: blurred, fading out downwards, with grain. All of that is drawn into one picture when the cover, the theme or the size
+// The cover behind a page or the large player: blurred, fading out downwards, with grain. All of that is drawn into one picture when the cover, the theme or the size
 // changes, so that scrolling and playing cost nothing here. Only the change from one picture to the next moves.
 import type { Id, Look } from 'sotto';
 import { layout } from '$/app/layout.svelte';
 import { theme } from '$/app/theme.svelte';
 import { backdropTime } from '$/shared/tokens';
 import { looks } from '$/backend/looks.svelte';
-import { bake } from './bake';
+import { bake, type Light } from './bake';
 
-let { cover, strong }: { cover: Id; /** The page is about this cover. Otherwise its light is weaker. */ strong: boolean } = $props();
+let { cover, place }: { cover: Id; place: Light['place'] } = $props();
 
 let width = $state.raw(innerWidth), height = $state.raw(innerHeight);
 let timer = 0;
@@ -19,17 +19,17 @@ let front: HTMLCanvasElement, back: HTMLCanvasElement;
 let last = '';
 
 $effect(() => {
-  const { light } = theme, { phone } = layout, id = cover, kind = strong;
+  const { light } = theme, { phone } = layout, id = cover, where = place;
   void looks.version;
   const size = [width, height] as const;
   let gone = false;
   const draw = (look: Look | null) => {
     if (gone || !look) return;
-    const what = [id, light, kind].join(), fade = last !== '' && what !== last;
+    const what = [id, light, where].join(), fade = last !== '' && what !== last;
     last = what;
     // The new picture lies on top and comes in over the old one.
     [front, back] = [back, front];
-    bake(front, look, { width: size[0], height: size[1], light, phone, strong: kind });
+    bake(front, look, { width: size[0], height: size[1], light, phone, place: where });
     front.style.zIndex = '1';
     back.style.zIndex = '0';
     if (fade) front.animate([{ opacity: 0 }, { opacity: 1 }], { duration: layout.reducedMotion ? 0 : backdropTime, easing: 'ease' }).finished.then(rest, () => {}); else rest();

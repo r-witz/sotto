@@ -103,10 +103,15 @@ export function undo(): void {
 
 /** The same for a change that the backend can undo. A change of 0 means that nothing changed. Without a text it says nothing: what changed is in sight. */
 export async function sayChange(text: string, change: Promise<Change>): Promise<void> {
-  const number = await change;
-  if (!number) return;
-  const back = () => library.api.undo(number).catch(() => say(messageCannotUndo));
-  if (text) return say(text, back);
-  hush();
-  undoLast = back;
+  const back = noteChange(change);
+  if ((await change) && text) say(text, back);
+}
+
+/** For a change that everybody can see without words: Ctrl+Z takes it back, also before the backend has answered. Returns how. */
+export function noteChange(change: Promise<Change>): () => void {
+  hush(); // the button of an older message would now undo this change
+  return (undoLast = async () => {
+    const number = await change;
+    if (number) library.api.undo(number).catch(() => say(messageCannotUndo));
+  });
 }

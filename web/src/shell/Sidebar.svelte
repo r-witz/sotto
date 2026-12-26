@@ -17,7 +17,8 @@ const links: { path: string; icon: IconName; name: string }[] = [
   { path: '/albums', icon: 'album', name: text.navAlbums },
   { path: '/artists', icon: 'artist', name: text.navArtists },
 ];
-const path = $derived(router.shown?.path);
+/** Editing Home is still Home. */
+const path = $derived(router.shown?.path === '/home/edit' ? '/' : router.shown?.path);
 
 let playlists = $state.raw<Rows<Playlist> | null>(null);
 const read = async () => { playlists = new Rows(await library.api.list(Kind.PLAYLIST)); };
