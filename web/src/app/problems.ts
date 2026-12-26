@@ -14,13 +14,28 @@ async function track(problem: Problem, id: number): Promise<void> {
   // The notice about the folder is on the screen already. If one more press is enough for the browser, ask at once.
   const folder = library.folders.find(({ state }) => state === 'waits' || state === 'choose');
   if (folder) return folder.state === 'waits' ? api.allowFolder(folder.name) : undefined;
-  if (problem === Problem.NO_CONNECTION) return say(text.problemServerGone(sourceName(library.source.type)), () => { void api.scan(); void api.setPlaying(true); }, text.problemTryAgain);
+  if (problem === Problem.NO_CONNECTION) return gone();
   const [row] = await api.rows(Kind.TRACK, Uint32Array.of(id));
   const name = row?.title ?? '';
   say(problem === Problem.NOT_FOUND ? text.problemFileMissing(name) : text.problemBadFile(name));
 }
 
+/** So long may a track wait for its server before the app looks whether that is still there, in ms. */
+const WAITS = 2000;
+
+/** A track that waits for a server is no problem to the backend: it asks again until there is an answer. */
+function watchServer(): void {
+  let timer = 0, told = false;
+  library.onChange(['player', 'track', 'scan', 'source'], () => {
+    const { playing, waiting } = library.api.player, waits = playing && waiting;
+    if (!waits) { clearTimeout(timer); timer = 0; } else timer ||= window.setTimeout(library.ask, WAITS);
+    if (!library.offline) told = false; else if (waits && !told) { told = true; gone(); }
+  });
+}
+const gone = () => say(text.problemServerGone(sourceName(library.source.type)), () => { library.ask(); void library.api.setPlaying(true); }, text.problemTryAgain);
+
 export function watchProblems(): void {
+  watchServer();
   library.api.on('problem', ({ problem, kind, id }) => {
     if (problem === Problem.SIGN_IN) {
       const { type } = library.source;

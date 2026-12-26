@@ -4,6 +4,7 @@ import type { Track } from 'sotto';
 import { layout } from '$/app/layout.svelte';
 import { shortFormat } from '$/app/names';
 import { href } from '$/app/router.svelte';
+import { library } from '$/backend/library.svelte';
 import { isLiked, toggleLike } from '$/backend/likes.svelte';
 import { player } from '$/backend/player.svelte';
 import { openTrackMenu } from '$/menus/track';
@@ -46,7 +47,7 @@ const menu = (event: MouseEvent, place: Element | { x: number; y: number }) => {
 </script>
 
 <div
-  class={['track', short ? 'short' : 'full', { current, selected, gone: track?.gone, edited: onremove }]}
+  class={['track', short ? 'short' : 'full', { current, selected, away: track?.gone || (library.offline && !track?.here), edited: onremove }]}
   role="presentation"
   oncontextmenu={(event) => onremove ? event.preventDefault() : menu(event, { x: event.clientX, y: event.clientY })}
 >
@@ -93,7 +94,7 @@ const menu = (event: MouseEvent, place: Element | { x: number; y: number }) => {
   b { display: block; font: var(--type-track-title); letter-spacing: var(--tracking-track-title); }
   small { display: block; font: var(--type-track-detail); color: var(--text2); }
   .current b { color: var(--tt); }
-  .gone { opacity: var(--off-opacity); }
+  .away { opacity: var(--off-opacity); }
   .cell { color: var(--text2); min-width: 0; font: var(--type-track-detail); }
   .quality { white-space: nowrap; }
   .length { color: var(--text2); font: var(--type-track-time); text-align: right; }

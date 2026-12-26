@@ -15,8 +15,8 @@ type Listener = { types: ReadonlySet<keyof Events>; run: () => void };
 
 /** Changes that arrive within this time count as one. During a scan there are many. */
 const TOGETHER = 60;
-/** So long may a server be silent before anything says so, in ms. */
-const SILENCE = 5000;
+/** So often the server is asked for what is new while somebody looks, and while it does not answer, in ms. */
+const NEWS = 300_000, AGAIN = 15_000;
 /** The first scan has the page for itself until there are so many albums. */
 const ENOUGH = 12;
 
@@ -28,8 +28,6 @@ class Library {
   folders = $state.raw<readonly FolderState[]>([]);
   /** The browser has promised not to delete the library when the disk is nearly full. */
   persisted = $state.raw(false);
-  /** The server has not answered for a while. What is on this device still plays. */
-  offline = $state.raw(false);
   /** Music is being read for the first time, and there is next to nothing yet. */
   firstScan = $state.raw(false);
   /** The browser plays no sound before a click or a key. */
@@ -38,6 +36,8 @@ class Library {
   #api: Sotto | undefined;
   /** Takes the music out of the media panel of the system. */
   #hidePlaying = () => {};
+  /** Asks the server for what is new, and so whether it is there. */
+  ask = () => {};
   readonly #listeners = new Set<Listener>();
   readonly #early: (() => void)[] = [];
   /** Opens the library if the other tab gives no answer. */
@@ -56,6 +56,9 @@ class Library {
     };
   }
 
+  /** The server has not answered for a while. What is on this device still plays. */
+  get offline(): boolean { return this.source.type > Source.LOCAL && !this.source.connected; }
+
   /** The backend's own interface. Only for what runs after the library has opened. */
   get api(): Sotto {
     if (!this.#api) throw new Error('The library is not open');
@@ -73,6 +76,7 @@ class Library {
       this.source = api.source;
       for (const run of this.#early.splice(0)) run();
       this.status = 'ready';
+      this.ask();
     } catch (error) {
       const problem = error instanceof SottoError ? error.problem : undefined;
       this.status = problem === Problem.IN_USE ? 'in-use' : problem === Problem.NOT_ALLOWED ? 'no-storage' : 'broken';
@@ -110,15 +114,26 @@ class Library {
   #follow(api: Sotto): void {
     const read = () => { this.source = api.source; this.scan = api.scanState; this.signIn = api.signInState; };
     read();
-    for (const type of ['source', 'scan', 'sign_in'] as const) api.on(type, read);
-    let silent = 0;
-    const listen = () => {
-      const { type, connected } = this.source, reaches = type <= Source.LOCAL || connected;
-      if (!reaches) { silent ||= window.setTimeout(() => { this.offline = true; }, SILENCE); return; }
-      clearTimeout(silent);
-      silent = 0;
-      this.offline = false;
+    for (const type of ['source', 'sign_in'] as const) api.on(type, read);
+    api.on('scan', async () => {
+      this.scan = api.scanState;
+      const { type } = this.source;
+      if (this.scan.running || type <= Source.LOCAL) return;
+      // Only this call says whether the server answered. A sync gives up after about 5 s, so there is no need to wait any longer.
+      const now = await api.known(type);
+      if (now && api.source.type === type) this.source = { ...api.source, connected: now.connected };
+    });
+    // Local folders are read by themselves when they are opened. A server has to be asked.
+    let asked = 0;
+    const ask = (after: number) => {
+      if (this.status !== 'ready' || this.source.type <= Source.LOCAL || this.scan.running || document.hidden || Date.now() - asked < after) return;
+      asked = Date.now();
+      void api.scan(false);
     };
+    addEventListener('online', () => ask(0));
+    document.addEventListener('visibilitychange', () => ask(NEWS / 5));
+    setInterval(() => ask(this.source.connected ? NEWS : AGAIN), AGAIN);
+    this.ask = () => ask(0);
     let empty = false, before = false;
     const count = async () => {
       const { running } = this.scan, begins = running && !before;
@@ -129,7 +144,6 @@ class Library {
       if (begins) empty = !albums;
       this.firstScan = this.scan.running && empty && albums < ENOUGH;
     };
-    for (const type of ['source', 'scan'] as const) api.on(type, listen);
     this.onChange(['source', 'scan', 'library'], () => void count());
     this.folders = [...api.folders];
     this.persisted = api.persisted;

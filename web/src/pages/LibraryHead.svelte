@@ -10,6 +10,7 @@ import * as text from '$/shared/texts';
 import Finder from '$/ui/Finder.svelte';
 import IconButton from '$/ui/IconButton.svelte';
 import { openMenu } from '$/ui/overlay.svelte';
+import CloudButton from '$/shell/CloudButton.svelte';
 import Segmented from '$/ui/Segmented.svelte';
 import type { Overview } from './overview';
 
@@ -40,7 +41,7 @@ const kinds = [{ value: '/albums', text: text.navAlbums }, { value: '/artists', 
 
 <header>
   <h1>{layout.phone ? text.navLibrary : of.title}</h1>
-  {#if layout.phone}<IconButton icon="settings" look="tool" label={text.navSettings} onclick={() => router.go('/settings')} />{:else}<p class="num">{of.count(count)}</p>{/if}
+  {#if layout.phone}<span class="round"><CloudButton /><IconButton icon="settings" look="tool" label={text.navSettings} onclick={() => router.go('/settings')} /></span>{:else}<p class="num">{of.count(count)}</p>{/if}
 </header>
 {#if layout.phone}<div class="kinds"><Segmented label={text.navLibrary} choices={kinds} value={of.path} onchange={(path) => router.go(path, { replace: true })} /></div>{/if}
 <div class={['tools', { away }]}>
@@ -59,6 +60,7 @@ const kinds = [{ value: '/albums', text: text.navAlbums }, { value: '/artists', 
 </div>
 
 <style>
+  .round { display: flex; gap: 8px; }
   header { padding: var(--page-top) var(--page-margin) 20px; }
   h1 { font: var(--type-page-title); letter-spacing: var(--tracking-page-title); word-spacing: var(--words-page-title); }
   p { color: var(--text2); margin-top: 4px; }

@@ -14,7 +14,7 @@ const says = $derived.by(() => {
 });
 </script>
 
-<div class={{ running: library.scan.running }}><span class="num">{says}</span><IconButton icon="refresh" look="row" label={text.scanAgain} onclick={() => library.api.scan()} /></div>
+<div class={{ running: library.scan.running }}><span class="num">{says}</span><IconButton icon="refresh" look="row" label={text.scanAgain} onclick={() => library.api.scan(false)} /></div>
 
 <style>
   div { display: flex; align-items: center; justify-content: space-between; height: 32px; margin-top: 8px; font: var(--type-nav-heading); color: var(--text2); }
