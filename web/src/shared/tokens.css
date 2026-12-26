@@ -324,6 +324,12 @@
   --badge-radius: 14px;
   --cover-play-size: 44px;
   --unpin: 28px;
+  --tick: 26px;
+  --home-field: 48px;
+  --home-field-radius: 16px;
+  --section-strip: 112px;
+  --section-strip-gap: 22px;
+  --section-strip-radius: 22px;
   --add-tile-icon: 22px;
   --best-cover: 284px;
   --best-cover-radius: 24px;
