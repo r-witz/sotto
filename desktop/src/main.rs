@@ -21,6 +21,8 @@ mod shell;
 mod sign_in;
 mod sources;
 mod system;
+#[cfg(test)]
+mod testing;
 mod theme;
 mod trouble;
 mod ui;

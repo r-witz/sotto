@@ -88,48 +88,8 @@ fn is_search(route: Route) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::music::{Health, Music};
-    use crate::shell::{self, Shell};
-    use crate::theme::Choice;
-    use crate::ui::Overlays;
-    use gpui::{Modifiers, TestAppContext, VisualTestContext, point, px};
-    use std::path::PathBuf;
-
-    /// A folder that goes away with the test.
-    struct Folder(PathBuf);
-    impl Folder {
-        fn new(name: &str) -> Self {
-            Self(std::env::temp_dir().join(format!("sotto-{name}-{}", std::process::id())))
-        }
-    }
-    impl Drop for Folder {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
-
-    /// The whole app on the page with the artists, with an empty library of its own.
-    fn app(folder: &Folder) -> VisualTestContext {
-        // Not the context of `gpui::test`: that one fails when another thread wakes the app, as the library does.
-        let mut cx = TestAppContext::single();
-        let data_folder = folder.0.clone();
-        cx.update(|cx| {
-            Theme::init(Choice::Dark, cx);
-            let config = sotto::Config { data_folder, silent: true, ..Default::default() };
-            assert!(Music::open(config, cx).is_ok(), "the library opens");
-            // Otherwise the app begins with the question where the music is.
-            assert!(Music::library(cx).use_files().is_ok(), "it plays files");
-            shell::bind_keys(cx);
-            Search::init(cx);
-            Overlays::init(cx);
-            Health::init(cx);
-        });
-        let (_, mut cx) = cx.add_window_view(|window, cx| Shell::new(Route::Artists, window, cx));
-        // Only an active window tells what gets the keyboard.
-        cx.update(|window, _| window.activate_window());
-        cx.run_until_parked();
-        cx
-    }
+    use crate::testing::{Folder, app};
+    use gpui::{Modifiers, VisualTestContext, point, px};
 
     fn state(cx: &mut VisualTestContext) -> (Route, String, bool) {
         cx.update(|window, cx| {
@@ -142,7 +102,7 @@ mod tests {
     #[test]
     fn quick_letters_all_arrive_on_the_page_that_they_open() {
         let folder = Folder::new("letters");
-        let cx = &mut app(&folder);
+        let cx = &mut app(Route::Artists, &folder);
         // As with the Tab key, which does not open the page.
         cx.update(|window, cx| window.focus(&Search::entity(cx).read(cx).focus.clone(), cx));
         cx.simulate_input("cra");
@@ -152,7 +112,7 @@ mod tests {
     #[test]
     fn a_click_into_the_field_opens_the_page_and_keeps_the_keyboard() {
         let folder = Folder::new("click");
-        let cx = &mut app(&folder);
+        let cx = &mut app(Route::Artists, &folder);
         cx.simulate_click(point(px(100.), px(88.)), Modifiers::default());
         assert_eq!(state(cx), (Route::Search, String::new(), true));
         cx.simulate_input("cra");
@@ -162,7 +122,7 @@ mod tests {
     #[test]
     fn the_words_stay_behind_with_the_page() {
         let folder = Folder::new("words");
-        let cx = &mut app(&folder);
+        let cx = &mut app(Route::Artists, &folder);
         cx.update(Search::show);
         cx.simulate_input("cra");
         cx.update(|window, cx| Router::go(Route::Artists, window, cx));

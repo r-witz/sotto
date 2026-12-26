@@ -7,7 +7,7 @@ use crate::theme::{Theme, Typed, mix};
 use crate::ui::motion::{Glide, ease, settle};
 use crate::ui::{LIST, Scrollbar, bars_of};
 use gpui::{
-    AccessibleAction, AnyElement, App, BorderStyle, Context, FocusHandle, Font, FontWeight, KeyDownEvent, MouseButton, Pixels, Render, Role,
+    AccessibleAction, AnyElement, App, BorderStyle, Context, Div, FocusHandle, Font, FontWeight, KeyDownEvent, MouseButton, Pixels, Render, Role,
     ScrollHandle, SharedString, Size, Task, TextRun, Window, canvas, div, outline, point, prelude::*, px,
 };
 use sotto::{Event, TrackId};
@@ -375,23 +375,25 @@ fn sung(times: impl Iterator<Item = Option<u32>>, now: f64) -> (Option<usize>, O
 impl Render for Lyrics {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::get(cx);
-        let words = |text: &'static str| {
-            let side = if self.place == Place::Frame { 20. } else { 0. };
-            div().px(px(side)).py(px(24.)).typed(theme.types.body).text_color(theme.colours.text2).child(text)
+        // The box has the focus also without lines, for the lyrics of the next track.
+        let around = div().size_full().track_focus(&self.focus);
+        let none = |around: Div| {
+            let around = if self.place == Place::Frame { around.px(px(20.)).pt(px(32.)) } else { around.flex().items_center() };
+            around.typed(theme.types.body).text_color(theme.colours.text2).child(texts::player_no_lyrics()).into_any_element()
         };
         match &self.state {
-            State::None => return words(texts::player_no_lyrics()).into_any_element(),
-            State::Lines(lines) if lines.is_empty() => return words(texts::player_no_lyrics()).into_any_element(),
+            State::None => return none(around),
+            State::Lines(lines) if lines.is_empty() => return none(around),
             State::Loading => {
                 let left = PATIENCE.saturating_sub(self.asked.elapsed());
                 if left.is_zero() {
-                    return div().p(px(24.)).child(bars_of(20., true, theme.colours.text2, cx)).into_any_element();
+                    return around.p(px(24.)).child(bars_of(20., true, theme.colours.text2, cx)).into_any_element();
                 }
                 self._next = cx.spawn(async move |this, cx| {
                     cx.background_executor().timer(left).await;
                     let _ = this.update(cx, |_, cx| cx.notify());
                 });
-                return div().into_any_element();
+                return around.into_any_element();
             }
             State::Lines(_) => {}
         }

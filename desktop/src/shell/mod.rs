@@ -143,6 +143,12 @@ impl Shell {
         let router = Router::init(route, window, cx);
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
+        // What had the focus is no longer there, such as a row that was removed. Without this no key would work any more.
+        cx.on_focus_lost(window, |this, window, cx| {
+            let next = window.focus_lost_restore_target(cx).unwrap_or_else(|| this.focus.clone());
+            window.focus(&next, cx);
+        })
+        .detach();
         cx.subscribe_in(&Music::entity(cx), window, |this, _, event, window, cx| match event {
             Event::Track(_) | Event::Source | Event::Library => this.light(window, cx),
             Event::Picture(cover) if this.lit.is_none() || cover.is_none() => this.light(window, cx),
@@ -424,7 +430,36 @@ impl Render for Shell {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::{Folder, app};
     use gpui::KeyContext;
+
+    #[test]
+    fn keys_open_and_close_the_panel_without_music() {
+        let folder = Folder::new("panel");
+        let cx = &mut app(Route::Artists, &folder);
+        let mut shown = |key: &str| {
+            cx.simulate_keystrokes(key);
+            cx.update(|_, cx| Stage::panel(cx))
+        };
+        for (key, side) in [("l", Side::Lyrics), ("q", Side::Queue)] {
+            assert_eq!(shown(key), Some(side), "{key} opens it");
+            assert_eq!(shown(key), None, "{key} closes it");
+        }
+        assert_eq!((shown("q"), shown("l")), (Some(Side::Queue), Some(Side::Lyrics)), "one after the other");
+    }
+
+    #[test]
+    fn keys_work_after_the_focus_is_lost() {
+        let folder = Folder::new("focus");
+        let cx = &mut app(Route::Artists, &folder);
+        cx.update(|window, cx| {
+            let gone = cx.focus_handle();
+            window.focus(&gone, cx);
+        });
+        cx.run_until_parked();
+        cx.simulate_keystrokes("q");
+        assert_eq!(cx.update(|_, cx| Stage::panel(cx)), Some(Side::Queue));
+    }
 
     /// How many keys work with these elements around the focus.
     fn keys(around: &[&str]) -> usize {
