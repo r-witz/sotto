@@ -2,11 +2,12 @@
 use super::{SettingsPage, card, section};
 use crate::music::{Health, Music};
 use crate::shared::{icons, texts};
+use crate::sign_in::SignInDialog;
 use crate::sources;
 use crate::theme::{Theme, Typed};
 use crate::ui::{ChoiceRow, Dialog, IconButton, Look, Overlays, TextButton, control, empty_box, group, icon_box};
 use gpui::{AnyElement, App, Context, IntoElement, Render, Role, SharedString, Task, Window, div, prelude::*, px};
-use sotto::{Event, Filter, Item, Sort, Source, TrackId};
+use sotto::{Event, Filter, Item, Problem, Sort, Source, TrackId};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -181,6 +182,8 @@ impl MusicSettings {
         let name = SharedString::from(if state.user.is_empty() { state.name } else { state.user }.to_owned());
         let offline = Health::offline(cx);
         let detail = SharedString::from(if offline { texts::source_no_connection() } else { sources::short(state.address) }.to_owned());
+        // Its message goes away after some seconds, and signing out would delete the downloads.
+        let refused = Music::library(cx).scan_state().problem == Some(Problem::SIGN_IN);
         let words = div().flex_1().min_w_0().child(div().truncate().typed(theme.types.setting_row).child(name)).child(
             div()
                 .truncate()
@@ -195,8 +198,16 @@ impl MusicSettings {
             .gap(px(14.))
             .child(icon_box(icons::ARTIST, sizes.source_icon, sizes.source_icon_radius, theme))
             .child(words)
+            .children(refused.then(|| {
+                TextButton::new("sign-in", texts::sign_in_sign_in(), Look::Small).action(move |_, window, cx| SignInDialog::open(server, window, cx))
+            }))
             .child(TextButton::new("sign-out", texts::sign_in_sign_out(), Look::Small).action(move |_, window, cx| ask(server, window, cx)));
-        let list = card(theme).child(self.head(theme, cx)).child(row).children(self.unreadable(theme, cx));
+        let again = refused.then(|| {
+            let text = SharedString::from(texts::problem_sign_in_again(sources::name(server)));
+            let line = div().id("refused").role(Role::Status).aria_label(text.clone()).h(px(44.)).flex().items_center();
+            line.typed(theme.types.setting_detail).text_color(theme.colours.danger).child(text)
+        });
+        let list = card(theme).child(self.head(theme, cx)).child(row).children(again).children(self.unreadable(theme, cx));
         section(sources::name(server), list, theme).into_any_element()
     }
 }

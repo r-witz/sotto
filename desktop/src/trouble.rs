@@ -16,8 +16,8 @@ pub struct Trouble {
     lost: bool,
     /// The user was asked to sign in again. Until that worked, nothing more is said about it.
     asked: bool,
-    /// The output that is in use, while it is there.
-    output: Option<String>,
+    /// The output that the user chose, and its name, while it is there.
+    output: Option<(String, String)>,
 }
 
 /// Keeps it alive as long as the app.
@@ -61,7 +61,7 @@ impl Trouble {
         let source = Music::library(cx).source().source;
         let server = sources::name(source);
         match problem {
-            Problem::NO_OUTPUT => no_output(cx),
+            Problem::NO_OUTPUT => no_output(texts::problem_no_output_any(), cx),
             Problem::IN_USE => {
                 let text = texts::problem_output_busy(&music::output_name(Music::library(cx).output()));
                 tell(text, texts::problem_try_again(), |_, cx| Music::library(cx).set_playing(true), cx);
@@ -110,13 +110,16 @@ impl Trouble {
         }
     }
 
-    /// Notices when the output that is in use was unplugged.
+    /// Notices when the chosen output was unplugged. The library has paused then, and goes on at the output of the system when the user
+    /// presses play. It takes the chosen one again when that is back.
     fn output(&mut self, cx: &mut Context<Self>) {
-        let now = Music::library(cx).output().filter(|output| output.present()).map(|output| output.id().to_owned());
-        let gone = self.output.is_some() && now.is_none();
-        self.output = now;
-        if gone {
-            no_output(cx);
+        let library = Music::library(cx);
+        let used = library.output().filter(|output| !output.id().is_empty());
+        let now = used.map(|output| (output.id().to_owned(), music::output_name(Some(output))));
+        let before = std::mem::replace(&mut self.output, now);
+        let Some((id, name)) = before else { return };
+        if library.outputs().iter().all(|output| output.id() != id) {
+            no_output(texts::problem_no_output(&name), cx);
         }
     }
 
@@ -128,12 +131,7 @@ impl Trouble {
     }
 }
 
-fn no_output(cx: &mut App) {
-    let output = Music::library(cx).output();
-    let text = match output {
-        Some(output) => texts::problem_no_output(&music::output_name(Some(output))),
-        None => texts::problem_no_output_any().to_owned(),
-    };
+fn no_output(text: impl Into<SharedString>, cx: &mut App) {
     let choose = |window: &mut Window, cx: &mut App| {
         // Where the button for the outputs is, at the end of the player bar.
         let view = window.viewport_size();
