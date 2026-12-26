@@ -297,7 +297,7 @@ impl Render for NowPlaying {
         let layout = Layout::new(window.viewport_size(), beside, theme.sizes.now_cover_most);
         let at = |part: Div, bounds: Bounds<Pixels>| part.absolute().left(bounds.left()).top(bounds.top()).w(bounds.size.width).h(bounds.size.height);
         let picture = layout.cover.map(|bounds| {
-            let picture = cover(playing.cover, bounds.size.width, theme.sizes.now_cover_radius).shadow(theme.colours.shadow_cover_now);
+            let picture = cover(playing.cover, bounds.size.width, theme.sizes.now_cover_radius).large().shadow(theme.colours.shadow_cover_now);
             at(div().child(picture), bounds)
         });
         let list = layout.list.zip(beside).map(|(bounds, side)| at(self.list(side, window, cx), bounds));

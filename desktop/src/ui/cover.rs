@@ -1,4 +1,5 @@
 //! A cover: rounded, cut to a square, with a fine line around it.
+use super::ShadowAround;
 use crate::music::Music;
 use crate::shared::{
     icons,
@@ -58,13 +59,15 @@ impl RenderOnce for Cover {
         let image = self.cover.and_then(|cover| Music::covers(cx).get(cover, side, window));
         let edge = theme.colours.cover_edge;
         let (radii, line) = (self.radii, self.line);
-        let frame = div().relative().flex_none().size(self.size).shadow(shadows(self.shadow));
+        let frame = div().relative().flex_none().size(self.size);
         let frame = frame.rounded_tl(radii.top_left).rounded_tr(radii.top_right).rounded_bl(radii.bottom_left).rounded_br(radii.bottom_right);
         let Some(image) = image else {
             let empty = self.cover.is_none().then(|| super::icon(icons::MUSIC, self.size * self.note, theme.colours.text3));
+            // The ground is translucent, and must not show the shadow behind it.
+            let frame = if self.shadow.is_empty() { frame } else { frame.shadow_around(radii.top_left, self.shadow) };
             return frame.bg(theme.colours.fill).flex().items_center().justify_center().children(empty);
         };
-        frame.child(
+        frame.shadow(shadows(self.shadow)).child(
             canvas(
                 |_, _, _| {},
                 move |bounds, (), window, _| {

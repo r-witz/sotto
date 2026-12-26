@@ -121,20 +121,27 @@ impl Backdrop {
     /// The light once more over the edge of something that scrolls, stronger towards the edge, so that the content fades out there.
     pub fn veil(&self, height: f32, at_top: bool, window: &Window) -> Div {
         let steps = (height / 2.) as usize;
-        let now = self.fade.draw(window);
-        let pictures: Vec<_> =
-            [self.before.clone().map(|baked| (baked, 1.)), self.shown.clone().map(|baked| (baked, now))].into_iter().flatten().collect();
+        let now = if self.before.is_some() { self.fade.draw(window) } else { 1. };
         let strip = |step: usize| {
             let far = (step as f32 + 0.5) / steps as f32;
-            let layers = pictures.iter().map(|(baked, opacity)| {
-                let (baked, place) = (baked.clone(), self.place.clone());
+            let layers = [&self.before, &self.shown].into_iter().zip(veiling(if at_top { 1. - far } else { far }, now));
+            let layers = layers.filter(|(_, opacity)| *opacity > 0.).filter_map(|(baked, opacity)| {
+                let (baked, place) = (baked.clone()?, self.place.clone());
                 let draw = canvas(|_, _, _| {}, move |_, (), window, _| baked.paint(place.get(), window));
-                div().absolute().top_0().left_0().size_full().opacity(*opacity).child(draw.size_full())
+                Some(div().absolute().top_0().left_0().size_full().opacity(opacity).child(draw.size_full()))
             });
-            div().relative().h(px(height / steps as f32)).w_full().overflow_hidden().opacity(if at_top { 1. - far } else { far }).children(layers)
+            div().relative().h(px(height / steps as f32)).w_full().overflow_hidden().children(layers)
         };
         div().absolute().left_0().right_0().h(px(height)).children((0..steps).map(strip))
     }
+}
+
+/// How strong the light before and the new one lie over each other in a veil of this strength, when `now` of the new one is there.
+///
+/// The veil has to look like the ground at its place, and nothing in GPUI makes two layers translucent as one.
+fn veiling(strength: f32, now: f32) -> [f32; 2] {
+    let new = strength * now;
+    [if now < 1. { strength * (1. - now) / (1. - new) } else { 0. }, new]
 }
 
 fn drop_pictures(baked: Option<Baked>, cx: &mut Context<Backdrop>) {
@@ -289,6 +296,17 @@ mod tests {
         assert!((fading(0.34) - 0.72).abs() < 1e-3);
         assert!((fading(0.6) - 0.36).abs() < 1e-3);
         assert_eq!(fading(0.9), 0.);
+    }
+
+    #[test]
+    fn a_veil_looks_like_the_ground_while_the_light_changes() {
+        let mix = |under: f32, over: f32, opacity: f32| under + (over - under) * opacity;
+        for (strength, now) in [(0.2, 0.), (0.5, 0.4), (0.9, 0.7), (0.99, 1.), (0.6, 1.)] {
+            let (before, new, content) = (0.1, 0.8, 0.45);
+            let [old, fresh] = veiling(strength, now);
+            let drawn = mix(mix(content, before, old), new, fresh);
+            assert!((drawn - mix(content, mix(before, new, now), strength)).abs() < 1e-5, "{strength} {now}");
+        }
     }
 
     #[test]

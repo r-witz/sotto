@@ -321,16 +321,16 @@ mod tests {
         }
     }
 
-    fn page(cx: &mut TestAppContext) -> (Entity<Page>, &mut VisualTestContext) {
+    fn page(cx: &mut TestAppContext) -> (Entity<Page>, VisualTestContext) {
         cx.update(|cx| Theme::init(Choice::Dark, cx));
-        let (frame, cx) = cx.add_window_view(|_, cx| Frame(cx.new(|cx| Page { state: SliderState::new(cx), value: 0., drawn: 0 })));
+        let (frame, mut cx) = cx.add_window_view(|_, cx| Frame(cx.new(|cx| Page { state: SliderState::new(cx), value: 0., drawn: 0 })));
         cx.run_until_parked();
-        (frame.read_with(cx, |frame, _| frame.0.clone()), cx)
+        (frame.read_with(&mut cx, |frame, _| frame.0.clone()), cx)
     }
 
     #[gpui::test]
     fn a_tap_between_two_frames_does_not_hold_it(cx: &mut TestAppContext) {
-        let (page, cx) = page(cx);
+        let (page, cx) = &mut page(cx);
         let (position, button) = (point(px(50.), px(10.)), MouseButton::Left);
         cx.update(|window, cx| {
             let down = MouseDownEvent { position, button, click_count: 1, ..Default::default() };
@@ -343,7 +343,7 @@ mod tests {
 
     #[gpui::test]
     fn a_cached_view_follows_the_pointer(cx: &mut TestAppContext) {
-        let (page, cx) = page(cx);
+        let (page, cx) = &mut page(cx);
         cx.simulate_mouse_move(point(px(50.), px(10.)), None, Default::default());
         let before = page.read_with(cx, |page, _| page.drawn);
         cx.simulate_mouse_move(point(px(100.), px(10.)), None, Default::default());
