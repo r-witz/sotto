@@ -10,8 +10,8 @@ const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter(
 const read = (form: RegExp) => files.filter((name) => form.test(name)).map((name) => readFileSync(path.join(folder, name)));
 
 test('the app is less than 50 KB of compressed JavaScript', () => {
-  // Everything together, also what is loaded on demand. Without the backend's files: their names are backend, worker and worklet.
-  const size = read(/assets\/(?!(?:backend|worker|worklet)-)[^/]*\.js$/).reduce((sum, file) => sum + brotliCompressSync(file).length, 0);
+  // Everything together, also what is loaded on demand and the service worker (worker.js). Without the backend's files: their names are backend, worker and worklet.
+  const size = read(/(^|\/)(?!(?:backend|worker|worklet)-)[^/]*\.js$/).reduce((sum, file) => sum + brotliCompressSync(file).length, 0);
   console.log(`${(size / 1000).toFixed(1)} KB with Brotli`);
   expect(size).toBeGreaterThan(1000);
   expect(size).toBeLessThan(50_000);

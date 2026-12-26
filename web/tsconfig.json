@@ -37,6 +37,9 @@
     },
     "allowImportingTsExtensions": true
   },
+  "exclude": [
+    "src/worker.ts"
+  ],
   "include": [
     "src",
     "tests",

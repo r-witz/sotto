@@ -25,7 +25,8 @@ export function serve(port: number, folder: string) {
       // Files in assets have their contents in their name, so they never change.
       'Cache-Control': file.startsWith(path.join(root, 'assets')) ? 'public, max-age=31536000, immutable' : 'no-cache',
       'Cross-Origin-Opener-Policy': 'same-origin',
-      'Cross-Origin-Embedder-Policy': 'require-corp',
+      // The service worker goes without, so that it can find out whether a server answers at all.
+      ...(address === '/worker.js' ? {} : { 'Cross-Origin-Embedder-Policy': 'require-corp' }),
       Vary: 'Accept-Encoding',
       ...(packed ? { 'Content-Encoding': 'br' } : {}),
     });

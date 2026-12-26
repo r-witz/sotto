@@ -4,12 +4,13 @@ import { defineConfig } from 'vite';
 import { backendFolders, sottoBackend } from './build/backend.ts';
 import { icons } from './build/icons.ts';
 import { smallSvelte } from './build/svelte.ts';
+import { serviceWorker } from './build/worker.ts';
 
 // With these two headers the audio thread makes the sound itself. The real server must send them too: see README.md.
 const headers = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' };
 
 export default defineConfig({
-  plugins: [sottoBackend(), icons(), smallSvelte(), svelte()],
+  plugins: [sottoBackend(), icons(), smallSvelte(), svelte(), serviceWorker()],
   resolve: { alias: { $: path.resolve(import.meta.dirname, 'src') } },
   server: { headers, fs: { allow: ['.', ...backendFolders] } },
   preview: { headers },
