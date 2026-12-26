@@ -11,7 +11,7 @@ use gpui::{
     AnyElement, App, Bounds, Context, IntoElement, KeyDownEvent, Pixels, Render, Role, ScrollHandle, SharedString, Window, div, point, prelude::*,
     px, size,
 };
-use sotto::{AlbumId, ArtistId, CoverId, Id, Library, Mark, PlaylistId};
+use sotto::{AlbumId, ArtistId, CoverId, Library, Mark, PlaylistId};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -32,6 +32,8 @@ pub struct Shape {
     pub row: f32,
     /// The gap below the last row does not count.
     pub row_gap: f32,
+    /// The space at the left and at the right.
+    pub margin: f32,
     /// Room above the first row, for what looks out behind a playlist.
     pub above: f32,
 }
@@ -39,7 +41,14 @@ pub struct Shape {
 impl Shape {
     fn new(page: f32, columns: usize, column_gap: f32, row_gap: f32, above: f32, sizes: &Sizes) -> Self {
         let side = (page - 2. * sizes.page_margin - (columns - 1) as f32 * column_gap) / columns as f32;
-        Self { columns, side, column_gap, row: side + TILE_TEXT + row_gap, row_gap, above }
+        Self { columns, side, column_gap, row: side + TILE_TEXT + row_gap, row_gap, margin: sizes.page_margin, above }
+    }
+
+    /// Tiles or rows of this height without a text below. They are `inset` further out than the page, for the padding that shows under the pointer.
+    pub fn flat(page: f32, columns: usize, gaps: (f32, f32), height: impl Fn(f32) -> f32, inset: f32, sizes: &Sizes) -> Self {
+        let margin = sizes.page_margin - inset;
+        let side = (page - 2. * margin - (columns - 1) as f32 * gaps.0) / columns as f32;
+        Self { columns, side, column_gap: gaps.0, row: height(side) + gaps.1, row_gap: gaps.1, margin, above: 0. }
     }
 
     /// The height of `count` tiles.
@@ -50,13 +59,20 @@ impl Shape {
 }
 
 /// What a grid can show.
-pub trait Kind: Id + PartialEq + 'static {
+pub trait Kind: Clone + PartialEq + 'static {
     fn shape(page: f32, sizes: &Sizes) -> Shape;
     fn tile(self, side: Pixels, detail: Option<String>, second: Second, place: Place, cx: &App) -> Option<AnyElement>;
-    fn route(self) -> Route;
-    fn menu(self, at: Bounds<Pixels>, window: &mut Window, cx: &mut App);
+    /// What the Enter key does.
+    fn open(self, window: &mut Window, cx: &mut App);
+    fn menu(self, _: Bounds<Pixels>, _: &mut Window, _: &mut App) {}
+    /// The Delete key. False when it has nothing to do here.
+    fn remove(self, _: &mut App) -> bool {
+        false
+    }
     /// The covers of some of them, for loading them early.
-    fn covers(ids: &[Self], library: &Library) -> Vec<CoverId>;
+    fn covers(_: &[Self], _: &Library) -> Vec<CoverId> {
+        Vec::new()
+    }
     /// How large these covers are drawn on a tile of this size.
     fn cover_side(side: f32) -> f32 {
         side
@@ -70,8 +86,8 @@ impl Kind for AlbumId {
     fn tile(self, side: Pixels, _: Option<String>, second: Second, place: Place, cx: &App) -> Option<AnyElement> {
         tiles::album(self, side, second, Some(place), cx)
     }
-    fn route(self) -> Route {
-        Route::Album(self)
+    fn open(self, window: &mut Window, cx: &mut App) {
+        Router::go(Route::Album(self), window, cx);
     }
     fn menu(self, at: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
         menus::open_album(self, at, window, cx);
@@ -88,8 +104,8 @@ impl Kind for ArtistId {
     fn tile(self, side: Pixels, _: Option<String>, _: Second, place: Place, cx: &App) -> Option<AnyElement> {
         tiles::artist(self, side, Some(place), cx)
     }
-    fn route(self) -> Route {
-        Route::Artist(self)
+    fn open(self, window: &mut Window, cx: &mut App) {
+        Router::go(Route::Artist(self), window, cx);
     }
     fn menu(self, at: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
         menus::open_artist(self, at, window, cx);
@@ -106,8 +122,8 @@ impl Kind for PlaylistId {
     fn tile(self, side: Pixels, detail: Option<String>, _: Second, place: Place, cx: &App) -> Option<AnyElement> {
         tiles::playlist(self, side, detail, Some(place), cx)
     }
-    fn route(self) -> Route {
-        Route::Playlist(self)
+    fn open(self, window: &mut Window, cx: &mut App) {
+        Router::go(Route::Playlist(self), window, cx);
     }
     fn menu(self, at: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
         menus::open_playlist(self, at, window, cx);
@@ -123,10 +139,10 @@ impl Kind for PlaylistId {
 pub struct Grid<K> {
     items: Vec<K>,
     /// A second line for each item, where it is not the usual one.
-    details: Vec<String>,
+    details: Vec<Option<String>>,
     second: Second,
-    /// Shows only as many as fit into one row.
-    one_row: bool,
+    /// Shows only as many as fit into so many rows.
+    most: Option<usize>,
     /// Where each letter begins. A typed letter goes there.
     letters: Vec<Mark>,
     label: SharedString,
@@ -159,7 +175,7 @@ impl<K: Kind> Grid<K> {
             items: Vec::new(),
             details: Vec::new(),
             second: Second::Artist,
-            one_row: false,
+            most: None,
             letters: Vec::new(),
             label: label.into(),
             scroll,
@@ -171,10 +187,9 @@ impl<K: Kind> Grid<K> {
         }
     }
 
-    /// For a section with a few suggestions.
-    pub fn one_row(mut self) -> Self {
-        self.one_row = true;
-        self
+    /// Shows at most this many rows.
+    pub fn most(&mut self, rows: Option<usize>) {
+        self.most = rows;
     }
 
     pub fn set(&mut self, items: Vec<K>) {
@@ -184,7 +199,11 @@ impl<K: Kind> Grid<K> {
             self.point(None);
         }
     }
-    pub fn details(&mut self, details: Vec<String>) {
+    /// Whether there are more than it shows.
+    pub fn hides_some(&self) -> bool {
+        self.count() < self.items.len()
+    }
+    pub fn details(&mut self, details: Vec<Option<String>>) {
         self.details = details;
     }
     pub fn second(&mut self, second: Second) {
@@ -205,7 +224,7 @@ impl<K: Kind> Grid<K> {
     }
 
     fn count(&self) -> usize {
-        if self.one_row { self.items.len().min(self.shape.columns) } else { self.items.len() }
+        self.most.map_or(self.items.len(), |rows| self.items.len().min(rows * self.shape.columns))
     }
 
     /// The item at a height of the page: the first one of its row.
@@ -246,12 +265,12 @@ impl<K: Kind> Grid<K> {
     }
 
     /// The place of a tile on screen, for its menu.
-    fn bounds(&self, index: usize, cx: &App) -> Bounds<Pixels> {
-        let Shape { columns, side, column_gap, row, above, .. } = self.shape;
+    fn bounds(&self, index: usize) -> Bounds<Pixels> {
+        let Shape { columns, side, column_gap, row, row_gap, margin, above } = self.shape;
         let page = self.scroll.bounds();
-        let left = Theme::get(cx).sizes.page_margin + (index % columns) as f32 * (side + column_gap);
+        let left = margin + (index % columns) as f32 * (side + column_gap);
         let top = self.top + above + (index / columns) as f32 * row;
-        Bounds::new(page.origin + point(px(left), px(top) + self.scroll.offset().y), size(px(side), px(side)))
+        Bounds::new(page.origin + point(px(left), px(top) + self.scroll.offset().y), size(px(side), px((row - row_gap).min(side))))
     }
 
     fn key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -264,8 +283,14 @@ impl<K: Kind> Grid<K> {
             window.focus(&self.cursor.focus, cx);
             self.go(to, cx);
         } else if key.key == "enter" && self.cursor.focus.is_focused(window) {
-            let Some(&item) = self.items.get(at) else { return };
-            Router::go(item.route(), window, cx);
+            let Some(item) = self.items.get(at).cloned() else { return };
+            item.open(window, cx);
+        } else if key.key == "delete" && !key.modifiers.modified() {
+            let Some(item) = self.items.get(at).cloned() else { return };
+            if !item.remove(cx) {
+                return;
+            }
+            window.focus(&self.cursor.focus, cx);
         } else if let Some(to) = letter(key).and_then(|letter| self.letters.iter().find(|mark| mark.value == letter)) {
             window.focus(&self.cursor.focus, cx);
             self.go(to.index, cx);
@@ -277,8 +302,8 @@ impl<K: Kind> Grid<K> {
 
     fn show_menu(&mut self, _: &ShowMenu, window: &mut Window, cx: &mut Context<Self>) {
         let at = self.cursor.at.unwrap_or(0);
-        if let Some(&item) = self.items.get(at) {
-            item.menu(self.bounds(at, cx), window, cx);
+        if let Some(item) = self.items.get(at).cloned() {
+            item.menu(self.bounds(at), window, cx);
         }
     }
 
@@ -316,8 +341,7 @@ fn letter(key: &gpui::Keystroke) -> Option<u32> {
 
 impl<K: Kind> Render for Grid<K> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let margin = Theme::get(cx).sizes.page_margin;
-        let Shape { columns, side, column_gap, row, above, row_gap } = self.shape;
+        let Shape { columns, side, column_gap, row, row_gap, margin, above } = self.shape;
         let rows = VirtualRows { count: self.count().div_ceil(columns), height: row, top: self.top + above };
         let range = rows.range(&self.scroll, window, 1);
         self.prepare(&range, &Music::covers(cx), window, cx);
@@ -330,11 +354,11 @@ impl<K: Kind> Render for Grid<K> {
         }
         let count = self.count();
         let grid = rows.draw(range, |row| {
-            let tiles = self.row(row).iter().enumerate().filter_map(|(column, &item)| {
+            let tiles = self.row(row).iter().enumerate().filter_map(|(column, item)| {
                 let index = row * columns + column;
                 let at = self.cursor.at == Some(index);
                 let place = Place { index, count, at, ring: at && focused };
-                item.tile(px(side), self.details.get(index).cloned(), self.second, place, cx)
+                item.clone().tile(px(side), self.details.get(index).cloned().flatten(), self.second, place, cx)
             });
             div().flex().gap(px(column_gap)).children(tiles.collect::<Vec<_>>()).into_any_element()
         });

@@ -38,6 +38,11 @@ impl Column {
         let height = list.update(cx, |list, _| list.lay(self.height, &self.theme));
         self.add(height, div().h(px(height)).child(list.clone()));
     }
+    /// A list next to something else: `below` the parts so far, and `left` from the edge of the page. It is not added as a part of its own.
+    pub fn list_beside(&self, list: &Entity<TrackList>, below: f32, left: f32, cx: &mut App) -> Entity<TrackList> {
+        list.update(cx, |list, _| list.lay_beside(self.height + below, left, &self.theme));
+        list.clone()
+    }
     pub fn grid<K: Kind>(&mut self, grid: &Entity<Grid<K>>, cx: &mut App) {
         let height = grid.update(cx, |grid, _| grid.lay(self.theme.page, self.height, self.theme.sizes));
         self.add(height, div().h(px(height)).child(grid.clone()));

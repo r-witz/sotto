@@ -11,6 +11,7 @@ actions!(
 
 mod bars;
 mod button;
+mod chips;
 mod choice;
 mod control;
 mod cover;
@@ -42,6 +43,7 @@ mod virtual_rows;
 
 pub use bars::{bars, bars_of};
 pub use button::{Ground, IconButton, MainButton};
+pub use chips::Chips;
 pub use choice::{Segments, Switch};
 pub use control::{Action, Press, control};
 pub use cover::{cover, device_pixels, paint};
@@ -51,11 +53,11 @@ pub use finder::{Finder, Kind as FinderKind};
 pub use group::group;
 pub use hold::{ARROWS, EdgeScroll, Grip, Hold, Places, held, movable};
 pub use icon::{Icon, icon};
-pub use item_row::{ItemRow, ROW_INSET};
+pub use item_row::{FOUND_INSET, ItemRow, ROW_INSET};
 pub use link::Link;
 pub use marked::marked;
 pub use mosaic::{large_mosaic, mosaic};
-pub use overlays::{Dialog, MENU, Message, Overlays};
+pub use overlays::{Dialog, MENU, Overlays};
 pub use picture::Picture;
 pub use reorder::{Moved, Reorder};
 pub use scrollbar::{Name, Scrollbar};

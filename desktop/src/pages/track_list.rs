@@ -68,8 +68,9 @@ pub struct TrackList {
     cursor: Cursor,
     /// Remembers the cursor for the time when the user comes back to the page.
     place: Rc<Cell<Option<usize>>>,
-    /// Where the list begins, from the top of the page.
+    /// Where the list begins, from the top and from the left of the page.
     top: f32,
+    left: f32,
     /// Where the page was in the last frame, to know the direction.
     before: Pixels,
 }
@@ -102,6 +103,7 @@ impl TrackList {
             cursor,
             place,
             top: 0.,
+            left: 0.,
             before: px(0.),
         }
     }
@@ -148,7 +150,11 @@ impl TrackList {
 
     /// Puts the list `top` pixels below the beginning of the page. Returns its height.
     pub fn lay(&mut self, top: f32, theme: &Theme) -> f32 {
-        self.top = top;
+        self.lay_beside(top, 0., theme)
+    }
+    /// The same for a list that begins `left` pixels from the edge of the page.
+    pub fn lay_beside(&mut self, top: f32, left: f32, theme: &Theme) -> f32 {
+        (self.top, self.left) = (top, left);
         self.y(self.tracks.len(), theme)
     }
 
@@ -285,7 +291,7 @@ impl TrackList {
     fn bounds(&self, index: usize, theme: &Theme) -> Bounds<Pixels> {
         let page = self.scroll.bounds();
         let top = px(self.top + self.y(index, theme)) + self.scroll.offset().y;
-        let left = px(theme.sizes.page_margin);
+        let left = px(self.left + theme.sizes.page_margin);
         Bounds::new(page.origin + point(left, top), size(px(theme.sizes.row_cover), px(theme.sizes.row_track)))
     }
 

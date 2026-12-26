@@ -39,6 +39,17 @@ pub fn open_playlist(playlist: PlaylistId, at: Bounds<Pixels>, window: &mut Wind
     Overlays::open(menu, at, window, cx);
 }
 
+/// The menu of a thing of any kind. Genres and decades have none.
+pub fn open_item(item: Item, at: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
+    match item {
+        Item::Album(album) => open_album(album, at, window, cx),
+        Item::Artist(artist) => open_artist(artist, at, window, cx),
+        Item::Playlist(playlist) => open_playlist(playlist, at, window, cx),
+        Item::Track(track) => open_track(track, false, at, window, cx),
+        _ => {}
+    }
+}
+
 /// The page or list that shows a track. Its menu does not lead to where the user is already.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Shown {

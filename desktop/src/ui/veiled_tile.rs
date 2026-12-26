@@ -1,7 +1,7 @@
 //! A tile with a name on it: a pin, a genre, a decade.
 use super::control::{Drawn, Press, control};
 use super::hold::Holds;
-use super::{Hold, Picture, device_pixels, icon, movable, paint};
+use super::{Hold, Picture, Place, device_pixels, icon, movable, paint};
 use crate::music::{Bake, Music};
 use crate::shared::icons;
 use crate::shared::tokens::effects;
@@ -28,6 +28,7 @@ pub struct VeiledTile {
     menu: Option<Menu>,
     holds: Option<Holds>,
     spoken: Option<SharedString>,
+    place: Option<Place>,
 }
 
 impl VeiledTile {
@@ -45,6 +46,7 @@ impl VeiledTile {
             menu: None,
             holds: None,
             spoken: None,
+            place: None,
         }
     }
     /// The low tile of a genre, with a larger name.
@@ -65,6 +67,11 @@ impl VeiledTile {
     /// What a right click opens.
     pub fn menu(mut self, menu: impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static) -> Self {
         self.menu = Some(Rc::new(menu));
+        self
+    }
+    /// For a tile in a grid that is one stop of the Tab key.
+    pub fn place(mut self, place: Place) -> Self {
+        self.place = Some(place);
         self
     }
     /// Makes it a thing that can be moved instead of opened. `spoken` tells a screen reader how.
@@ -122,7 +129,8 @@ impl RenderOnce for VeiledTile {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = Theme::get(cx);
         let id = ElementId::Name(self.id.clone());
-        let state = control(id.clone(), window, cx);
+        let (stop, ring) = self.place.map_or((true, false), |place| (false, place.ring));
+        let state = control(id.clone(), window, cx).stop(stop).marked(ring);
         let picture = self.picture(&state, window, cx);
         let title = match (self.wide, &self.detail) {
             (true, _) => theme.types.wide_tile_title,
@@ -134,6 +142,13 @@ impl RenderOnce for VeiledTile {
             None => self.title.clone(),
         });
         let tile = div().id(id).relative().flex_none().w(px(self.width)).h(px(self.height)).role(Role::Button).aria_label(spoken);
+        let tile = match self.place {
+            Some(place) => {
+                let tile = tile.role(Role::ListItem).aria_position_in_set(place.index + 1).aria_size_of_set(place.count);
+                if place.ring { tile.aria_active_descendant() } else { tile }
+            }
+            None => tile,
+        };
         let tile = match (self.holds, self.open) {
             (Some(holds), _) => movable(tile, &state, move |hold, window, cx| holds(hold, window, cx)),
             (None, open) => {

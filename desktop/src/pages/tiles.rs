@@ -19,7 +19,7 @@ pub fn play(item: Item, cx: &mut App) {
 }
 
 /// Whether the music comes from there, and whether it plays now.
-fn playing(item: Item, cx: &App) -> Option<bool> {
+pub fn playing(item: Item, cx: &App) -> Option<bool> {
     let player = Music::player(cx);
     (player.track.is_some() && player.from == Some(item)).then_some(player.playing)
 }

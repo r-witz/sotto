@@ -10,7 +10,7 @@ use crate::theme::{Theme, Typed};
 use crate::ui::menu::{Entry, Menu, Part};
 use crate::ui::{Action, FieldEvent, Finder, FinderKind, Ground, Icon, IconButton, MainButton, Name, Overlays};
 use gpui::{App, AppContext, Context, Entity, IntoElement, PathPromptOptions, Render, Role, SharedString, Window, div, prelude::*, px};
-use sotto::{AlbumId, ArtistId, Event, Filter, Item, Mark, PlaylistId, Sort};
+use sotto::{AlbumId, ArtistId, Event, Filter, Id, Item, Mark, PlaylistId, Sort};
 use std::rc::Rc;
 
 /// The height of everything above the grid, and where the row of tools stands in it.
@@ -26,7 +26,7 @@ pub struct Choice<T> {
 }
 
 /// Something that has a page with all of its kind.
-pub trait Listed: Kind {
+pub trait Listed: Kind + Id {
     /// The beginning of the names under which the choices are kept.
     const KEY: &'static str;
     /// The first one is what a new user sees.

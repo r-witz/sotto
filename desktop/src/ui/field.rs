@@ -1,5 +1,6 @@
 //! A field for one line of text, with selection, clipboard and input methods. GPUI brings only the parts for it.
-use super::{Icon, icon};
+use super::{Icon, IconButton, icon};
+use crate::shared::icons;
 use crate::shared::tokens::TypeStyle;
 use crate::theme::{Theme, Typed, shadows};
 use gpui::{
@@ -13,6 +14,10 @@ use unicode_segmentation::UnicodeSegmentation;
 /// The name of a focused field for the key bindings: letters belong to the field then.
 pub const FIELD: &str = "Field";
 
+/// The button that empties the field, and the icon of a large field.
+const CLEAR: f32 = 26.;
+const LARGE_ICON: f32 = 19.;
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum FieldEvent {
     Changed,
@@ -24,8 +29,12 @@ pub struct Field {
     pub focus: FocusHandle,
     label: SharedString,
     icon: Option<Icon>,
-    /// A key that leads here, shown while the field is empty.
+    /// A key that leads here.
     key: Option<&'static str>,
+    /// What a screen reader says for the button that empties the field. There is none without it.
+    clear: Option<SharedString>,
+    /// Higher, for a field that stands on a page of its own.
+    large: bool,
     /// Shown in place of the label while the field is empty.
     example: Option<SharedString>,
     /// Without a ground, as a part of something that has one.
@@ -59,6 +68,8 @@ impl Field {
             label: label.into(),
             icon: None,
             key: None,
+            clear: None,
+            large: false,
             example: None,
             bare: false,
             off: false,
@@ -81,6 +92,15 @@ impl Field {
     pub fn key(mut self, key: &'static str) -> Self {
         self.key = Some(key);
         self
+    }
+    /// Shows a cross at the end that empties the field. `label` is its name.
+    pub fn clear(mut self, label: impl Into<SharedString>) -> Self {
+        self.clear = Some(label.into());
+        self
+    }
+    /// Makes it larger, with `example` in place of the label. It belongs to the frame that is being drawn.
+    pub fn enlarge(&mut self, example: Option<SharedString>) {
+        (self.large, self.example) = (example.is_some(), example);
     }
     /// Without a ground of its own, as high as the place it is in, with text of this style.
     pub fn inline(mut self, style: TypeStyle) -> Self {
@@ -407,6 +427,15 @@ impl Render for Field {
         )
         .w_full()
         .h(px(self.inline.unwrap_or(theme.types.field).line_height));
+        let clear = self.clear.clone().filter(|_| !self.text.is_empty()).map(|label| {
+            let this = cx.entity();
+            IconButton::new("clear", icons::CLOSE, label).size(CLEAR, 16.).action(move |_, window, cx| {
+                this.update(cx, |field, cx| {
+                    field.set_text("", window, cx);
+                    window.focus(&field.focus, cx);
+                });
+            })
+        });
         div()
             .id("field")
             .key_context(FIELD)
@@ -450,21 +479,18 @@ impl Render for Field {
                 _ if self.inline.is_some() => field.h_full().typed(self.inline.unwrap_or(theme.types.field)),
                 true => field.h(px(sizes.field_row - 2.)).typed(theme.types.field_row_text),
                 false => field
-                    .h(px(sizes.field))
-                    .px(px(10.))
+                    .h(px(if self.large { sizes.home_field } else { sizes.field }))
+                    .px(px(if self.large { 15. } else { 10. }))
                     .gap(px(11.))
-                    .rounded(px(sizes.field_radius))
+                    .rounded(px(if self.large { sizes.home_field_radius } else { sizes.field_radius }))
                     .bg(theme.colours.card)
                     .shadow(shadows(if focused { theme.colours.shadow_field_focus } else { theme.colours.shadow_field }))
-                    .typed(theme.types.field),
+                    .typed(if self.large { theme.types.home_field } else { theme.types.field }),
             })
-            .children(self.icon.map(|glyph| icon(glyph, px(sizes.field_icon), theme.colours.text2)))
+            .children(self.icon.map(|glyph| icon(glyph, px(if self.large { LARGE_ICON } else { sizes.field_icon }), theme.colours.text2)))
             .child(div().flex_1().min_w_0().child(line))
-            .children(
-                self.key
-                    .filter(|_| self.text.is_empty() && !focused)
-                    .map(|key| div().typed(theme.types.key).text_color(theme.colours.text3).child(key)),
-            )
+            .children(clear)
+            .children(self.key.map(|key| div().typed(theme.types.key).text_color(theme.colours.text3).child(key)))
     }
 }
 

@@ -1,16 +1,23 @@
 //! The sidebar: the pages, and the playlists.
+use crate::menus;
 use crate::music::Music;
 use crate::router::{Moved, Route, Router};
 use crate::search::Search;
 use crate::shared::{icons, texts};
 use crate::theme::{Layout, Theme, Typed, shadows};
-use crate::ui::{Field, FieldEvent, Icon, control, icon, mosaic};
-use gpui::{AnyElement, Bounds, Context, Entity, IntoElement, Pixels, Render, Role, SharedString, StyleRefinement, Window, div, prelude::*, px};
+use crate::ui::{Icon, ShowMenu, control, icon, mosaic};
+use gpui::{
+    AccessibleAction, AnyElement, Bounds, Context, Div, IntoElement, MouseButton, Pixels, Render, Role, SharedString, Stateful, StyleRefinement,
+    Window, canvas, div, prelude::*, px,
+};
 use sotto::{CoverId, Event, Filter, Item, PlaylistId, Sort};
+use std::cell::Cell;
 use std::rc::Rc;
 
+/// The height of the button that stands for the field in the narrow layout.
+const NARROW_SEARCH: f32 = 40.;
+
 pub struct Sidebar {
-    search: Entity<Field>,
     playlists: Vec<Playlist>,
 }
 
@@ -23,13 +30,7 @@ struct Playlist {
 
 impl Sidebar {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let search = Search::field(cx);
-        cx.subscribe_in(&search, window, |_, field, event, window, cx| {
-            if matches!(event, FieldEvent::Changed) && !field.read(cx).text().is_empty() && Router::route(cx) != Route::Search {
-                Router::go(Route::Search, window, cx);
-            }
-        })
-        .detach();
+        Search::follow(window, cx);
         cx.subscribe(&Music::entity(cx), |this, _, event, cx| {
             if matches!(event, Event::Playlists(_) | Event::Source | Event::Library) {
                 this.playlists = read(cx);
@@ -38,7 +39,7 @@ impl Sidebar {
         })
         .detach();
         cx.subscribe(&Router::entity(cx), |_, _, _: &Moved, cx| cx.notify()).detach();
-        Self { search, playlists: read(cx) }
+        Self { playlists: read(cx) }
     }
 }
 
@@ -69,7 +70,7 @@ struct Line {
     quiet: bool,
 }
 
-fn item(line: Line, picture: AnyElement, window: &mut Window, cx: &mut Context<Sidebar>) -> AnyElement {
+fn item(line: Line, picture: AnyElement, window: &mut Window, cx: &mut Context<Sidebar>) -> Stateful<Div> {
     let Line { id, title, route, on, height, quiet } = line;
     let theme = Theme::get(cx);
     let state = control(gpui::ElementId::Name(id.clone()), window, cx);
@@ -100,10 +101,9 @@ fn item(line: Line, picture: AnyElement, window: &mut Window, cx: &mut Context<S
         .child(picture)
         .when(wide, |row| row.child(div().min_w_0().truncate().child(title)))
         .child(state.ring(px(theme.sizes.nav_item_radius) - px(2.), cx))
-        .into_any_element()
 }
 
-fn page(name: &'static str, title: &'static str, picture: Icon, route: Route, window: &mut Window, cx: &mut Context<Sidebar>) -> AnyElement {
+fn page(name: &'static str, title: &'static str, picture: Icon, route: Route, window: &mut Window, cx: &mut Context<Sidebar>) -> Stateful<Div> {
     let theme = Theme::get(cx);
     let here = Router::route(cx);
     // Every playlist belongs to the page with all of them.
@@ -129,9 +129,13 @@ impl Render for Sidebar {
         let artists = page("nav-artists", texts::nav_artists(), icons::ARTIST, Route::Artists, window, cx);
         column = if wide {
             let size = StyleRefinement::default().w_full().h(px(theme.sizes.field)).flex_none();
-            column.child(div().flex_none().mb(px(14.)).child(self.search.clone().cached(size)))
+            column.child(div().flex_none().mb(px(14.)).child(Search::field(cx).cached(size)))
         } else {
-            column.child(page("nav-search", texts::nav_search(), icons::SEARCH, Route::Search, window, cx)).child(div().flex_none().h(px(14.)))
+            // It looks like the field that it stands for.
+            let search = page("nav-search", texts::nav_search(), icons::SEARCH, Route::Search, window, cx);
+            let search = search.h(px(NARROW_SEARCH)).rounded(px(theme.sizes.field_radius));
+            let search = search.bg(theme.colours.card).shadow(shadows(theme.colours.shadow_field));
+            column.child(search).child(div().flex_none().h(px(14.)))
         };
         column = column.child(home).child(albums).child(artists);
         if !wide {
@@ -154,7 +158,20 @@ impl Render for Sidebar {
                         height: theme.sizes.nav_playlist,
                         quiet: true,
                     };
+                    let id = playlist.id;
+                    // The menu key opens the menu next to the row, a right click at the pointer.
+                    let place = Rc::new(Cell::new(Bounds::default()));
+                    let (drawn, at) = (place.clone(), place);
                     item(line, picture, window, cx)
+                        .on_mouse_down(MouseButton::Right, move |event, window, cx| {
+                            window.prevent_default();
+                            menus::open_playlist(id, Bounds { origin: event.position, size: Default::default() }, window, cx);
+                        })
+                        .on_action(move |_: &ShowMenu, window, cx| menus::open_playlist(id, at.get(), window, cx))
+                        .on_a11y_action(AccessibleAction::ShowContextMenu, move |_, window, cx| {
+                            menus::open_playlist(id, Bounds { origin: window.mouse_position(), size: Default::default() }, window, cx);
+                        })
+                        .child(canvas(move |bounds, _, _| drawn.set(bounds), |_, (), _, _| {}).absolute().size_full())
                 })
                 .collect();
             let heading = div().flex_none().mt(px(22.)).mx(px(10.)).mb(px(6.)).typed(theme.types.nav_heading).text_color(theme.colours.text3);

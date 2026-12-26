@@ -52,7 +52,11 @@ impl ArtistPage {
             grid.second(Second::Year);
             grid
         });
-        let similar = cx.new(|cx| Grid::new(texts::artist_similar(), scroll, Rc::default(), window, cx).one_row());
+        let similar = cx.new(|cx| {
+            let mut grid = Grid::new(texts::artist_similar(), scroll, Rc::default(), window, cx);
+            grid.most(Some(1));
+            grid
+        });
         let mut page = Self { artist, place, most_played, albums, without_album, similar };
         page.read(cx);
         page

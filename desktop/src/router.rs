@@ -33,6 +33,8 @@ pub struct Place {
     pub find: Rc<RefCell<String>>,
     /// The tile or row that the keyboard is on.
     pub at: Rc<Cell<Option<usize>>>,
+    /// Which part of the page the user chose to see, as the page counts them.
+    pub part: Rc<Cell<usize>>,
 }
 
 struct Visit {

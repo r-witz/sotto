@@ -27,12 +27,13 @@ pub fn open(route: Route, place: Place, window: &mut Window, cx: &mut App) -> An
         Route::Home => cx.new(|cx| home::HomePage::new(place.scroll, window, cx)).into(),
         Route::Albums => cx.new(|cx| library::LibraryPage::<AlbumId>::new(place, window, cx)).into(),
         Route::Artists => cx.new(|cx| library::LibraryPage::<ArtistId>::new(place, window, cx)).into(),
-        Route::Search => cx.new(|_| search::SearchPage).into(),
+        Route::Search => cx.new(|cx| search::SearchPage::new(place, window, cx)).into(),
         Route::Album(album) => cx.new(|cx| album::AlbumPage::new(album, place, window, cx)).into(),
         Route::Artist(artist) => cx.new(|cx| artist::ArtistPage::new(artist, place, window, cx)).into(),
         Route::Playlists => cx.new(|cx| library::LibraryPage::<PlaylistId>::new(place, window, cx)).into(),
         Route::Playlist(playlist) => cx.new(|cx| playlist::PlaylistPage::new(playlist, place, window, cx)).into(),
-        Route::Genre(_) | Route::Decade(_) => cx.new(|_| search::SearchPage).into(),
+        Route::Genre(genre) => cx.new(|cx| search::CategoryPage::new(genre.into(), place, window, cx)).into(),
+        Route::Decade(decade) => cx.new(|cx| search::CategoryPage::new(decade.into(), place, window, cx)).into(),
         Route::Blocks => cx.new(|cx| blocks::BlocksPage::new(place.scroll, window, cx)).into(),
         Route::Settings => cx.new(|_| title::TitlePage(texts::settings_title().into())).into(),
     }
@@ -48,7 +49,7 @@ pub fn cover_of(route: Route, cx: &App) -> Option<CoverId> {
     }
 }
 
-/// The page that a test asks for: `home`, `albums`, `artists`, `search`, `liked`, `settings`, or `album/`, `artist/`, `playlist/` and the start of a name.
+/// The page that a test asks for: `home`, `albums`, `artists`, `search`, `liked`, `settings`, or `album/`, `artist/`, `playlist/`, `genre/`, `decade/` and the start of a name.
 pub fn find(page: Option<&str>, cx: &App) -> Route {
     let page = page.unwrap_or("albums");
     if let Some((kind, name)) = page.split_once('/') {
@@ -56,6 +57,8 @@ pub fn find(page: Option<&str>, cx: &App) -> Route {
             "album" => first(name, cx).map(Route::Album),
             "artist" => first(name, cx).map(Route::Artist),
             "playlist" => first(name, cx).map(Route::Playlist),
+            "genre" => first(name, cx).map(Route::Genre),
+            "decade" => first(name, cx).map(Route::Decade),
             _ => None,
         };
         return route.unwrap_or(Route::Albums);
