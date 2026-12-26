@@ -74,7 +74,7 @@ const kinds = [{ value: '/albums', text: text.navAlbums }, { value: '/artists', 
       </div>
     </div>
   {:else}
-    <IconButton icon="settings" look="glass" label={text.navSettings} onclick={() => router.go('/settings')} />
+    <IconButton icon="settings" look="tool" label={text.navSettings} onclick={() => router.go('/settings')} />
   {/if}
 </header>
 {#if layout.phone}
