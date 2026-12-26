@@ -39,7 +39,7 @@ class Plates extends StatelessWidget {
           child: SizedBox.square(
             dimension: side * (1 - 2 * inset),
             child: Panel(
-              color: palette.fill,
+              color: palette.page, // solid, because a missing cover lets through what is behind it
               radius: radius,
               shadows: palette.shadowStack,
               child: DecoratedBox(
@@ -61,6 +61,13 @@ class Plates extends StatelessWidget {
           children: [
             plate(plates.far, palette.stackFar, sizes.stackFarInset, large ? sizes.stackFarRiseLarge : sizes.stackFarRise, side),
             plate(plates.near, palette.stackNear, sizes.stackNearInset, large ? sizes.stackNearRiseLarge : sizes.stackNearRise, side),
+            // The front too. A bit smaller, so that no edge of it shows around a cover.
+            Padding(
+              padding: const EdgeInsets.all(1),
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: palette.page, borderRadius: radius),
+              ),
+            ),
             child,
           ],
         );

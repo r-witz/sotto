@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:sotto/sotto.dart' show EventType, Item, Kind, Playlist, Rows, Sotto, Track;
 
@@ -189,7 +190,7 @@ class _PlaylistPageState extends State<PlaylistPage> with SingleTickerProviderSt
         child: EditTrackRow(
           track: track,
           onRemove: () => _remove(tracks, i),
-          handle: _liked ? null : ReorderHandle(index: i, count: count, label: Texts.playlistMoveTrack(track.title), onMove: _move),
+          handle: _liked ? null : ReorderHandle(index: i, label: Texts.playlistMoveTrack(track.title)),
           moves: _liked ? const {} : moves(i, count, _move),
         ),
       );
@@ -199,9 +200,22 @@ class _PlaylistPageState extends State<PlaylistPage> with SingleTickerProviderSt
         ? SliverFixedExtentList.builder(
             itemExtent: high,
             itemCount: count,
-            itemBuilder: (context, i) => KeyedSubtree(key: ValueKey(_marks[i]), child: row(i)),
+            itemBuilder: (context, i) => CallbackShortcuts(
+              key: ValueKey(_marks[i]),
+              bindings: {const SingleActivator(LogicalKeyboardKey.delete): () => _remove(tracks, i)},
+              child: row(i),
+            ),
           )
-        : ReorderList(count: count, extent: high, padding: sizes.rowsMargin, keyOf: (i) => ValueKey(_marks[i]), onMove: _move, row: (context, i) => row(i));
+        : ReorderList(
+            count: count,
+            extent: high,
+            padding: sizes.rowsMargin,
+            covered: PageFrame.covered(context),
+            keyOf: (i) => ValueKey(_marks[i]),
+            onMove: _move,
+            onRemove: (i) => _remove(tracks, i),
+            row: (context, i) => row(i),
+          );
   }
 
   Widget _head(BuildContext context, Playlist playlist) {

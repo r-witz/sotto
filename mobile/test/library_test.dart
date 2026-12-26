@@ -8,9 +8,11 @@ import 'package:sotto_app/app/app.dart';
 import 'package:sotto_app/pages/album_page.dart';
 import 'package:sotto_app/pages/artist_page.dart';
 import 'package:sotto_app/pages/playlist_page.dart';
+import 'package:sotto_app/player/mini_player.dart';
 import 'package:sotto_app/shared/texts.dart';
 import 'package:sotto_app/widgets/chips.dart';
 import 'package:sotto_app/widgets/fast_scroll.dart';
+import 'package:sotto_app/widgets/held_row.dart';
 import 'package:sotto_app/widgets/item_row.dart';
 import 'package:sotto_app/widgets/reorder.dart';
 import 'package:sotto_app/widgets/tile.dart';
@@ -232,6 +234,38 @@ void main() {
     await app.close();
   });
 
+  testWidgets('the page scrolls while a track is held at its edge', (tester) async {
+    final (app, playlist) = await withPlaylist(tester);
+    for (final album in app.sotto.albums()) {
+      app.sotto.addToPlaylist(playlist.id, album);
+    }
+    final before = tracks(app, playlist);
+    await app.tap(label(Texts.playerMoreFor('Evening')));
+    await app.tap(words(Texts.menuEdit));
+    await tester.drag(find.byType(CustomScrollView).hitTestable(), const Offset(0, -330));
+    await app.settle();
+    final player = tester.getTopLeft(find.byType(MiniPlayer)).dy, at = tester.getCenter(find.byType(ReorderHandle).first);
+    final held = find.ancestor(of: find.text(before[0], findRichText: true), matching: find.byType(EditTrackRow));
+    Future<void> hold(TestGesture finger, double y) async {
+      await finger.moveTo(Offset(at.dx, y));
+      for (var i = 0; i < 400; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    final finger = await tester.startGesture(at);
+    await tester.pump(const Duration(milliseconds: 20));
+    await finger.moveBy(const Offset(0, 20));
+    await tester.pump(const Duration(milliseconds: 20));
+    await hold(finger, player);
+    expect(tester.getBottomLeft(held.last).dy, lessThanOrEqualTo(player), reason: 'the row stays above the small player');
+    await finger.up();
+    await app.settle();
+    expect(tracks(app, playlist), [...before.sublist(1), before[0]]);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await app.close();
+  });
+
   testWidgets('a screen reader and the arrow keys move tracks', (tester) async {
     final reader = tester.ensureSemantics();
     final (app, playlist) = await withPlaylist(tester);
@@ -248,6 +282,17 @@ void main() {
     );
     await app.settle();
     expect(tracks(app, playlist).take(2), [before[1], before[0]]);
+
+    // The focus goes with the row, also to where the page has to scroll.
+    Finder handle(String title) => find.byWidgetPredicate((it) => it is ReorderHandle && it.label == Texts.playlistMoveTrack(title));
+    Focus.of(tester.element(find.descendant(of: handle(before[0]), matching: find.byType(HoldListener)))).requestFocus();
+    await app.settle();
+    for (var i = 2; i < before.length; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await app.settle();
+      expect(tracks(app, playlist).indexOf(before[0]), i);
+    }
+    expect(tester.getBottomLeft(handle(before[0])).dy, lessThan(tester.getTopLeft(find.byType(MiniPlayer)).dy));
     await app.close();
     reader.dispose();
   });

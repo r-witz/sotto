@@ -61,6 +61,12 @@ class PageFrame extends StatefulWidget {
   /// The height of the bar below the clock.
   static const bar = 54.0;
 
+  /// What the clock, the bar and the small player lie over.
+  static EdgeInsets covered(BuildContext context) {
+    final safe = MediaQuery.paddingOf(context);
+    return EdgeInsets.only(top: safe.top + bar, bottom: safe.bottom + sizes.pageBottom - 12);
+  }
+
   @override
   State<PageFrame> createState() => _PageFrameState();
 }
