@@ -88,7 +88,7 @@ fn is_search(route: Route) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::music::Music;
+    use crate::music::{Health, Music};
     use crate::shell::{self, Shell};
     use crate::theme::Choice;
     use crate::ui::Overlays;
@@ -115,9 +115,12 @@ mod tests {
             Theme::init(Choice::Dark, cx);
             let config = sotto::Config { data_folder, silent: true, ..Default::default() };
             assert!(Music::open(config, cx).is_ok(), "the library opens");
+            // Otherwise the app begins with the question where the music is.
+            assert!(Music::library(cx).use_files().is_ok(), "it plays files");
             shell::bind_keys(cx);
             Search::init(cx);
             Overlays::init(cx);
+            Health::init(cx);
         });
         let (_, mut cx) = cx.add_window_view(|window, cx| Shell::new(Route::Artists, window, cx));
         // Only an active window tells what gets the keyboard.

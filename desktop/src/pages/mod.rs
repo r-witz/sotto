@@ -14,7 +14,6 @@ mod playlist;
 mod search;
 pub mod settings;
 mod tiles;
-mod title;
 mod track_list;
 mod welcome;
 
@@ -22,7 +21,6 @@ pub use welcome::Welcome;
 
 use crate::music::Music;
 use crate::router::{Place, Route};
-use crate::shared::texts;
 use gpui::{AnyView, App, AppContext, Window};
 use sotto::{AlbumId, ArtistId, CoverId, Filter, Id, Item, PlaylistId, Sort};
 
