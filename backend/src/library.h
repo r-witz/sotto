@@ -77,6 +77,7 @@ typedef struct so_import so_import;
 // whole: at the end, tracks that were neither put nor kept are gone, if they are under one of the folders that were
 // gone through (for a server: all of them).
 so_import *so_import_begin(so_library *l, bool whole);
+void so_import_by_key(so_import *m); // a key always stays with its music, so a track with a new key is new, whatever it looks like
 u32 so_import_added(const so_import *m);                     // so far
 void so_import_folder(so_import *m, so_str folder);          // it was gone through completely, with everything below it
 void so_import_spare(so_import *m, so_str path);             // except this path and everything below it: that stays as it is

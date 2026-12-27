@@ -774,7 +774,7 @@ void so_server_find(so_server *v, const char *text) {
     if (t.size < 2 || (v->find && so_str_same(so_str_of(v->find), t)) || !so_set(&v->find, t)) return;
     so_ops_cancel(&v->find_ops);
     if (v->find_later) so_net_cancel(v->net, v->find_later);
-    v->find_later = so_net_later(v->net, 300, find_now, v); // when the user stops typing
+    v->find_later = so_net_later(v->net, 500, find_now, v); // when the user stops typing
 }
 void so_server_look(so_server *v, u32 kind, const char *key) {
     so_line l = { 0 };

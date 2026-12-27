@@ -9,6 +9,9 @@ static void library_changed(void *user, so_change_type type, u32 kind, sotto_id 
 static void server_begin(void *user, bool whole) {
     so_place *p = place_of(user);
     so_begin_import(p, whole); // from here on the import sees what the user changes
+    so_enter(p->home);
+    if (p->import && p->server && so_server_online(p->server)) so_import_by_key(p->import);
+    so_leave(p->home);
     so_send_changes(p->home, p); // and the sync knows what they changed a moment ago; otherwise it would undo that
 }
 static void server_album(void *user, so_str key, i32 liked, i64 added) {

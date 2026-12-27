@@ -66,7 +66,12 @@ static i32 answer(const char *path, flac *out) {
     const char *id = strstr(path, "id=");
     u32 n = id ? (u32)atoi(id + 3) : 0;
     if (!strcmp(path, "/")) add(out, "{\"version\":\"2.10\"}");
-    else if (strstr(path, "/search/?s=")) { add(out, "{\"version\":\"2.10\",\"data\":{\"items\":["); add_track(out, 11, false); add(out, ","); add_track(out, 21, false); add(out, "]}}"); }
+    else if (strstr(path, "/search/?s=many") || strstr(path, "/search/?s=late")) { // more tracks than the import can tell apart by their looks
+        u32 first = strstr(path, "late") ? 3001 : 1001, count = first == 3001 ? 1 : 90;
+        add(out, "{\"data\":{\"items\":[");
+        for (u32 i = 0; i < count; i++) { if (i) add(out, ","); add_track(out, first + i, false); }
+        add(out, "]}}");
+    } else if (strstr(path, "/search/?s=")) { add(out, "{\"version\":\"2.10\",\"data\":{\"items\":["); add_track(out, 11, false); add(out, ","); add_track(out, 21, false); add(out, "]}}"); }
     else if (strstr(path, "/search/?al=")) { add(out, "{\"data\":{\"artists\":{\"items\":[]},\"albums\":{\"items\":["); add_album(out, 1); add(out, "}]}}}"); }
     else if (strstr(path, "/album/?id=")) {
         looks[0]++;
@@ -222,6 +227,13 @@ static void plays(void) {
     for (double end = so_now() + 20000; !(player().track == good && player().position > 100) && so_now() < end;) { usleep(20000); front_read(&f); }
     CHECK(player().track == good, "a track that cannot be played is passed over");
 }
+static void grows(void) { // what is found later gets in too, however much is there and however alike it is
+    found("many", SOTTO_TRACK);
+    WAIT(&f, 10000, count_of(s, SOTTO_TRACK) == 96 && !scanning(s));
+    found("late", SOTTO_TRACK);
+    WAIT(&f, 10000, count_of(s, SOTTO_TRACK) == 97 && !scanning(s));
+    track_called("Far 3001");
+}
 static void again(void) { // after a restart
     front_read(&f);
     sotto_close(s);
@@ -231,6 +243,7 @@ static void again(void) { // after a restart
     WAIT(&f, 10000, source_of(s) == SOTTO_SOURCE_HIFI && count_of(s, SOTTO_TRACK) == 6);
     CHECK(tracks_of(SOTTO_PLAYLIST, SOTTO_LIKED) == 1 && count_of(s, SOTTO_PLAYLIST) >= 1);
     CHECK(!leaked && !lost && !writes, "%u requests with the key to others, %u unknown requests, %u that change something", leaked, lost, writes);
+    grows();
     sotto_sign_out(s, SOTTO_SOURCE_HIFI);
     WAIT(&f, 10000, source_of(s) == SOTTO_SOURCE_NONE);
     sotto_close(s);

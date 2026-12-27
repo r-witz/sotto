@@ -39,7 +39,7 @@ typedef struct so_path { u64 at; u32 size; bool spare; } so_path;
 enum { P_INDEX, P_PATHS, P_SWEEP, P_CLAIM, P_MATCH, P_TAKE, P_NEW, P_LISTED, P_COPIES, P_GONE, P_LATER, P_LISTS, P_SETTLE, P_DONE };
 struct so_import {
     so_library *l;
-    bool whole, use_index, sorted;
+    bool whole, by_key, use_index, sorted;
     u32 calls;
     u32 rows;                   // how many there were at the beginning
     u32 *seen, *lost, *listed, *albums, album_count; // bits, by row
@@ -94,6 +94,7 @@ so_import *so_import_begin(so_library *l, bool whole) {
     if (!m->seen) { l->importing = false; so_free(m); return NULL; }
     return m;
 }
+void so_import_by_key(so_import *m) { m->by_key = true; }
 static void add_path(so_import *m, so_str path, bool spare) {
     while (path.size > 1 && (path.at[path.size - 1] == '/' || path.at[path.size - 1] == '\\')) path.size--;
     u64 at = keep_text(m, path.at, path.size);
@@ -353,7 +354,7 @@ i32 so_import_track(so_import *m, const so_track_in *in) {
         row_hashes(m, row, theirs);
         bool same = theirs[BY_TAGS] == w.hash[BY_TAGS] || (t.mb_track.size && more(l, row)->mb == (so_hash_of(t.mb_track) | 1));
         bool unknown = !said || !t.length_ms, near = unknown || (apart <= 1000 && (codec == t.format.codec || !codec || !t.format.codec));
-        if (row < m->rows && !unknown && !(same && near)) {
+        if (!m->by_key && row < m->rows && !unknown && !(same && near)) {
             m->seen[row / 32] &= ~(1u << row % 32);
             w.place = row;
             w.keep = same || near;
@@ -364,7 +365,7 @@ i32 so_import_track(so_import *m, const so_track_in *in) {
             so_settle_some(l, 64);
             return problem;
         }
-    } else if (m->rows <= 1 || (row = so_row_waiting(l, t.key))) {
+    } else if (m->rows <= 1 || (row = so_row_waiting(l, t.key)) || m->by_key) {
         if (row < m->rows) set_bit(m->seen, row);
         problem = put_track(m, row, &t, 0);
         m->counts.added += !problem;
