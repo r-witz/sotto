@@ -1,6 +1,6 @@
 .{
     .name = .sotto,
-    .version = "0.1.0",
+    .version = "0.1.1",
     .minimum_zig_version = "0.17.1",
     .fingerprint = 0xdeb38ae05ef58461,
     .paths = .{ "build.zig", "build.zig.zon", "src", "include", "vendor", "tools" },

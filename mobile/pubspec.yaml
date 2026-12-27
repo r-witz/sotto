@@ -1,7 +1,7 @@
 name: sotto_app
 description: "Sotto for phones: a calm player for your own music."
 publish_to: none
-version: 0.1.0+1
+version: 0.1.1+2
 
 environment:
   sdk: ^3.13.4

@@ -1,7 +1,7 @@
 name: sotto
 description: "The Sotto backend for Dart and Flutter: library, player and pictures of a music app."
 publish_to: 'none'
-version: 0.1.0
+version: 0.1.1
 
 environment:
   sdk: ^3.10.0
