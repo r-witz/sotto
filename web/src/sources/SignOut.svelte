@@ -1,8 +1,8 @@
 <script lang="ts">
 // Asks before signing out, because that deletes downloads and cannot be undone.
-import type { Source } from 'sotto';
+import { Source } from 'sotto';
 import { library } from '$/backend/library.svelte';
-import { dialogCancel, signInSignOut, signInSignOutDetail } from '$/shared/texts';
+import { dialogCancel, signInSignOut, signInSignOutDetail, signInSignOutDetailHere } from '$/shared/texts';
 import Button from '$/ui/Button.svelte';
 import { closeOverlay } from '$/ui/overlay.svelte';
 let { data }: { data: Source } = $props();
@@ -15,7 +15,7 @@ async function signOut() {
 }
 </script>
 
-<p>{signInSignOutDetail}</p>
+<p>{data === Source.HIFI ? signInSignOutDetailHere : signInSignOutDetail}</p>
 <div><Button text={dialogCancel} look="quiet" onclick={closeOverlay} /><Button text={signInSignOut} look="wide" onclick={signOut} /></div>
 
 <style>

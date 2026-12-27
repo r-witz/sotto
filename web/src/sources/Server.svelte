@@ -19,7 +19,7 @@ const signedOut = $derived(library.scan.problem === Problem.SIGN_IN);
 
 <Card title={name}>
   <Reading {tracks} />
-  <Row icon="artist" title={source.user} detail={signedOut ? text.problemSignInAgain(name) : library.offline ? text.problemNoConnection : short(source.address)} bad={signedOut || library.offline}>
+  <Row icon="artist" title={source.user || source.name} detail={signedOut ? text.problemSignInAgain(name) : library.offline ? text.problemNoConnection : short(source.address)} bad={signedOut || library.offline}>
     {#if signedOut}<Button text={text.signInSignIn} look="small" onclick={() => openSignIn(source.type)} />{/if}
     <Button text={text.signInSignOut} look="small" onclick={() => openDialog(SignOut, text.signInSignOutQuestion(name), { small: true, data: source.type })} />
   </Row>

@@ -9,6 +9,7 @@ import SignIn from './SignIn.svelte';
 
 export const places: { type: Source; icon: IconName }[] = [
   { type: Source.LOCAL, icon: 'folder' }, { type: Source.PLEX, icon: 'plex' }, { type: Source.NAVIDROME, icon: 'navidrome' }, { type: Source.JELLYFIN, icon: 'jellyfin' },
+  { type: Source.HIFI, icon: 'cloud' },
 ];
 
 /** An address as people say it. */

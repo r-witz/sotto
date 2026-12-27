@@ -2,7 +2,7 @@
 #![allow(non_camel_case_types, missing_docs)]
 use core::ffi::{c_char, c_void};
 
-pub const SOTTO_LAYOUT: u32 = 938503549;
+pub const SOTTO_LAYOUT: u32 = 2819422134;
 #[repr(C)]
 pub struct sotto {
     _private: [u8; 0],
@@ -109,6 +109,7 @@ pub const SOTTO_SOURCE_LOCAL: u32 = 1;
 pub const SOTTO_SOURCE_NAVIDROME: u32 = 2;
 pub const SOTTO_SOURCE_JELLYFIN: u32 = 3;
 pub const SOTTO_SOURCE_PLEX: u32 = 4;
+pub const SOTTO_SOURCE_HIFI: u32 = 5;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct sotto_source {

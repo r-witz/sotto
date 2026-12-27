@@ -1234,6 +1234,11 @@ pub fn source_plex() -> &'static str {
     "Plex"
 }
 
+/// source.hifi
+pub fn source_hifi() -> &'static str {
+    "hifi-api"
+}
+
 /// source.navidrome
 pub fn source_navidrome() -> &'static str {
     "Navidrome"
@@ -1322,6 +1327,11 @@ pub fn sign_in_user() -> &'static str {
 /// signIn.password
 pub fn sign_in_password() -> &'static str {
     "Password"
+}
+
+/// signIn.key
+pub fn sign_in_key() -> &'static str {
+    "Key"
 }
 
 /// signIn.showPassword
@@ -1432,6 +1442,11 @@ pub fn sign_in_sign_out_question(server: &str) -> String {
 /// signIn.signOutDetail
 pub fn sign_in_sign_out_detail() -> &'static str {
     "Downloads and unsent changes are removed from this device. Your server keeps everything else."
+}
+
+/// signIn.signOutDetailHere
+pub fn sign_in_sign_out_detail_here() -> &'static str {
+    "Likes, playlists and downloads are only on this device, and are deleted from it."
 }
 
 /// folder.title
@@ -1582,6 +1597,11 @@ pub fn problem_server_gone_detail() -> &'static str {
 /// problem.wrongPassword
 pub fn problem_wrong_password() -> &'static str {
     "Name or password isn’t right"
+}
+
+/// problem.wrongKey
+pub fn problem_wrong_key() -> &'static str {
+    "The key isn’t right"
 }
 
 /// problem.signInAgain

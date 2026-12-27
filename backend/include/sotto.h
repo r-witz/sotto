@@ -45,7 +45,7 @@ extern "C" {
 
 // The number of the structs, values and functions below, made by tools/gen_layout.py. An app and a library that were built
 // with different numbers would read wrong memory, so sotto_open refuses that.
-#define SOTTO_LAYOUT 938503549u
+#define SOTTO_LAYOUT 2819422134u
 SOTTO_API uint32_t sotto_layout(void); // the number of the library
 
 typedef struct sotto sotto;
@@ -233,7 +233,11 @@ SOTTO_API int32_t sotto_next_event(sotto *s, sotto_event *out);
 // Changing the source takes a moment. SOTTO_EVENT_SOURCE tells when it is done.
 
 typedef enum sotto_source_type {
-    SOTTO_SOURCE_NONE = 0, SOTTO_SOURCE_LOCAL, SOTTO_SOURCE_NAVIDROME /* and all other Subsonic servers */, SOTTO_SOURCE_JELLYFIN, SOTTO_SOURCE_PLEX
+    SOTTO_SOURCE_NONE = 0, SOTTO_SOURCE_LOCAL, SOTTO_SOURCE_NAVIDROME /* and all other Subsonic servers */, SOTTO_SOURCE_JELLYFIN, SOTTO_SOURCE_PLEX,
+    // All of Tidal, through a hifi-api server. The library has only what was found by sotto_search so far, and the albums
+    // and artists that were opened. More arrives a moment after a search or after opening one: SOTTO_EVENT_LIBRARY.
+    // Likes, playlists and history stay on this device, so sotto_sign_out deletes them.
+    SOTTO_SOURCE_HIFI
 } sotto_source_type;
 typedef struct sotto_source {
     uint32_t type;
@@ -278,6 +282,7 @@ SOTTO_API void sotto_get_scan(sotto *s, sotto_scan_state *out);
 // goes.
 // - Navidrome and Jellyfin: address, user and password. The password is not kept.
 // - Plex, and Jellyfin without a password: the user opens a link or types a code elsewhere (see sotto_sign_in_state).
+// - hifi-api: address, and the key of the server as the password, or "" if it needs none. user is not used.
 // An address without a scheme is tried with https first. An address that contains a password
 // ("https://user:password@...") is refused.
 SOTTO_API int32_t sotto_sign_in(sotto *s, uint32_t type, const char *address, const char *user, const char *password);

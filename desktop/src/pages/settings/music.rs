@@ -268,7 +268,7 @@ impl Render for SignOut {
         });
         let text = div().mt(px(-4.)).mb(px(20.)).typed(theme.types.body).text_color(theme.colours.text2);
         div()
-            .child(text.child(texts::sign_in_sign_out_detail()))
+            .child(text.child(if server == Source::HIFI { texts::sign_in_sign_out_detail_here() } else { texts::sign_in_sign_out_detail() }))
             .child(div().flex().gap(px(10.)).child(div().flex_1().child(cancel)).child(div().flex_1().child(sign_out)))
     }
 }

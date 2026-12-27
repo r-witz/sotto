@@ -46,11 +46,17 @@ impl SignInDialog {
             if source == Source::PLEX {
                 dialog.sign_in(true, window, cx);
             } else {
-                let first = dialog.fields.iter().position(|field| field.read(cx).text().is_empty()).unwrap_or(PASSWORD);
+                let first =
+                    [ADDRESS, USER].into_iter().find(|&at| dialog.has(at) && dialog.fields[at].read(cx).text().is_empty()).unwrap_or(PASSWORD);
                 let first = dialog.fields[first].read(cx).focus.clone();
                 window.focus(&first, cx);
             }
         });
+    }
+
+    /// hifi-api knows no names, only keys.
+    fn has(&self, field: usize) -> bool {
+        field != USER || self.source != Source::HIFI
     }
 
     fn new(source: Source, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -58,7 +64,7 @@ impl SignInDialog {
         let known = Music::library(cx).known(source).map(|known| (known.address.to_owned(), known.user.to_owned()));
         let address = cx.new(|cx| Field::new(texts::sign_in_address(), cx).bare(texts::sign_in_address_example()));
         let user = cx.new(|cx| Field::new(texts::sign_in_user(), cx).bare(""));
-        let password = cx.new(|cx| Field::new(texts::sign_in_password(), cx).bare("").secret());
+        let password = cx.new(|cx| Field::new(secret(source), cx).bare("").secret());
         if let Some((there, name)) = known {
             address.update(cx, |field, cx| field.set_text(&there, window, cx));
             user.update(cx, |field, cx| field.set_text(&name, window, cx));
@@ -68,7 +74,8 @@ impl SignInDialog {
             cx.subscribe_in(field, window, move |this, _, event, window, cx| match event {
                 FieldEvent::Done if at == PASSWORD => this.sign_in(false, window, cx),
                 FieldEvent::Done => {
-                    let next = this.fields[at + 1].read(cx).focus.clone();
+                    let next = if this.has(at + 1) { at + 1 } else { PASSWORD };
+                    let next = this.fields[next].read(cx).focus.clone();
                     window.focus(&next, cx);
                 }
                 FieldEvent::Changed => {
@@ -106,7 +113,7 @@ impl SignInDialog {
         if self.source != Source::PLEX && address.is_empty() {
             return self.complain(texts::sign_in_missing_address().into(), Some(ADDRESS), window, cx);
         }
-        if !by_code && user.is_empty() {
+        if !by_code && user.is_empty() && self.has(USER) {
             return self.complain(texts::sign_in_missing_user().into(), Some(USER), window, cx);
         }
         self.by_code = by_code;
@@ -172,8 +179,8 @@ impl SignInDialog {
         let (sizes, colours) = (theme.sizes, theme.colours);
         let asking = self.stage == Stage::Asking;
         let focused = self.fields.iter().any(|field| field.read(cx).focus.is_focused(window));
-        let labels = [texts::sign_in_address(), texts::sign_in_user(), texts::sign_in_password()];
-        let rows = self.fields.iter().zip(labels).enumerate().map(|(at, (field, label))| {
+        let labels = [texts::sign_in_address(), texts::sign_in_user(), secret(self.source)];
+        let rows = self.fields.iter().zip(labels).enumerate().filter(|(at, _)| self.has(*at)).map(|(at, (field, label))| {
             let here = field.read(cx).focus.is_focused(window);
             let hidden = field.read(cx).is_secret();
             let focus = field.read(cx).focus.clone();
@@ -306,11 +313,17 @@ impl SignInDialog {
     }
 }
 
+/// What the last field asks for.
+fn secret(source: Source) -> &'static str {
+    if source == Source::HIFI { texts::sign_in_key() } else { texts::sign_in_password() }
+}
+
 /// The words for a problem, and the field that it is about.
 fn said(source: Source, problem: Problem, by_code: bool) -> (SharedString, Option<usize>) {
     match problem {
         // The code was not entered in time. The button says what to do.
         Problem::SIGN_IN if by_code => ("".into(), None),
+        Problem::SIGN_IN if source == Source::HIFI => (texts::problem_wrong_key().into(), Some(PASSWORD)),
         Problem::SIGN_IN => (texts::problem_wrong_password().into(), Some(PASSWORD)),
         Problem::NO_CONNECTION => (texts::problem_server_gone(sources::name(source)).into(), Some(ADDRESS)),
         Problem::NOT_FOUND | Problem::SERVER | Problem::BAD_ARGUMENT => (texts::problem_no_server_there().into(), Some(ADDRESS)),

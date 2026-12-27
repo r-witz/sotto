@@ -16,6 +16,8 @@ const { api } = library;
 // svelte-ignore state_referenced_locally (a dialog keeps its data)
 const { type } = data, begin = data;
 const plex = type === Source.PLEX;
+/** hifi-api knows no names, only keys. */
+const named = type !== Source.HIFI;
 
 /** What the fields begin with, also when they come back after a code. */
 let typed = $state.raw(begin);
@@ -41,9 +43,9 @@ async function wrong(says: string, name: Field) {
 
 async function signIn(withCode: boolean) {
   if (busy) return;
-  if (form) typed = { type, address: field('address').value.trim(), user: field('user').value.trim() };
+  if (form) typed = { type, address: field('address').value.trim(), user: named ? field('user').value.trim() : '' };
   if (!plex && !typed.address) return wrong(text.signInMissingAddress, 'address');
-  if (!withCode && !typed.user) return wrong(text.signInMissingUser, 'user');
+  if (!withCode && named && !typed.user) return wrong(text.signInMissingUser, 'user');
   trouble = code = '';
   busy = true;
   await api.signIn(type, typed.address, withCode ? '' : typed.user, withCode ? '' : field('password').value).catch(() => ended(Problem.BAD_ARGUMENT));
@@ -79,7 +81,7 @@ function key(event: KeyboardEvent) {
   if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement)) return;
   event.preventDefault();
   const { name } = event.target;
-  if (name === 'password') void signIn(false); else field(name === 'address' ? 'user' : 'password').focus();
+  if (name === 'password') void signIn(false); else field(name === 'address' && named ? 'user' : 'password').focus();
 }
 async function copy() { await navigator.clipboard.writeText(code); say(text.signInCodeCopied); }
 </script>
@@ -103,8 +105,8 @@ async function copy() { await navigator.clipboard.writeText(code); say(text.sign
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions (the keys are those of the fields inside) -->
   <form bind:this={form} onkeydown={key} oninput={() => { trouble = ''; }} onsubmit={(event) => event.preventDefault()}>
     {@render input('address', text.signInAddress, typed.address, 'url', 'url')}
-    {@render input('user', text.signInUser, typed.user, 'text', 'username')}
-    {@render input('password', text.signInPassword, '', shown ? 'text' : 'password', 'current-password')}
+    {#if named}{@render input('user', text.signInUser, typed.user, 'text', 'username')}{/if}
+    {@render input('password', named ? text.signInPassword : text.signInKey, '', shown ? 'text' : 'password', 'current-password')}
   </form>
   <p class="says bad" role="alert">{trouble}</p>
   <Button text={busy ? text.signInSigningIn : text.signInSignIn} look="wide" {busy} onclick={() => signIn(false)} />

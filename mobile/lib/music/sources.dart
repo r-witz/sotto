@@ -1,7 +1,7 @@
 import 'package:sotto/sotto.dart';
 
 /// The sources in the order in which the app shows them.
-const allSources = [SourceType.local, SourceType.plex, SourceType.navidrome, SourceType.jellyfin];
+const allSources = [SourceType.local, SourceType.plex, SourceType.navidrome, SourceType.jellyfin, SourceType.hifi];
 
 extension Sources on Sotto {
   /// Uses the first source that is known, when none is in use. Nothing happens when the app knows none, as at its first start.

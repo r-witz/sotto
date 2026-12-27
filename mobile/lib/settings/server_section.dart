@@ -89,7 +89,7 @@ class ServerSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Words(Texts.signInSignOutDetail, types.body, color: context.palette.text2),
+              Words(source.type == SourceType.hifi ? Texts.signInSignOutDetailHere : Texts.signInSignOutDetail, types.body, color: context.palette.text2),
               const SizedBox(height: 20),
               Row(
                 spacing: 10,

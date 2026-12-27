@@ -215,9 +215,32 @@ static void index_first(sotto *s) {
     so_poke(s, DO_INDEX | DO_SCAN);
     so_leave(s);
 }
+// The library has only a part of what such a server has. These ask for the rest, and SOTTO_EVENT_LIBRARY tells when it is
+// here. With the lock.
+static bool is_online(const so_place *p) { return p->server && so_server_online(p->server); }
+static void find_more(sotto *s, const char *text) {
+    char *copy = is_online(s->place) ? so_join(text, NULL) : NULL;
+    if (!copy) return;
+    so_free(s->place->find);
+    s->place->find = copy;
+    so_poke(s, DO_FIND);
+}
+static void look_closer(sotto *s, u32 kind, sotto_id id) {
+    so_place *p = s->place;
+    if ((kind != SOTTO_ALBUM && kind != SOTTO_ARTIST) || !is_online(p) || !so_reserve(&p->looks, &p->look_room, (u64)p->look_count + 1)) return;
+    const char *key = so_pool_intern(s->pool, so_str_of(so_library_key(p->library, kind, id)));
+    if (!key || !*key) return;
+    p->looks[p->look_count].kind = kind;
+    p->looks[p->look_count++].key = key;
+    so_poke(s, DO_FIND);
+}
 SOTTO_API sotto_list *sotto_get_list(sotto *s, uint32_t what, uint32_t of, sotto_id id, uint32_t sort, uint32_t filter, const char *find) {
     if (find && *find) index_first(s);
-    ASK(sotto_list *, so_library_list(s->place->library, what, of, id, sort, filter, find ? find : ""));
+    so_enter(s);
+    sotto_list *list = so_library_list(s->place->library, what, of, id, sort, filter, find ? find : "");
+    look_closer(s, of, id);
+    so_leave(s);
+    return list;
 }
 SOTTO_API sotto_list *sotto_most_played(sotto *s, sotto_id artist, uint32_t limit) {
     ASK(sotto_list *, so_library_most_played(s->place->library, artist, limit));
@@ -291,6 +314,7 @@ SOTTO_API sotto_results *sotto_search(sotto *s, const char *text, uint32_t limit
     so_enter(s);
     so_place *p = so_hold(s); // the texts belong to its library
     sotto_results *r = so_library_search(p->library, text ? text : "", limit ? limit : 50);
+    find_more(s, text ? text : "");
     so_leave(s);
     r = so_library_found_lines(r);
     so_drop(p);

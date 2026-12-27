@@ -12,7 +12,7 @@ export declare const Problem: { readonly OK: 0; readonly BAD_ARGUMENT: -1; reado
 export declare const Kind: { readonly NOTHING: 0; readonly TRACK: 1; readonly ALBUM: 2; readonly ARTIST: 3; readonly PLAYLIST: 4; readonly GENRE: 5; readonly DECADE: 6; readonly EVERYTHING: 7; readonly MIXED: 8 };
 export declare const Event: { readonly SOURCE: 1; readonly SIGN_IN: 2; readonly LIBRARY: 3; readonly SCAN: 4; readonly TRACK: 5; readonly PLAYER: 6; readonly QUEUE: 7; readonly OUTPUTS: 8; readonly LIKES: 9;
   readonly PLAYLISTS: 10; readonly HOME: 11; readonly PICTURE: 12; readonly LYRICS: 13; readonly DOWNLOADS: 14; readonly PROBLEM: 15; readonly COVERS: 16 };
-export declare const Source: { readonly NONE: 0; readonly LOCAL: 1; readonly NAVIDROME: 2; readonly JELLYFIN: 3; readonly PLEX: 4 };
+export declare const Source: { readonly NONE: 0; readonly LOCAL: 1; readonly NAVIDROME: 2; readonly JELLYFIN: 3; readonly PLEX: 4; readonly HIFI: 5 };
 export declare const Sort: { readonly OWN: 0; readonly ADDED: 1; readonly NAME: 2; readonly ARTIST: 3; readonly YEAR: 4; readonly COUNT: 5 };
 export declare const Filter: { readonly NONE: 0; readonly HERE: 1; readonly HIRES: 2; readonly ALONE: 3 };
 export declare const Codec: { readonly UNKNOWN: 0; readonly PCM: 1; readonly FLAC: 2; readonly ALAC: 3; readonly WAVPACK: 4; readonly APE: 5; readonly DSD: 6; readonly MP3: 7; readonly AAC: 8; readonly VORBIS: 9;

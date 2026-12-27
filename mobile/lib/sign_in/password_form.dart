@@ -49,6 +49,10 @@ class _PasswordFormState extends State<PasswordForm> {
   final _addressFocus = FocusNode(), _userFocus = FocusNode(), _passwordFocus = FocusNode();
   late final _anyFocus = Listenable.merge([_addressFocus, _userFocus, _passwordFocus]);
   bool _hidden = true;
+
+  /// hifi-api knows no names, only keys.
+  late final _named = widget.type != SourceType.hifi;
+  late final _secret = _named ? Texts.signInPassword : Texts.signInKey;
   String _say = '';
 
   @override
@@ -157,7 +161,7 @@ class _PasswordFormState extends State<PasswordForm> {
         readOnly: widget.waiting,
         autofocus: widget.address.isEmpty,
         onChanged: _changed,
-        onDone: _userFocus.requestFocus,
+        onDone: (_named ? _userFocus : _passwordFocus).requestFocus,
       ),
     ),
     SizedBox(
@@ -165,28 +169,30 @@ class _PasswordFormState extends State<PasswordForm> {
       width: double.infinity,
       child: ColoredBox(color: palette.line),
     ),
-    _FieldRow(
-      label: Texts.signInUser,
-      focus: _userFocus,
-      child: TextEdit(
-        text: _user,
-        focus: _userFocus,
-        style: types.fieldRowText,
+    if (_named) ...[
+      _FieldRow(
         label: Texts.signInUser,
-        action: TextInputAction.next,
-        autofill: const [AutofillHints.username],
-        readOnly: widget.waiting,
-        onChanged: _changed,
-        onDone: _passwordFocus.requestFocus,
+        focus: _userFocus,
+        child: TextEdit(
+          text: _user,
+          focus: _userFocus,
+          style: types.fieldRowText,
+          label: Texts.signInUser,
+          action: TextInputAction.next,
+          autofill: const [AutofillHints.username],
+          readOnly: widget.waiting,
+          onChanged: _changed,
+          onDone: _passwordFocus.requestFocus,
+        ),
       ),
-    ),
-    SizedBox(
-      height: 1,
-      width: double.infinity,
-      child: ColoredBox(color: palette.line),
-    ),
+      SizedBox(
+        height: 1,
+        width: double.infinity,
+        child: ColoredBox(color: palette.line),
+      ),
+    ],
     _FieldRow(
-      label: Texts.signInPassword,
+      label: _secret,
       focus: _passwordFocus,
       end: Transform.translate(
         offset: const Offset(10, 0),
@@ -201,7 +207,7 @@ class _PasswordFormState extends State<PasswordForm> {
         text: _password,
         focus: _passwordFocus,
         style: types.fieldRowText,
-        label: Texts.signInPassword,
+        label: _secret,
         keyboard: TextInputType.visiblePassword,
         autofill: const [AutofillHints.password],
         obscure: _hidden,

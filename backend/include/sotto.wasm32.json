@@ -1,7 +1,7 @@
 {
 "about": "Made by tools/gen_layout.py from sotto.h, for wasm32. fields: type, offset, and how many if it is an array",
 "values": {
-  "SOTTO_LAYOUT": 938503549,
+  "SOTTO_LAYOUT": 2819422134,
   "SOTTO_OK": 0,
   "SOTTO_BAD_ARGUMENT": -1,
   "SOTTO_NO_MEMORY": -2,
@@ -48,6 +48,7 @@
   "SOTTO_SOURCE_NAVIDROME": 2,
   "SOTTO_SOURCE_JELLYFIN": 3,
   "SOTTO_SOURCE_PLEX": 4,
+  "SOTTO_SOURCE_HIFI": 5,
   "SOTTO_SORT_OWN": 0,
   "SOTTO_SORT_ADDED": 1,
   "SOTTO_SORT_NAME": 2,

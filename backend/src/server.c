@@ -124,7 +124,7 @@ so_str so_first_of(so_str names) {
     return end ? (so_str){ names.at, (u32)(end - names.at) } : names;
 }
 
-static i64 read_date(so_str t) {
+i64 so_read_date(so_str t) {
     // 2026-12-24T08:16:56.758Z, with any fraction, and Z, +01:00 or nothing for UTC
     static const u8 at[] = { 0, 5, 8, 11, 14, 17 }, digits[] = { 4, 2, 2, 2, 2, 2 };
     i64 v[6] = { 0 };
@@ -161,7 +161,7 @@ void so_read(so_json *j, const so_field *fields, u32 count, void *to, so_room *r
         case SO_SECONDS: { double d = so_json_number(j) * 1000; *(u32 *)at = d > 0 && d < 4e9 ? (u32)d : 0; break; }
         case SO_TICKS: { i64 n = so_json_int(j) / 10000; *(u32 *)at = n < 0 || n > UINT32_MAX ? 0 : (u32)n; break; }
         case SO_FLOAT: if (so_json_peek(j) == SO_JSON_NUMBER) *(float *)at = (float)so_json_number(j); else so_json_skip(j); break;
-        case SO_DATE: { char t[40]; *(i64 *)at = read_date(so_json_string(j, t, sizeof t)); break; }
+        case SO_DATE: { char t[40]; *(i64 *)at = so_read_date(so_json_string(j, t, sizeof t)); break; }
         case SO_THERE: if (so_json_peek(j) == SO_JSON_STRING) *(i32 *)at = item_text(j, room).size > 0; else so_json_skip(j); break;
         case SO_YES: *(i32 *)at = so_json_bool(j); break;
         case SO_INTO: f->into(at, j, room); break;
@@ -538,6 +538,7 @@ static bool compare_playlists(so_server *v) { // true: something is new, changed
 
 static bool checked(so_server *v) { // false: the sync is over
     so_sync *s = &v->sync;
+    if (v->how->online) { end_sync(v, SOTTO_OK); return false; }
     bool lists = compare_playlists(v), likes = hash_likes(s) != v->mark.likes;
     so_step next = SO_STEP_PLAYLISTS;
     if (s->poor || s->liked[0].bad || s->liked[1].bad) { end_sync(v, SOTTO_NO_MEMORY); return false; }
@@ -679,6 +680,7 @@ static const so_service services[] = {
     [SOTTO_SOURCE_NAVIDROME] = { "navidrome", ":4533", so_subsonic_start, &so_subsonic },
     [SOTTO_SOURCE_JELLYFIN] = { "jellyfin", ":8096", so_jellyfin_start, &so_jellyfin },
     [SOTTO_SOURCE_PLEX] = { "plex", NULL, so_plex_start, &so_plex },
+    [SOTTO_SOURCE_HIFI] = { "hifi", ":8000", so_hifi_start, &so_hifi },
 };
 _Static_assert(SO_LEN(services) <= 10, "the settings write the number as one digit");
 const so_service *so_service_of(u32 type) { return type >= SO_FIRST_SERVICE && type < SO_LEN(services) ? &services[type] : NULL; }
@@ -688,9 +690,9 @@ so_server *so_server_new(so_net *net, const so_login *login, const so_server_env
     const so_service *service = so_service_of(login->type);
     so_server *v = service ? so_alloc(1, sizeof *v) : NULL;
     if (!v) return NULL;
-    v->net = v->ops.net = v->sync_ops.net = net;
+    v->net = v->ops.net = v->sync_ops.net = v->find_ops.net = net;
     v->most = SO_MOST_AT_ONCE;
-    v->ops.headers = v->sync_ops.headers = v->headers;
+    v->ops.headers = v->sync_ops.headers = v->find_ops.headers = v->headers;
     v->env = *env;
     v->how = service->how;
     if (copy_login(login, &v->login) && v->how->open(v)) return v;
@@ -736,6 +738,10 @@ void so_server_free(so_server *v) {
     if (!v) return;
     so_server_cancel(v);
     so_ops_cancel(&v->ops);
+    so_ops_cancel(&v->find_ops);
+    if (v->find_later) so_net_cancel(v->net, v->find_later);
+    so_free(v->find);
+    so_keys_free(&v->looked);
     so_pending_free(v);
     free_mark(&v->mark);
     so_free(v->mark_text);
@@ -748,6 +754,44 @@ void so_server_free(so_server *v) {
 char *so_server_track_url(so_server *v, const char *track, u32 kbps) { return v->how->track_url(v, track, kbps); }
 char *so_server_cover_url(so_server *v, const char *cover, u32 side) { return v->how->cover_url(v, cover, side); }
 const char *const *so_server_headers(so_server *v) { return v->headers; }
+const char *const *so_server_cover_headers(so_server *v) {
+    static const char *const none[] = { NULL };
+    return v->how->online ? none : v->headers;
+}
+
+// ---- Servers that are searched instead of synced ----
+bool so_server_online(const so_server *v) { return v->how->online; }
+static void find_now(void *user) {
+    so_server *v = user;
+    v->find_later = 0;
+    if (!v->how->find(v, v->find)) so_set(&v->find, SO_STR(""));
+}
+void so_server_find(so_server *v, const char *text) {
+    so_str t = so_str_of(text);
+    while (t.size && *t.at == ' ') { t.at++; t.size--; }
+    while (t.size && t.at[t.size - 1] == ' ') t.size--;
+    // The app also searches again when something was found.
+    if (t.size < 2 || (v->find && so_str_same(so_str_of(v->find), t)) || !so_set(&v->find, t)) return;
+    so_ops_cancel(&v->find_ops);
+    if (v->find_later) so_net_cancel(v->net, v->find_later);
+    v->find_later = so_net_later(v->net, 300, find_now, v); // when the user stops typing
+}
+void so_server_look(so_server *v, u32 kind, const char *key) {
+    so_line l = { 0 };
+    so_line_int(&l, kind);
+    so_line_add(&l, " ");
+    so_line_add(&l, key);
+    char *name = so_line_take(&l);
+    bool known = !name || !*key;
+    for (u32 i = 0; !known && i < v->looked.count; i++) known = !strcmp(v->looked.at[i], name);
+    if (known || !so_keys_add(&v->looked, so_str_of(name))) { so_free(name); return; }
+    if (v->how->look(v, kind, key, name)) return;
+    so_look_failed(v, name);
+    so_free(name);
+}
+void so_look_failed(so_server *v, const char *name) {
+    for (u32 i = 0; i < v->looked.count; i++) if (!strcmp(v->looked.at[i], name)) { v->looked.at[i] = v->looked.at[--v->looked.count]; return; }
+}
 
 typedef struct lyrics_ask { void (*done)(void *user, i32 problem, so_str lrc); void *user; } lyrics_ask;
 void so_server_lyrics(so_server *v, const char *track, void (*done)(void *user, i32 problem, so_str lrc), void *user) {

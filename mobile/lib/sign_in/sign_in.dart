@@ -113,7 +113,7 @@ class _SignInState extends State<_SignIn> {
 /// What to say when signing in did not work.
 String signInProblem(SourceType type, Problem problem) => switch (problem) {
   Problem.ok => '',
-  Problem.signIn => Texts.problemWrongPassword,
+  Problem.signIn => type == SourceType.hifi ? Texts.problemWrongKey : Texts.problemWrongPassword,
   Problem.notFound || Problem.server || Problem.badArgument => Texts.problemNoServerThere,
   Problem.noConnection => Texts.problemServerGone(type.title),
   Problem.notTrusted => Texts.problemNotTrusted,

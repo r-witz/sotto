@@ -126,8 +126,24 @@ static void fetch_pictures(sotto *s, so_place *p) {
         char *url = p->server && f->source == p->seed ? so_server_cover_url(p->server, f->from, f->side) : NULL;
         f->next = s->fetching; // only this thread uses the list
         s->fetching = f;
-        if (!url || !so_net_get(s->net, url, so_server_headers(p->server), answered, f)) fetched(f, &(so_answer){ .problem = SOTTO_NO_CONNECTION });
+        if (!url || !so_net_get(s->net, url, so_server_cover_headers(p->server), answered, f)) fetched(f, &(so_answer){ .problem = SOTTO_NO_CONNECTION });
         so_forget_text(url); // the address may contain a token
+    }
+}
+
+static void find_online(so_place *p) { // what the app searched for or opened
+    for (;;) {
+        u32 kind = 0;
+        const char *key = NULL;
+        so_enter(p->home);
+        char *text = p->find;
+        p->find = NULL;
+        if (p->look_count) { kind = p->looks[--p->look_count].kind; key = p->looks[p->look_count].key; }
+        so_leave(p->home);
+        if (text) so_server_find(p->server, text);
+        if (key) so_server_look(p->server, kind, key);
+        so_free(text);
+        if (!text && !key) return;
     }
 }
 
@@ -179,7 +195,7 @@ static so_wanted *want(so_place *p, sotto_id track, u32 kbps) {
     if (!so_table_add(&p->wanted_by_name, &w->link)) { so_free(w); return NULL; }
     return p->wanted = w;
 }
-static so_stream_from from_of(so_wanted *w) { return (so_stream_from){ w->link.hash, track_url, so_server_headers(w->place->server), w, w->size }; }
+static so_stream_from from_of(so_wanted *w) { return (so_stream_from){ w->link.hash, track_url, so_server_headers(w->place->server), w, w->size, so_server_online(w->place->server) }; }
 
 void so_stream_changed(void *user, u64 name) { // from any thread
     so_place *p = place_of(user);
@@ -577,13 +593,14 @@ void so_server_turn(sotto *s, u32 todo) {
     so_leave(s);
     if (out) so_sign_out_turn(s, false);
     if (todo & DO_SIGN_IN) so_sign_in_turn(s);
-    if (!(todo & (DO_SWITCH | DO_FILES | DO_CHANGES | DO_FETCH | DO_WAITING | DO_LYRICS | DO_PREFETCH | DO_DELETE))) return;
+    if (!(todo & (DO_SWITCH | DO_FILES | DO_CHANGES | DO_FETCH | DO_WAITING | DO_LYRICS | DO_PREFETCH | DO_DELETE | DO_FIND))) return;
     so_enter(s);
     so_place *p = so_hold(s);
     so_leave(s);
     if (p->server && todo & (DO_CHANGES | DO_SWITCH)) so_send_changes(s, p);
     if (todo & (DO_FETCH | DO_SWITCH)) fetch_pictures(s, p);
     if (todo & (DO_LYRICS | DO_SWITCH)) fetch_lyrics(s, p);
+    if (p->server && todo & (DO_FIND | DO_SWITCH)) find_online(p);
     if (todo & DO_PREFETCH) prefetch(s, p);
     if (todo & DO_DELETE) so_delete_removed(p, false);
     if (todo & (DO_FILES | DO_SWITCH)) look_at_files(s, p, todo & DO_SWITCH);

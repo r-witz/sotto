@@ -26,7 +26,8 @@ void so_streams_close(so_streams *s);
 // size: what the library knows about the size, 0 for nothing. A file of more than 4 times that (but at least 64 MB), or
 // of more than 1 GB when nothing is known, is SOTTO_BAD_FILE, so a server that never stops sending cannot fill the
 // disk.
-typedef struct so_stream_from { u64 name; char *(*url)(void *user); const char *const *headers; void *user; u64 size; } so_stream_from;
+// pieces: at url is not the file, but a manifest that tells where its pieces are, see pieces.h.
+typedef struct so_stream_from { u64 name; char *(*url)(void *user); const char *const *headers; void *user; u64 size; bool pieces; } so_stream_from;
 #define SO_STREAM_NOT_YET 1 // manual mode only: nothing can be played yet, but the file is loading; try again soon
 // Opens a file that ae_source can read while it is still loading. A read waits for missing bytes for up to a minute
 // without any progress; a seek starts a new request at its place. Setting *stop ends all waiting within 20 ms, and the

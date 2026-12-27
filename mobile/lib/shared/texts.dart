@@ -248,6 +248,7 @@ abstract final class Texts {
   static String equaliserBandThousand(int n) => '${number(n)} thousand hertz';
   static const sourceLocal = 'Local files';
   static const sourcePlex = 'Plex';
+  static const sourceHifi = 'hifi-api';
   static const sourceNavidrome = 'Navidrome';
   static const sourceJellyfin = 'Jellyfin';
   static const sourceYourOwnServer = 'Your own server';
@@ -266,6 +267,7 @@ abstract final class Texts {
   static const signInAddressExample = 'music.example.com';
   static const signInUser = 'Name';
   static const signInPassword = 'Password';
+  static const signInKey = 'Key';
   static const signInShowPassword = 'Show password';
   static const signInHidePassword = 'Hide password';
   static const signInSignIn = 'Sign in';
@@ -288,6 +290,7 @@ abstract final class Texts {
   static const signInSignOut = 'Sign out';
   static String signInSignOutQuestion(String server) => 'Sign out of $server?';
   static const signInSignOutDetail = 'Downloads and unsent changes are removed from this device. Your server keeps everything else.';
+  static const signInSignOutDetailHere = 'Likes, playlists and downloads are only on this device, and are deleted from it.';
   static const folderTitle = 'Folders';
   static const folderAdd = 'Add folder';
   static String folderRemove(String name) => 'Remove $name';
@@ -318,6 +321,7 @@ abstract final class Texts {
   static String problemServerGone(String server) => '$server can’t be reached';
   static const problemServerGoneDetail = 'Your library stays here. Tracks on this device still play.';
   static const problemWrongPassword = 'Name or password isn’t right';
+  static const problemWrongKey = 'The key isn’t right';
   static String problemSignInAgain(String server) => '$server asks you to sign in again';
   static const problemNotTrusted = 'The certificate of this server isn’t trusted';
   static const problemNotTrustedDetail = 'Ask whoever runs the server, or check the address.';

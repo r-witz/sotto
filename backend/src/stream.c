@@ -6,6 +6,7 @@
 // deleting one, is done with the lock, and so is fetch_now in manual mode.
 #include "stream.h"
 #include "files.h"
+#include "pieces.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <strings.h>
@@ -38,6 +39,7 @@ typedef struct line {         // a request
     double since;             // when it began
     i32 problem;
     bool begun, again;        // again: the server ignored the range and sends the whole file, so the bytes that we have must match
+    so_pieces *pieces;        // set instead of id for a file that comes in pieces
     bool open_end;            // the server did not say how long the answer is, so an answer that was cut off looks complete
 } line;
 
@@ -566,6 +568,8 @@ static void on_done(void *user, const so_answer *a) {
     poke(s);
 }
 
+static void cancel(so_streams *s, line *l) { if (l->pieces) so_pieces_cancel(l->pieces); else so_net_cancel(s->net, l->id); }
+
 // ---- What is to be done next ----
 typedef struct action { enum { NOTHING, OPEN, SHUT, STOP, START, TELL, FREE, WORK } what; entry *e; line *l; u64 from, to; bool side; } action;
 
@@ -691,9 +695,11 @@ static void start_line(so_streams *s, const action *a) {
         *l = (line){ .of = e, .from = a->from, .at = a->from, .to = a->to, .had = e->got, .version = e->version, .renewed = s->renewed, .since = so_now() };
         *(a->side ? &e->side : &e->main) = l;
         so_unlock(&s->lock);
-        u64 id = so_net_ask(s->net, &(so_ask){ .url = url, .headers = headers, .direct = true, .once = true, .background = background, .patience = 12000,
+        if (from.pieces) l->pieces = so_pieces_ask(s->net, url, from.headers, background, on_part, on_done, l);
+        u64 id = from.pieces ? 0 : so_net_ask(s->net, &(so_ask){ .url = url, .headers = headers, .direct = true, .once = true, .background = background, .patience = 12000,
             .part = on_part, .done = on_done, .user = l });
         so_forget_text(url);
+        if (from.pieces && l->pieces) return;
         if (id) { l->id = id; return; }
         so_lock(&s->lock);
         *(a->side ? &e->side : &e->main) = NULL;
@@ -900,7 +906,7 @@ static void tick(void *user) {
         }
         if (a.what == STOP) { if (a.e->main == a.l) a.e->main = NULL; else a.e->side = NULL; }
         so_unlock(&s->lock);
-        if (a.what == STOP) { so_net_cancel(s->net, a.l->id); so_free(a.l); } // waits until the host has left on_part
+        if (a.what == STOP) { cancel(s, a.l); so_free(a.l); } // waits until the host has left on_part
         if (a.what == START) start_line(s, &a);
         if (a.what == TELL) s->changed(s->user, a.from);
         so_lock(&s->lock);
@@ -1192,7 +1198,7 @@ void so_streams_close(so_streams *s) {
     if (s->timer) so_net_cancel(s->net, s->timer);
     for (entry *e = s->all; e; e = e->next) for (u32 i = 0; i < 2; i++) {
         line *l = i ? e->side : e->main;
-        if (l) so_net_cancel(s->net, l->id);
+        if (l) cancel(s, l);
         so_free(l);
     }
     so_lock(&s->lock);

@@ -9,6 +9,7 @@ A calm music player for your own music, on the desktop, on the phone and in the 
 ## What it does
 
 - Plays **local files**, or the music on your own **Navidrome, Jellyfin or Plex** server. Likes and playlists are synced with the server in both directions.
+- Plays **Tidal** through your own [hifi-api](https://github.com/r-witz/hifi-api), with a key. Likes and playlists stay on the device.
 - Plays albums without gaps: FLAC, ALAC, WAV, MP3, AAC, Opus, Vorbis, WavPack, APE, DSD, WMA and more. With an equaliser, crossfade and the same volume for every track, if you want them.
 - Finds albums, artists, tracks and lyrics while you type, even with typing errors.
 - Takes its colours from the cover of the music that plays, in a light and a dark theme.

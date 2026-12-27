@@ -195,14 +195,14 @@ static void show_outputs(void) {
     }
 }
 static void show_sources(void) {
-    static const char *const type[] = { "none", "files", "Navidrome", "Jellyfin", "Plex" };
+    static const char *const type[] = { "none", "files", "Navidrome", "Jellyfin", "Plex", "hifi-api" };
     sotto_source o;
     sotto_scan_state c;
     sotto_get_source(s, &o);
     sotto_get_scan(s, &c);
     printf("Source: %s %s %s%s\n", type[o.type], o.name, o.address, o.type > SOTTO_SOURCE_LOCAL && !o.connected ? "  [no connection]" : "");
     for (uint32_t i = 0; o.type == SOTTO_SOURCE_LOCAL && i < sotto_folder_count(s); i++) printf("  %s\n", sotto_folder(s, i));
-    for (uint32_t t = SOTTO_SOURCE_NAVIDROME; t <= SOTTO_SOURCE_PLEX; t++)
+    for (uint32_t t = SOTTO_SOURCE_NAVIDROME; t <= SOTTO_SOURCE_HIFI; t++)
         if (t != o.type && sotto_get_known(s, t, &o)) printf("Signed in to %s as %s at %s\n", type[t], o.user, o.address);
     printf("%s: %u of %u, %u added, %u changed, %u removed, %u unreadable%s%s\n", c.running ? "Reading" : "Last read", c.done, c.total, c.added, c.changed,
         c.removed, c.unreadable, c.problem ? ". Problem: " : "", c.problem ? sotto_problem_text(c.problem) : "");
@@ -285,7 +285,7 @@ static const char help[] =
     "Queue   queue  after N (play next)  last N (add to queue)  go ENTRY  drop ENTRY  clear\n"
     "Change  like N  unlike N  pin N  unpin N  new TITLE  add N PLAYLIST  rename N TITLE  delete N  undo\n"
     "Sound   volume 0-100  mute  outputs  output ID  eq DB x10  same on|off  crossfade SECONDS  quality KBPS  direct on|off  dsd on|off\n"
-    "Music   source  files  folder PATH  remove PATH  scan  server navidrome|jellyfin|plex ADDRESS USER (the password is asked for)  use TYPE  out TYPE\n"
+    "Music   source  files  folder PATH  remove PATH  scan  server navidrome|jellyfin|plex|hifi ADDRESS USER (the password or key is asked for)  use TYPE  out TYPE\n"
     "        download N  delete-download N  downloads  measure on|off\n"
     "        wait (until all is read)  sleep SECONDS  quit\n";
 
@@ -321,6 +321,7 @@ static uint32_t server_of(const char *word) {
     return !strcmp(word, "navidrome") ? SOTTO_SOURCE_NAVIDROME
         : !strcmp(word, "jellyfin")   ? SOTTO_SOURCE_JELLYFIN
         : !strcmp(word, "plex")       ? SOTTO_SOURCE_PLEX
+        : !strcmp(word, "hifi")       ? SOTTO_SOURCE_HIFI
                                       : 0;
 }
 static void run(char *line) {
@@ -429,7 +430,7 @@ static void run(char *line) {
     else if (IS("server")) {
         char type[20] = "", address[500] = "", user[200] = "";
         sscanf(b, "%19s %499s %199s", type, address, user);
-        const char *password = *user ? getpass("Password: ") : "";
+        const char *password = *user || server_of(type) == SOTTO_SOURCE_HIFI ? getpass("Password: ") : "";
         told(server_of(type) ? sotto_sign_in(s, server_of(type), address, user, password ? password : "") : SOTTO_BAD_ARGUMENT);
     }
     else if (IS("use")) told(sotto_use_server(s, server_of(b)));

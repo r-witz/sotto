@@ -76,7 +76,7 @@ static void on_place(so_op *op, i32 problem, so_json *rest, const so_answer *a) 
     so_sign_in *g = op->owner;
     u32 i = op->from;
     g->place[i].answered = true;
-    g->place[i].good = problem == SOTTO_OK && g->is_server(g, rest, a);
+    g->place[i].good = (problem == SOTTO_OK || (g->locked && problem == SOTTO_SIGN_IN)) && g->is_server(g, rest, a);
     g->place[i].problem = problem == SOTTO_OK ? SOTTO_SERVER : problem;
     u32 size = (u32)strlen(a->url);
     // Use the address after redirects, from http to https say.

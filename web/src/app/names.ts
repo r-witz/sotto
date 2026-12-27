@@ -15,7 +15,10 @@ export const shortFormat = (format: Format): string => quality(known(format));
 /** Such as FLAC, 24-bit, 96 kHz. */
 export const longFormat = (format: Format): string => qualityLong(known(format));
 
-const sources = { [Source.NONE]: text.sourceLocal, [Source.LOCAL]: text.sourceLocal, [Source.NAVIDROME]: text.sourceNavidrome, [Source.JELLYFIN]: text.sourceJellyfin, [Source.PLEX]: text.sourcePlex };
+const sources = {
+  [Source.NONE]: text.sourceLocal, [Source.LOCAL]: text.sourceLocal, [Source.NAVIDROME]: text.sourceNavidrome, [Source.JELLYFIN]: text.sourceJellyfin, [Source.PLEX]: text.sourcePlex,
+  [Source.HIFI]: text.sourceHifi,
+};
 export const sourceName = (type: Source): string => sources[type];
 
 export const albumArtist = ({ severalArtists, artistName }: Pick<Album, 'severalArtists' | 'artistName'>): string => artistName || (severalArtists ? text.unknownVariousArtists : text.unknownArtist);

@@ -88,6 +88,10 @@ typedef struct so_place {
     so_changed *changes, *told; u32 change_count, change_room, told_count, told_room, telling;
     bool untold;                    // the note "untold" is not up to date
     so_pool *untold_keys;           // the keys of changes that were read from that note
+    // For so_server_find and so_server_look: the text that the app searched for last (NULL: the server has it), and what
+    // the app has opened since.
+    char *find;
+    struct { u32 kind; const char *key; } *looks; u32 look_count, look_room;
 } so_place;
 
 // A library that was replaced by a newly opened one, see so_mend_turn. read: as in so_place.
@@ -114,6 +118,7 @@ enum {
     DO_INDEX = 16384,
     DO_FILES = 32768,
     DO_REST = 65536,
+    DO_FIND = 131072,
     DO_LOOK = 1 << 30 /* only at the times below */
 };
 #if defined(__ANDROID__) || (defined(__APPLE__) && defined(__arm64__) && defined(__ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__))

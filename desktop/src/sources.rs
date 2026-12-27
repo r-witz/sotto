@@ -10,11 +10,12 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 /// In the order in which they are offered.
-pub const ALL: [Source; 4] = [Source::LOCAL, Source::PLEX, Source::NAVIDROME, Source::JELLYFIN];
+pub const ALL: [Source; 5] = [Source::LOCAL, Source::PLEX, Source::NAVIDROME, Source::JELLYFIN, Source::HIFI];
 
 pub fn name(source: Source) -> &'static str {
     match source {
         Source::PLEX => texts::source_plex(),
+        Source::HIFI => texts::source_hifi(),
         Source::NAVIDROME => texts::source_navidrome(),
         Source::JELLYFIN => texts::source_jellyfin(),
         _ => texts::source_local(),
@@ -24,6 +25,7 @@ pub fn name(source: Source) -> &'static str {
 pub fn picture(source: Source) -> Icon {
     match source {
         Source::PLEX => icons::PLEX,
+        Source::HIFI => icons::CLOUD,
         Source::NAVIDROME => icons::NAVIDROME,
         Source::JELLYFIN => icons::JELLYFIN,
         _ => icons::FOLDER,

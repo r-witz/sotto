@@ -521,6 +521,8 @@ void so_place_close(so_place *p) {
     so_free(p->changes);
     so_free(p->told);
     so_pool_free(p->untold_keys);
+    so_free(p->find);
+    so_free(p->looks);
     so_login_free(&p->login);
     so_free(p->folder);
     so_free(p);

@@ -1,4 +1,4 @@
-// Shared by server.c, server_send.c, server_sign_in.c, subsonic.c, jellyfin.c and plex.c only.
+// Shared by server.c, server_send.c, server_sign_in.c, subsonic.c, jellyfin.c, plex.c and hifi.c only.
 #ifndef SO_SERVER_OWN_H
 #define SO_SERVER_OWN_H
 #include "server.h"
@@ -57,6 +57,7 @@ typedef struct so_room { char *at; size_t left; } so_room; // for texts with esc
 typedef enum so_how { SO_TEXT, SO_INT, SO_LONG, SO_SECONDS, SO_TICKS, SO_FLOAT, SO_DATE, SO_THERE /* i32: 1 when it is there and not empty */, SO_YES,
     SO_INTO } so_how;
 typedef struct so_field { so_str name; so_how how; u32 at; void (*into)(void *to, so_json *j, so_room *room); } so_field;
+i64 so_read_date(so_str t);                               // 0: not a date
 void so_read(so_json *j, const so_field *fields, u32 count, void *to, so_room *room);
 so_str so_read_names(so_json *j, so_room *room, so_str key); // [{key: "a"}, ...] or ["a", ...], with \x1f between them
 so_str so_first_of(so_str names);
@@ -123,6 +124,11 @@ typedef struct so_todo {
 } so_todo;
 
 typedef struct so_protocol {
+    // For so_server_online. Only then are find and look there, and none of the functions from lists to playlist_gone that
+    // read or change something.
+    bool online;
+    bool (*find)(so_server *v, const char *text);     // its requests are in v->find_ops, which the next search cancels
+    bool (*look)(so_server *v, u32 kind, const char *key, char *name); // name: the arg of its request, for so_look_failed
     bool (*open)(so_server *v);                       // makes v->headers from the login
     bool (*lists)(so_server *v, so_ops *all);         // asks for all playlists: so_sync_playlist for each, then so_sync_ended
     // Fills v->sync.library and what else the check finds. Counts its requests in v->sync.open and calls so_sync_ended
@@ -140,10 +146,12 @@ typedef struct so_protocol {
     bool (*playlist_write)(so_server *v, const char *key /* NULL: new */, const char *title, const so_keys *tracks /* NULL: as they are */, const so_keys *was);
     bool (*playlist_gone)(so_server *v, const char *key);
 } so_protocol;
-extern const so_protocol so_subsonic, so_jellyfin, so_plex;
+extern const so_protocol so_subsonic, so_jellyfin, so_plex, so_hifi;
 
 struct so_server {
-    so_ops ops, sync_ops;      // sync_ops: requests of the sync. ops: all others
+    so_ops ops, sync_ops, find_ops; // sync_ops: requests of the sync. find_ops: of a search. ops: all others
+    char *find; u64 find_later; // the last text that was searched for, and the timer that starts the search
+    so_keys looked;            // the albums and artists that so_server_look has got, or is getting
     so_net *net;
     so_login login;
     so_server_env env;
@@ -200,6 +208,7 @@ char *so_playlist_base(const so_keys *tracks);                         // the tr
 bool so_pending_lists(so_server *v, so_playlists *now);
 bool so_add_playlist(so_playlists *p, so_str key, so_str title, so_str changed, so_str base, bool can_edit);
 so_playlist_of *so_find_playlist(so_playlists *p, const char *key);
+void so_look_failed(so_server *v, const char *name);                   // it may be asked for again
 void so_lyrics_got(void *ask, i32 problem, so_str lrc);
 void so_lrc_line(so_line *l, i64 ms, so_str text);                     // ms < 0: a line without a time
 
@@ -217,6 +226,7 @@ struct so_sign_in {
     struct { char *address; i32 problem; bool answered, good; } place[8];
     u32 places;
     const char *probe;                                                 // the path of that request
+    bool locked;                                                       // the server may refuse it with 401, and is_server looks at that too
     bool (*is_server)(so_sign_in *g, so_json *j, const so_answer *a);  // does this answer come from a server of the right kind?
     void (*found)(so_sign_in *g);                                      // called when g->login.address is set
     u64 later;
@@ -234,4 +244,5 @@ bool so_set(char **to, so_str text);                                   // replac
 void so_subsonic_start(so_sign_in *g);
 void so_jellyfin_start(so_sign_in *g);
 void so_plex_start(so_sign_in *g);
+void so_hifi_start(so_sign_in *g);
 #endif

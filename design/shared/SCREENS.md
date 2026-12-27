@@ -11,7 +11,7 @@ The pictures it names are not in this repository, because they show album covers
 Picture: `welcome`.
 
 - Shown when `sotto_get_known` has no source and there is no folder. Nothing else is on the screen: no sidebar, no tabs, no player.
-- Local files, Plex, Navidrome, Jellyfin, in that order. The first is chosen. The web has local files too: Chromium
+- Local files, Plex, Navidrome, Jellyfin, hifi-api, in that order. The first is chosen. The web has local files too: Chromium
   remembers a folder and may need a click to open it again, Firefox and Safari have to choose it again after a reload (the notice says so with one button).
 - The button says what comes next: **Choose a folder** for local files, **Sign in** for a server. It opens the system's own folder
   picker, or the sign-in dialog over this page.
@@ -45,6 +45,8 @@ One dialog: 440 wide on a desktop, a sheet on a phone that moves up with the key
 - There is no way around an untrusted certificate, because the password would go to a stranger. The system decides which ones it trusts.
 - **Jellyfin** has a second, plain button: **Sign in without a password**. It needs only the address and changes the dialog to a code
   like that of Plex, with **Enter it in Jellyfin, under Quick Connect**.
+
+**hifi-api** has two rows, Address and **Key**. A wrong key says **The key isn’t right**. Signing out says that likes, playlists and downloads are only on this device.
 
 **Plex** has no fields. The dialog shows the code in boxes of 56 x 64, **Enter it at plex.tv/link**, the button **Open Plex**, which opens the
 link of the engine (it already contains the code) in the browser, and **Waiting for Plex**. A click on the code copies it. When

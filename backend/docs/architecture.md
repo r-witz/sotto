@@ -23,8 +23,8 @@ sotto.h         sotto*.c         threads, events, and the calls of the interface
 ──────────────────────────────────────────────────────────────────────────
                 library*.c  lists.c  home.c     tracks, albums, likes, playlists
                 player.c  queue.c               what plays, and what comes next
-                server*.c  subsonic.c  jellyfin.c  plex.c     music servers
-                stream*.c                       music that arrives while it plays; downloads
+                server*.c  subsonic.c  jellyfin.c  plex.c  hifi.c     music servers
+                stream*.c  pieces.c             music that arrives while it plays; downloads
                 scan.c                          folders → tags → library
 ──────────────────────────────────────────────────────────────────────────
                 tags*.c     what a music file says about itself

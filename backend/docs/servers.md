@@ -29,6 +29,19 @@ there is none, and one `SOTTO_EVENT_PROBLEM` with `SOTTO_NO_CONNECTION` names th
 A track that already plays waits up to a minute for more. Sotto looks for the server after 5 seconds, then less and less
 often, at least every 5 minutes, and at once when a track is played.
 
+## hifi-api
+
+[hifi-api](https://github.com/r-witz/hifi-api) gives access to Tidal, and is used in a simpler way. Sign in with its address and the key of
+this device, one of `HIFI_KEYS`.
+
+- Nothing is synced. A search asks the server too, and what it finds is added to the library. Opening an album or an artist loads the rest.
+  So lists and Home show what was found so far.
+- Likes, playlists and plays stay on this device. **Signing out deletes them.**
+- Only an album that was opened is complete. Played straight from a search, it can have only the tracks that were found.
+- Lossless music arrives in pieces and plays at once. Other formats play when all of it is there.
+- The key goes only to hifi-api, never to the servers of Tidal that the music and the covers come from.
+- Tested with a simulated server, not with a real Tidal account.
+
 ## What each server can do
 
 | | Navidrome, Subsonic | Jellyfin | Plex |

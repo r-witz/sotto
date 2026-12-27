@@ -1,4 +1,4 @@
-// One interface to music servers: Navidrome and others that speak Subsonic with OpenSubsonic, Jellyfin, Plex. It signs
+// One interface to music servers: Navidrome and others that speak Subsonic with OpenSubsonic, Jellyfin, Plex, hifi-api. It signs
 // in, syncs the library, sends what the user changes and gives the addresses of tracks and covers. It does not store
 // anything itself. What each server needs is in docs/servers.md.
 // All calls and callbacks happen on the thread of so_net_turn, and none of them waits. so_server_free may be called
@@ -36,7 +36,7 @@ enum { SO_FIRST_SERVICE = SOTTO_SOURCE_LOCAL + 1 };        // for (u32 type = SO
 
 typedef void (*so_signed_in)(void *user, i32 problem, const so_login *login);   // called once, at the end
 typedef void (*so_sign_in_code)(void *user, const char *code, const char *link);
-// Without a user, the password is an API key for Subsonic, and Jellyfin signs in with a code. Plex always uses a code.
+// For hifi-api the password is its key, or empty. Without a user, the password is an API key for Subsonic, and Jellyfin signs in with a code. Plex always uses a code.
 // NULL: no memory.
 so_sign_in *so_sign_in_new(so_net *net, u32 type, const char *address, const char *user, const char *password, const char *device_name, const char *device_id,
     so_sign_in_code code, so_signed_in done, void *user_data);
@@ -105,6 +105,16 @@ void so_server_cancel(so_server *v);                       // cancels the sync; 
 char *so_server_track_url(so_server *v, const char *track, u32 kbps);
 char *so_server_cover_url(so_server *v, const char *cover, u32 side);
 const char *const *so_server_headers(so_server *v);
+const char *const *so_server_cover_headers(so_server *v);  // these for the address of a cover, which may be on another server
+// true: this server has far too much music to sync, so tracks come into the library when somebody looks for them. Then
+// - so_server_find searches for the text, a moment after the last call, and so_server_look gets the whole album or
+//   artist with this key, once. What they find is given to env between begin and end;
+// - a sync only asks whether the server is there;
+// - likes, playlists and plays are not sent;
+// - the address of a track is that of a manifest, see so_stream_from.
+bool so_server_online(const so_server *v);
+void so_server_find(so_server *v, const char *text);
+void so_server_look(so_server *v, u32 kind, const char *key);
 // Gives the lyrics as LRC, or as plain lines when they have no times.
 void so_server_lyrics(so_server *v, const char *track, void (*done)(void *user, i32 problem, so_str lrc), void *user);
 // Changes that the user made here. Without a connection they are kept and sent later; the caller saves

@@ -14,6 +14,7 @@ extension SourceWords on SourceType {
     SourceType.navidrome => Texts.sourceNavidrome,
     SourceType.jellyfin => Texts.sourceJellyfin,
     SourceType.plex => Texts.sourcePlex,
+    SourceType.hifi => Texts.sourceHifi,
   };
 
   IconShape get icon => switch (this) {
@@ -21,6 +22,7 @@ extension SourceWords on SourceType {
     SourceType.navidrome => SottoIcons.navidrome,
     SourceType.jellyfin => SottoIcons.jellyfin,
     SourceType.plex => SottoIcons.plex,
+    SourceType.hifi => SottoIcons.cloud,
   };
 }
 

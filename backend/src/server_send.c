@@ -407,6 +407,7 @@ void so_sent(so_server *v, i32 problem, so_str made) {
 
 // ---- New changes ----
 static void add(so_server *v, so_todo *t) {
+    if (v->how->online) { free_todo(t); changed(v); return; } // it stays on this device
     so_todo **p = &v->todo;
     while (*p) p = &(*p)->next;
     *p = t;

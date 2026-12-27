@@ -11,7 +11,8 @@ const small_files = [_][]const u8{
     "store_disk.c", "files.c",        "pictures.c",     "lyrics.c",        "genres.c",         "md5.c",         "tags_asf.c",
     "tags_id3.c",   "tags_mkv.c",     "tags_mp4.c",     "tags_mpeg.c",     "tags_ogg.c",       "tags_other.c",  "tags_riff.c",
     "tags_cjk.c",   "cache.c",        "image.c",        "net.c",           "server.c",         "server_send.c", "server_sign_in.c",
-    "subsonic.c",   "jellyfin.c",     "plex.c",         "stream.c",        "stream_disk.c",    "player.c",      "sotto.c",
+    "subsonic.c",   "jellyfin.c",     "plex.c",         "hifi.c",          "pieces.c",         "stream.c",      "stream_disk.c",
+    "player.c",     "sotto.c",
     "sotto_scan.c", "sotto_places.c", "sotto_server.c", "sotto_measure.c", "sotto_accounts.c", "sotto_calls.c", "image_wuffs.c",
 };
 // What decodes, joins, changes and hands out the sound (audio.h).

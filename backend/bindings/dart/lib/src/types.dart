@@ -104,7 +104,7 @@ enum EventType {
   covers,
 }
 
-enum SourceType { none, local, navidrome, jellyfin, plex }
+enum SourceType { none, local, navidrome, jellyfin, plex, hifi }
 
 enum Sort {
   /// Tracks of an album or playlist in their own order, albums of an artist newest first. Everything else as [added].
